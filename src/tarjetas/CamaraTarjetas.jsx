@@ -4,6 +4,7 @@
 // props:
 //   activo        → si es false, para la cámara
 //   maxTarjeta    → solo se aceptan tarjetas 1…maxTarjeta
+//   tipo          → 'letras' (tarjetas A-D) o 'numeros' (pentágonos 0-99: una detección por pentágono)
 //   onDetecciones → (detecciones) en cada fotograma analizado (ver detectorTarjetas.js)
 //   etiqueta      → (d) => { texto, color } para el recuadro de cada tarjeta (opcional)
 //   alto          → alto CSS del vídeo (p. ej. '42vh')
@@ -27,7 +28,7 @@ function nuevoWorker() {
   }
 }
 
-export default function CamaraTarjetas({ activo = true, maxTarjeta = 40, onDetecciones, etiqueta, alto = '40vh', compacta = false, onFotograma, pintarExtra, textoContador }) {
+export default function CamaraTarjetas({ activo = true, maxTarjeta = 40, tipo = 'letras', onDetecciones, etiqueta, alto = '40vh', compacta = false, onFotograma, pintarExtra, textoContador }) {
   const videoRef = useRef(null);
   const capaRef = useRef(null);
   const lienzoRef = useRef(null);
@@ -46,6 +47,8 @@ export default function CamaraTarjetas({ activo = true, maxTarjeta = 40, onDetec
   extraRef.current = pintarExtra;
   const maxRef = useRef(maxTarjeta);
   maxRef.current = maxTarjeta;
+  const tipoRef = useRef(tipo);
+  tipoRef.current = tipo;
 
   const [camaras, setCamaras] = useState([]);
   const [camaraId, setCamaraId] = useState(() => leer(LS_CAMARA, ''));
@@ -190,10 +193,10 @@ export default function CamaraTarjetas({ activo = true, maxTarjeta = 40, onDetec
         let buf = buffer && buffer.byteLength === img.data.byteLength ? new Uint8ClampedArray(buffer) : new Uint8ClampedArray(img.data.length);
         buf.set(img.data);
         buffer = null;
-        workerRef.current.postMessage({ id: 0, width: w, height: h, buffer: buf.buffer, maxTarjeta: maxRef.current }, [buf.buffer]);
+        workerRef.current.postMessage({ id: 0, width: w, height: h, buffer: buf.buffer, maxTarjeta: maxRef.current, tipo: tipoRef.current }, [buf.buffer]);
       } else {
-        if (!detLocalRef.current || detLocalRef.current.max !== maxRef.current) {
-          detLocalRef.current = { max: maxRef.current, det: crearDetector({ maxTarjeta: maxRef.current }) };
+        if (!detLocalRef.current || detLocalRef.current.max !== maxRef.current || detLocalRef.current.tipo !== tipoRef.current) {
+          detLocalRef.current = { max: maxRef.current, tipo: tipoRef.current, det: crearDetector({ maxTarjeta: maxRef.current, tipo: tipoRef.current }) };
         }
         let dets = [];
         try { dets = detLocalRef.current.det.detectar(img); } catch { dets = []; }

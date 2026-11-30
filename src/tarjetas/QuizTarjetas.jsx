@@ -7,9 +7,9 @@
 // props: recurso (PiLive u otro recurso de preguntas; si falta, se elige uno), onExit
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import CamaraTarjetas from './CamaraTarjetas.jsx';
-import { crearEstabilizador, LETRAS_TARJETA, MAX_TARJETAS } from './detectorTarjetas.js';
+import { crearEstabilizador, crearLectorNumeros, esCodigoNumero, valorNumero, LETRAS_TARJETA, MAX_TARJETAS, MAX_JUGADORES_NUM } from './detectorTarjetas.js';
 import { barajar } from '../utils/normalizarPreguntas';
-import { hojasTarjetas } from './preguntasTarjetas.js';
+import { hojasTarjetas, hojasNumeros } from './preguntasTarjetas.js';
 
 export { hojasTarjetas };
 import { despertarAudio, sonidoFinal } from '../utils/sonidosFeedback';
@@ -24,16 +24,24 @@ const SelectorRecursoMandos = lazy(() => import('../mandos/SelectorRecursoMandos
 const COLORES = ['#ef4444', '#3b82f6', '#f59e0b', '#22c55e'];
 const LS_NOMBRES = 'pikt_tarjetas_nombres';
 const LS_NUM = 'pikt_tarjetas_num';
+// 🔢 Con números las respuestas son '47', '_7' (solo unidades) o '4_' (solo decenas)
+const acierta = (p, r) => !!r && !!p && (p.numero ? valorNumero(r) === p.correcta : LETRAS_TARJETA.indexOf(r) === p.correcta);
+const verResp = (p, r) => (p?.numero ? String(valorNumero(r) ?? '') : r);
 const leerLS = (k, def) => { try { const v = localStorage.getItem(k); return v === null ? def : JSON.parse(v); } catch { return def; } };
 const guardarLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin almacenamiento */ } };
 
 export default function QuizTarjetas({ recurso: recursoInicial = null, onExit }) {
   const [fase, setFase] = useState('config'); // config | lobby | pregunta | resultado | final
   const [recurso, setRecurso] = useState(recursoInicial);
+  const [modo, setModo] = useState('letras'); // letras (A-D) | numeros (dos pentágonos, 0-99)
+  const numeros = modo === 'numeros';
+  const modoRef = useRef(modo);
+  modoRef.current = modo;
+  const topeTarjetas = numeros ? MAX_JUGADORES_NUM : MAX_TARJETAS;
   const [hojaSel, setHojaSel] = useState(-1);
   const [ordenRecurso, setOrdenRecurso] = useState(false);
-  const [numPreguntas, setNumPreguntas] = useState(10);
-  const [tiempo, setTiempo] = useState(0); // 0 = sin límite: el profe corrige cuando quiere
+  const [numPreguntas, setNumPreguntas] = useState(recursoInicial?.calculoPikt ? recursoInicial.config.numPreguntas : 10);
+  const [tiempo, setTiempo] = useState(recursoInicial?.calculoPikt ? recursoInicial.config.tiempoPregunta : 0); // 0 = sin límite: el profe corrige cuando quiere
   const [numTarjetas, setNumTarjetas] = useState(() => leerLS(LS_NUM, 0) || Math.min(MAX_TARJETAS, nombresGrupoActivo().length || 30));
   const [nombres, setNombres] = useState(() => leerLS(LS_NOMBRES, {}));
   const [ocultarLetras, setOcultarLetras] = useState(true);
@@ -58,7 +66,11 @@ export default function QuizTarjetas({ recurso: recursoInicial = null, onExit })
   const faseRef = useRef(fase);
   faseRef.current = fase;
   const preguntaRef = useRef(null);
-  const estabRef = useRef(crearEstabilizador(3));
+  const estabRef = useRef(null);
+  if (!estabRef.current) estabRef.current = crearEstabilizador(3);
+  const lectorNumRef = useRef(null);
+  if (!lectorNumRef.current) lectorNumRef.current = crearLectorNumeros();
+  const reiniciarLectura = () => { estabRef.current.reiniciar(); lectorNumRef.current.reiniciar(); };
   const inicioRef = useRef(0);
 
   const pregunta = preguntas[indice];
@@ -69,7 +81,7 @@ export default function QuizTarjetas({ recurso: recursoInicial = null, onExit })
   useEffect(() => guardarLS(LS_NUM, numTarjetas), [numTarjetas]);
   useEffect(() => { if (recursoInicial) setRecurso(recursoInicial); }, [recursoInicial]);
 
-  const hojas = useMemo(() => hojasTarjetas(recurso), [recurso]);
+  const hojas = useMemo(() => (numeros ? hojasNumeros(recurso) : hojasTarjetas(recurso)), [recurso, numeros]);
   const disponibles = hojaSel < 0 ? hojas.flatMap((h) => h.preguntas) : hojas[hojaSel]?.preguntas || [];
   useEffect(() => { setNumPreguntas((n) => Math.min(Math.max(1, n), Math.max(1, disponibles.length))); }, [disponibles.length]);
 
@@ -81,7 +93,7 @@ export default function QuizTarjetas({ recurso: recursoInicial = null, onExit })
     setPresentes((prev) => (lecturas.every((l) => prev[l.tarjeta]) ? prev : { ...prev, ...Object.fromEntries(lecturas.map((l) => [l.tarjeta, true])) }));
     if (f === 'pregunta') {
       const p = preguntaRef.current;
-      const validas = lecturas.filter((l) => p && LETRAS_TARJETA.indexOf(l.letra) < p.opciones.length);
+      const validas = lecturas.filter((l) => p && (p.numero ? esCodigoNumero(l.letra) : LETRAS_TARJETA.indexOf(l.letra) >= 0 && LETRAS_TARJETA.indexOf(l.letra) < p.opciones.length));
       if (validas.length) setRespuestas((prev) => {
         let cambia = false;
         const sig = { ...prev };
@@ -91,7 +103,9 @@ export default function QuizTarjetas({ recurso: recursoInicial = null, onExit })
     }
   }, []);
 
-  const onDetecciones = useCallback((dets) => registrar(estabRef.current.actualizar(dets)), [registrar]);
+  const onDetecciones = useCallback((dets) => registrar(modoRef.current === 'numeros'
+    ? lectorNumRef.current.actualizar(dets.filter((d) => d.clave))
+    : estabRef.current.actualizar(dets.filter((d) => !d.clave))), [registrar]);
 
   // ── 📱 Móvil como cámara (sesión en live_games) ──
   const rondaActual = fase === 'lobby' ? 0 : indice + 1;
@@ -107,7 +121,7 @@ export default function QuizTarjetas({ recurso: recursoInicial = null, onExit })
     setCreandoMovil(true);
     setErrorMovil('');
     try {
-      const c = await crearSesionEscaner({ maxTarjeta: numTarjetas, total: preguntas.length, indice: 0, nOpciones: 4 });
+      const c = await crearSesionEscaner({ modo, maxTarjeta: Math.min(topeTarjetas, numTarjetas), total: preguntas.length, indice: 0, nOpciones: 4 });
       setCodigoMovil(c);
       setUsarCamaraPc(false);
     } catch {
@@ -124,7 +138,7 @@ export default function QuizTarjetas({ recurso: recursoInicial = null, onExit })
       if (d.movil && d.movil !== movilVistoRef.current.valor) movilVistoRef.current = { valor: d.movil, en: Date.now() };
       // Lecturas de la ronda actual
       const lecturas = Object.entries(d.lecturas || {})
-        .filter(([, v]) => v && v.r === rondaRef.current && LETRAS_TARJETA.includes(v.l))
+        .filter(([, v]) => v && v.r === rondaRef.current && (modoRef.current === 'numeros' ? esCodigoNumero(v.l) : LETRAS_TARJETA.includes(v.l)))
         .map(([t, v]) => ({ tarjeta: Number(t), letra: v.l }))
         .filter((l) => l.tarjeta >= 1 && l.tarjeta <= MAX_TARJETAS);
       registrar(lecturas);
@@ -150,19 +164,20 @@ export default function QuizTarjetas({ recurso: recursoInicial = null, onExit })
   useEffect(() => {
     if (!codigoMovil) return;
     const datos = {
-      fase, ronda: rondaActual, maxTarjeta: numTarjetas, indice, total: preguntas.length,
+      fase, modo, ronda: rondaActual, maxTarjeta: Math.min(topeTarjetas, numTarjetas), indice, total: preguntas.length,
       nOpciones: pregunta?.opciones?.length || 4,
       texto: fase === 'pregunta' || fase === 'resultado' ? String(pregunta?.texto || '').slice(0, 160) : '',
     };
     if (rondaEnviadaRef.current !== rondaActual) { datos.lecturas = {}; rondaEnviadaRef.current = rondaActual; }
     actualizarSesion(codigoMovil, datos);
-  }, [codigoMovil, fase, rondaActual, numTarjetas, indice, preguntas.length, pregunta]);
+  }, [codigoMovil, fase, modo, topeTarjetas, rondaActual, numTarjetas, indice, preguntas.length, pregunta]);
 
   const etiqueta = useCallback((d) => {
     const f = faseRef.current;
     const quien = String(nombres[d.tarjeta] || '').trim() || `#${d.tarjeta}`;
     if (f === 'pregunta') {
       const p = preguntaRef.current;
+      if (d.clave) return { texto: ocultarLetras ? quien : `${quien} · ${d.letra}`, color: d.dudosa ? '#facc15' : '#22c55e' };
       const fuera = p && LETRAS_TARJETA.indexOf(d.letra) >= p.opciones.length;
       if (fuera) return { texto: `${quien} · ✗ ${d.letra}?`, color: '#f87171' };
       return { texto: ocultarLetras ? `${quien} ✓` : `${quien} · ${d.letra}`, color: d.dudosa ? '#facc15' : '#22c55e' };
@@ -171,10 +186,10 @@ export default function QuizTarjetas({ recurso: recursoInicial = null, onExit })
   }, [nombres, ocultarLetras]);
 
   const abrirSala = () => {
-    if (!disponibles.length) { alert('Este recurso no tiene preguntas de opción múltiple (de 2 a 4 respuestas).'); return; }
+    if (!disponibles.length) { alert(numeros ? 'Este recurso no tiene preguntas cuya respuesta sea un número entero de 0 a 99.' : 'Este recurso no tiene preguntas de opción múltiple (de 2 a 4 respuestas).'); return; }
     // Se rebarajan las opciones (salvo las fijas, como Verdadero / Falso)
     const mezcladas = disponibles.map((p) => {
-      if (p.fijas) return p;
+      if (p.fijas || p.numero) return p;
       const orden = barajar(p.opciones.map((_, i) => i));
       return { ...p, opciones: orden.map((i) => p.opciones[i]), correcta: orden.indexOf(p.correcta) };
     });
@@ -182,14 +197,14 @@ export default function QuizTarjetas({ recurso: recursoInicial = null, onExit })
     setPreguntas((ordenRecurso ? mezcladas : barajar(mezcladas)).slice(0, numPreguntas));
     setHistorial([]);
     setPresentes({});
-    estabRef.current.reiniciar();
+    reiniciarLectura();
     setFase('lobby');
   };
 
   const lanzarPregunta = (i) => {
     setIndice(i);
     setRespuestas({});
-    estabRef.current.reiniciar();
+    reiniciarLectura();
     inicioRef.current = Date.now();
     setRestante(tiempo);
     setFase('pregunta');
@@ -222,13 +237,13 @@ export default function QuizTarjetas({ recurso: recursoInicial = null, onExit })
   const jugadores = useMemo(() => Object.keys(presentes).map(Number).sort((a, b) => a - b), [presentes]);
   const resumen = useMemo(() => jugadores.map((t) => {
     let aciertos = 0, respondidas = 0;
-    historial.forEach((h) => {
+    historial.forEach((h, i) => {
       if (!h) return;
       const l = h.respuestas[t];
-      if (l) { respondidas++; if (LETRAS_TARJETA.indexOf(l) === h.correcta) aciertos++; }
+      if (l) { respondidas++; if (acierta(preguntas[i], l)) aciertos++; }
     });
     return { tarjeta: t, aciertos, respondidas };
-  }).sort((a, b) => b.aciertos - a.aciertos || a.tarjeta - b.tarjeta), [jugadores, historial]);
+  }).sort((a, b) => b.aciertos - a.aciertos || a.tarjeta - b.tarjeta), [jugadores, historial, preguntas]);
 
   const nRespuestas = Object.keys(respuestas).length;
 
@@ -248,7 +263,7 @@ export default function QuizTarjetas({ recurso: recursoInicial = null, onExit })
   const camaraActiva = fase === 'lobby' || fase === 'pregunta';
   // Tarjeta 1 = primer alumno del grupo, tarjeta 2 = el segundo…
   const usarGrupo = (g) => {
-    const alumnos = (g?.alumnos || []).slice(0, MAX_TARJETAS);
+    const alumnos = (g?.alumnos || []).slice(0, topeTarjetas);
     if (!alumnos.length) return;
     setNombres(Object.fromEntries(alumnos.map((a, i) => [i + 1, a])));
     setNumTarjetas(alumnos.length);
@@ -277,6 +292,20 @@ export default function QuizTarjetas({ recurso: recursoInicial = null, onExit })
               el QR y recorres la clase con él (también puedes corregir y pasar de pregunta desde el móvil).
             </div>
 
+            <div style={{ ...st.fila, marginBottom: 12 }}>
+              {[['letras', '🃏 Tarjetas A-D', 'una por alumno, opción múltiple'], ['numeros', '🔢 Números 0-99', 'dos pentágonos por alumno']].map(([m, tit, sub]) => (
+                <button key={m} onClick={() => { if (m !== modo) { setModo(m); setHojaSel(-1); setNumPreguntas(Math.max(1, Math.min(10, (m === 'numeros' ? hojasNumeros(recurso) : hojasTarjetas(recurso)).reduce((n, h) => n + h.preguntas.length, 0)))); } }} style={{ ...st.btnSec, flex: 1, minWidth: 200, fontSize: 16, padding: '12px 14px', borderColor: modo === m ? '#facc15' : '#475569', background: modo === m ? 'rgba(250,204,21,0.15)' : 'transparent' }}>
+                  {tit}<br /><span style={{ fontSize: 12.5, color: '#94a3b8' }}>{sub}</span>
+                </button>
+              ))}
+            </div>
+            {numeros && (
+              <div style={st.explica}>
+                <b>Números de 0 a 99:</b> con un pentágono se eligen las decenas y con el otro las unidades (el valor, en el lado plano de <b>arriba</b>).
+                Para el 47: 40 y 7. Si solo se lee el de las unidades vale de 0 a 9; si solo el de las decenas, 0, 10, 20… 90.
+                Si un alumno baja uno de los dos, esa cifra deja de contar a los 2-3 segundos.
+              </div>
+            )}
             {!recursoInicial && (
               <>
                 <h3 style={st.h3}>Preguntas</h3>
@@ -296,7 +325,7 @@ export default function QuizTarjetas({ recurso: recursoInicial = null, onExit })
                   </select>
                 )}
                 <label style={st.check}><input type="checkbox" checked={ordenRecurso} onChange={(e) => setOrdenRecurso(e.target.checked)} /> En el orden del recurso</label>
-                <span style={st.ayuda}>{disponibles.length} preguntas con 2-4 opciones (las de escribir, ordenar o dibujar se saltan)</span>
+                <span style={st.ayuda}>{numeros ? `${disponibles.length} preguntas cuya respuesta es un número de 0 a 99 (las demás se saltan)` : `${disponibles.length} preguntas con 2-4 opciones (las de escribir, ordenar o dibujar se saltan)`}</span>
               </div>
             )}
 
@@ -314,13 +343,13 @@ export default function QuizTarjetas({ recurso: recursoInicial = null, onExit })
                   {[20, 30, 45, 60, 90, 120].map((n) => <option key={n} value={n}>{n} s</option>)}
                 </select>
               </label>
-              <label style={st.label}>Tarjetas en clase
-                <input type="number" min={1} max={MAX_TARJETAS} value={numTarjetas} onChange={(e) => setNumTarjetas(Math.max(1, Math.min(MAX_TARJETAS, Number(e.target.value) || 1)))} style={{ ...st.select, width: 90 }} />
+              <label style={st.label}>{numeros ? `Alumnos (máx. ${MAX_JUGADORES_NUM})` : 'Tarjetas en clase'}
+                <input type="number" min={1} max={topeTarjetas} value={Math.min(topeTarjetas, numTarjetas)} onChange={(e) => setNumTarjetas(Math.max(1, Math.min(topeTarjetas, Number(e.target.value) || 1)))} style={{ ...st.select, width: 90 }} />
               </label>
             </div>
             <label style={{ ...st.check, marginTop: 12 }}>
               <input type="checkbox" checked={ocultarLetras} onChange={(e) => setOcultarLetras(e.target.checked)} />
-              En la imagen de la cámara, no enseñar qué letra ha elegido cada uno (para que no se copien)
+              En la imagen de la cámara, no enseñar qué ha elegido cada uno (para que no se copien)
             </label>
             <button style={st.btnGrande} onClick={abrirSala} disabled={!recurso}>Abrir sala →</button>
           </div>
@@ -330,12 +359,12 @@ export default function QuizTarjetas({ recurso: recursoInicial = null, onExit })
           <div style={st.columnas}>
             <div style={{ ...st.panel, flex: 1.4, minWidth: 280 }}>
               <h3 style={{ ...st.h3, fontSize: 24, textAlign: 'center' }}>Levantad vuestra tarjeta para pasar lista</h3>
-              <p style={{ ...st.ayuda, textAlign: 'center' }}>Da igual la letra. Escribe aquí el nombre de cada tarjeta (se recuerda en este ordenador).</p>
+              <p style={{ ...st.ayuda, textAlign: 'center' }}>Da igual {numeros ? 'el número' : 'la letra'}. Escribe aquí el nombre de cada tarjeta (se recuerda en este ordenador).</p>
               <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
                 <BotonGrupoDispositivo onUsar={usarGrupo} />
               </div>
               <div style={st.jugGrid}>
-                {Array.from({ length: numTarjetas }, (_, i) => i + 1).map((t) => (
+                {Array.from({ length: Math.min(topeTarjetas, numTarjetas) }, (_, i) => i + 1).map((t) => (
                   <div key={t} style={{ ...st.jugCard, borderColor: presentes[t] ? '#22c55e' : '#334155', background: presentes[t] ? 'rgba(34,197,94,0.12)' : st.jugCard.background }}>
                     <span style={{ ...st.jugNum, color: presentes[t] ? '#86efac' : '#facc15' }}>{t}</span>
                     <input data-nombres-grupo="si" value={nombres[t] || ''} placeholder={`Nombre ${t}`}
@@ -353,7 +382,7 @@ export default function QuizTarjetas({ recurso: recursoInicial = null, onExit })
             </div>
             <div style={{ flex: 1, minWidth: 280 }}>
               <EstadoMovil codigo={codigoMovil} ok={movilOk} onAbrir={activarMovil} usarPc={usarCamaraPc} onUsarPc={setUsarCamaraPc} />
-              {usarCamaraPc && <CamaraTarjetas activo={camaraActiva} maxTarjeta={numTarjetas} onDetecciones={onDetecciones} etiqueta={etiqueta} alto="46vh" />}
+              {usarCamaraPc && <CamaraTarjetas activo={camaraActiva} tipo={modo} maxTarjeta={Math.min(topeTarjetas, numTarjetas)} onDetecciones={onDetecciones} etiqueta={etiqueta} alto="46vh" />}
               <ConsejosCamara />
             </div>
           </div>
@@ -367,6 +396,7 @@ export default function QuizTarjetas({ recurso: recursoInicial = null, onExit })
               )}
               {pregunta.imagen && <img src={pregunta.imagen} alt="" style={st.imagen} />}
               <div style={st.pregunta}>{pregunta.texto}</div>
+              {pregunta.numero && <PanelNumeros pregunta={pregunta} respuestas={respuestas} corregida={fase === 'resultado'} />}
               <div style={st.opciones}>
                 {pregunta.opciones.map((op, i) => {
                   const apagada = fase === 'resultado' && i !== pregunta.correcta;
@@ -399,8 +429,8 @@ export default function QuizTarjetas({ recurso: recursoInicial = null, onExit })
                   const l = (fase === 'pregunta' ? respuestas : historial[indice]?.respuestas || {})[t];
                   const bg = fase === 'pregunta'
                     ? (l ? '#16a34a' : '#334155')
-                    : (!l ? '#334155' : LETRAS_TARJETA.indexOf(l) === pregunta.correcta ? '#16a34a' : '#b91c1c');
-                  return <span key={t} style={{ ...st.chipJug, background: bg }}>{nombre(t)}{fase === 'resultado' && l ? ` · ${l}` : ''}</span>;
+                    : (!l ? '#334155' : acierta(pregunta, l) ? '#16a34a' : '#b91c1c');
+                  return <span key={t} style={{ ...st.chipJug, background: bg }}>{nombre(t)}{fase === 'resultado' && l ? ` · ${verResp(pregunta, l)}` : ''}</span>;
                 })}
               </div>
             </div>
@@ -408,10 +438,10 @@ export default function QuizTarjetas({ recurso: recursoInicial = null, onExit })
               <div style={{ flex: 1, minWidth: 260 }}>
                 <EstadoMovil codigo={codigoMovil} ok={movilOk} onAbrir={activarMovil} usarPc={usarCamaraPc} onUsarPc={setUsarCamaraPc} />
                 {usarCamaraPc && <>
-                  <CamaraTarjetas activo={camaraActiva} maxTarjeta={numTarjetas} onDetecciones={onDetecciones} etiqueta={etiqueta} alto={camGrande ? '62vh' : '34vh'} compacta />
+                  <CamaraTarjetas activo={camaraActiva} tipo={modo} maxTarjeta={Math.min(topeTarjetas, numTarjetas)} onDetecciones={onDetecciones} etiqueta={etiqueta} alto={camGrande ? '62vh' : '34vh'} compacta />
                   <div style={{ ...st.fila, marginTop: 6 }}>
                     <button style={st.btnSec} onClick={() => setCamGrande((g) => !g)}>{camGrande ? '🔍 Cámara pequeña' : '🔍 Cámara grande'}</button>
-                    <label style={st.check}><input type="checkbox" checked={ocultarLetras} onChange={(e) => setOcultarLetras(e.target.checked)} /> Ocultar letras</label>
+                    <label style={st.check}><input type="checkbox" checked={ocultarLetras} onChange={(e) => setOcultarLetras(e.target.checked)} /> Ocultar respuestas</label>
                   </div>
                 </>}
               </div>
@@ -437,7 +467,7 @@ export default function QuizTarjetas({ recurso: recursoInicial = null, onExit })
               {preguntas.map((p, i) => {
                 const h = historial[i];
                 const resp = h ? Object.values(h.respuestas) : [];
-                const ok = resp.filter((l) => LETRAS_TARJETA.indexOf(l) === p.correcta).length;
+                const ok = resp.filter((l) => acierta(p, l)).length;
                 const pct = resp.length ? Math.round((ok / resp.length) * 100) : 0;
                 return (
                   <span key={i} title={p.texto} style={{ ...st.chipJug, background: pct >= 70 ? '#15803d' : pct >= 40 ? '#a16207' : '#b91c1c' }}>
@@ -450,7 +480,7 @@ export default function QuizTarjetas({ recurso: recursoInicial = null, onExit })
               <GuardarResultadosMandos
                 tipo="PILIVE_TARJETAS"
                 juego="PiLive con tarjetas"
-                modalidad="Tarjetas (cámara)"
+                modalidad={numeros ? 'Tarjetas de números (cámara)' : 'Tarjetas (cámara)'}
                 claveNombres={LS_NOMBRES}
                 recursoTitulo={recurso?.titulo || ''}
                 hoja={hojaSel >= 0 ? hojas[hojaSel]?.nombre || '' : ''}
@@ -466,7 +496,7 @@ export default function QuizTarjetas({ recurso: recursoInicial = null, onExit })
         {(fase === 'lobby' || fase === 'pregunta') && (
           <div style={{ marginTop: 22 }}>
             <button style={st.btnSec} onClick={() => setSimulador((s) => !s)}>🧪 {simulador ? 'Ocultar' : 'Probar sin'} tarjetas</button>
-            {simulador && <Simulador max={numTarjetas} onLeer={(t, l) => registrar([{ tarjeta: t, letra: l }])} />}
+            {simulador && <Simulador numeros={numeros} max={Math.min(topeTarjetas, numTarjetas)} onLeer={(t, l) => registrar([{ tarjeta: t, letra: l }])} />}
           </div>
         )}
       </div>
@@ -478,16 +508,32 @@ export default function QuizTarjetas({ recurso: recursoInicial = null, onExit })
 
       {verImprimir && (
         <Suspense fallback={null}>
-          <ImprimirTarjetas numInicial={numTarjetas} onClose={() => setVerImprimir(false)} />
+          <ImprimirTarjetas tipoInicial={modo} numInicial={numTarjetas} onClose={() => setVerImprimir(false)} />
         </Suspense>
       )}
     </div>
   );
 }
 
+/** 🔢 En lugar de las opciones: cómo responder y, al corregir, el resultado y lo que ha salido más. */
+function PanelNumeros({ pregunta, respuestas, corregida }) {
+  if (!corregida) return <p style={{ textAlign: 'center', fontSize: 22, fontWeight: 800, color: '#fde68a' }}>🔢 Decenas + unidades: enseña tu número (0-99)</p>;
+  const cuenta = new Map();
+  Object.values(respuestas).forEach((r) => { const v = valorNumero(r); if (v !== null) cuenta.set(v, (cuenta.get(v) || 0) + 1); });
+  const orden = [...cuenta].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 8);
+  return (
+    <div style={{ textAlign: 'center' }}>
+      <div style={{ fontSize: 80, fontWeight: 900, color: '#86efac', lineHeight: 1.1 }}>{pregunta.correcta}</div>
+      <div style={{ ...st.fila, justifyContent: 'center', marginTop: 8 }}>
+        {orden.map(([v, n]) => <span key={v} style={{ ...st.chipJug, fontSize: 18, background: v === pregunta.correcta ? '#16a34a' : '#b91c1c' }}>{v} × {n}</span>)}
+      </div>
+    </div>
+  );
+}
+
 function Corregida({ pregunta, respuestas, jugadores, nombre, ultima, onSiguiente }) {
   const resp = Object.entries(respuestas);
-  const ok = resp.filter(([, l]) => LETRAS_TARJETA.indexOf(l) === pregunta.correcta).length;
+  const ok = resp.filter(([, l]) => acierta(pregunta, l)).length;
   const sin = jugadores.filter((t) => !respuestas[t]);
   const pct = resp.length ? Math.round((ok / resp.length) * 100) : 0;
   return (
@@ -505,17 +551,25 @@ function Corregida({ pregunta, respuestas, jugadores, nombre, ultima, onSiguient
   );
 }
 
-function Simulador({ max, onLeer }) {
+function Simulador({ max, onLeer, numeros }) {
   const [t, setT] = useState(1);
+  const [d, setD] = useState('_');
+  const [u, setU] = useState('_');
+  const cifras = ['_', ...'0123456789'];
   return (
     <div style={{ ...st.fila, marginTop: 8 }}>
       <label style={st.check}>Tarjeta
         <input type="number" min={1} max={max} value={t} onChange={(e) => setT(Math.max(1, Math.min(max, Number(e.target.value) || 1)))} style={{ ...st.select, width: 70 }} />
       </label>
-      {LETRAS_TARJETA.map((l, i) => (
+      {numeros && <>
+        <select aria-label="Decenas" value={d} onChange={(e) => setD(e.target.value)} style={st.select}>{cifras.map((c) => <option key={c} value={c}>{c === '_' ? 'sin decenas' : Number(c) * 10}</option>)}</select>
+        <select aria-label="Unidades" value={u} onChange={(e) => setU(e.target.value)} style={st.select}>{cifras.map((c) => <option key={c} value={c}>{c === '_' ? 'sin unidades' : c}</option>)}</select>
+        <button style={{ ...st.miniBtn, background: '#16a34a' }} disabled={d + u === '__'} onClick={() => onLeer(t, d + u)}>Leer {valorNumero(d + u) ?? ''}</button>
+      </>}
+      {!numeros && LETRAS_TARJETA.map((l, i) => (
         <button key={l} style={{ ...st.miniBtn, background: COLORES[i] }} onClick={() => onLeer(t, l)}>{l}</button>
       ))}
-      <span style={st.ayuda}>Simula que la cámara lee esa tarjeta con esa letra arriba.</span>
+      <span style={st.ayuda}>Simula que la cámara lee esa tarjeta con {numeros ? 'esos números' : 'esa letra'} arriba.</span>
     </div>
   );
 }

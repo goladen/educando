@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { db } from '../firebase';
 import {
-    collection, query, where, getDocs, doc, updateDoc
+    collection, query, where, getDocs
 } from 'firebase/firestore';
 import * as XLSX from 'xlsx';
 import useDrivePicker from 'react-google-drive-picker';
+import { normalizarGrupo, guardarGrupo } from '../utils/gruposNotas';
 import {
     X, Users, ChevronRight, ChevronLeft, CheckSquare, Square,
     CheckCircle, RefreshCw, Plus, Upload
@@ -41,6 +42,7 @@ export default function ModalAgregarAGrupo({ informe, profesorUid, googleToken, 
     const [grupos,        setGrupos]        = useState([]);
     const [cargandoGrupos,setCargandoGrupos]= useState(true);
     const [grupoSel,      setGrupoSel]      = useState(null);   // objeto grupo
+    const [hojaIdx,       setHojaIdx]       = useState(0);      // hoja (evaluación) elegida
     const [colSel,        setColSel]        = useState('');     // id columna o '__nueva__'
     const [nuevaColNombre,setNuevaColNombre]= useState('');
     const [seleccionados, setSeleccionados] = useState(new Set()); // Set alumnoId
@@ -58,7 +60,7 @@ export default function ModalAgregarAGrupo({ informe, profesorUid, googleToken, 
             collection(db, 'grupos_profesor'),
             where('profesorUid', '==', profesorUid)
         )).then(snap => {
-            const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            const docs = snap.docs.map(d => normalizarGrupo({ id: d.id, ...d.data() }));
             docs.sort((a, b) => (b.fechaCreacion?.seconds || 0) - (a.fechaCreacion?.seconds || 0));
             setGrupos(docs);
         }).catch(console.error)
@@ -68,6 +70,7 @@ export default function ModalAgregarAGrupo({ informe, profesorUid, googleToken, 
     // ── Al seleccionar grupo: pre-rellenar notas por nombre ──────────────────
     const seleccionarGrupo = (g) => {
         setGrupoSel(g);
+        setHojaIdx(0);
         setColSel('');
         setNuevaColNombre('');
         // Pre-mapear notas: buscar cada alumno en la lista de jugadores del informe
@@ -192,28 +195,35 @@ export default function ModalAgregarAGrupo({ informe, profesorUid, googleToken, 
         if (seleccionados.size === 0) { setError('Selecciona al menos un alumno.'); return; }
         setGuardando(true); setError('');
         try {
-            // Resolver columna
-            let colId;
-            let columnas = [...(grupoSel.columnas || [])];
-            if (colSel === '__nueva__') {
-                colId = uid();
-                columnas.push({
-                    id: colId,
-                    header: nuevaColNombre.trim(),
-                    oculta: false, porcentaje: null, esFormula: false, formula: ''
+            // Se parte del grupo tal como está ahora en la base de datos y solo se tocan
+            // las celdas con nota de los alumnos marcados
+            const hojaId = grupoSel.hojas[hojaIdx]?.id;
+            const colNueva = uid();
+            await guardarGrupo(grupoSel.id, null, (tx, ref, datos) => {
+                // Un grupo en formato antiguo se convierte aquí y solo tiene una hoja
+                const { hojas } = normalizarGrupo(datos);
+                const idx = datos.hojas?.length ? hojas.findIndex(h => h.id === hojaId) : 0;
+                if (idx < 0) throw new Error('Esa hoja ya no existe. Cierra y vuelve a intentarlo.');
+                const hoja = hojas[idx];
+                let columnas = hoja.columnas;
+                let colId = colSel;
+                if (colSel === '__nueva__') {
+                    colId = colNueva;
+                    const num = Math.max(0, ...hojas.flatMap(h => h.columnas.map(c => c.num || 0))) + 1;
+                    columnas = [...columnas, {
+                        id: colId, num, header: nuevaColNombre.trim(),
+                        oculta: false, porcentaje: null, esFormula: false, formula: ''
+                    }];
+                } else if (!columnas.some(c => c.id === colId)) {
+                    throw new Error('Esa columna ya no existe. Cierra y vuelve a intentarlo.');
+                }
+                const celdas = { ...(hoja.celdas || {}) };
+                seleccionados.forEach(alumnoId => {
+                    const nota = String(notas[alumnoId] ?? '').trim();
+                    if (nota !== '') celdas[`${alumnoId}__${colId}`] = nota; // sin nota: no se borra la que hubiera
                 });
-            } else {
-                colId = colSel;
-            }
-
-            // Construir actualizaciones de celdas
-            const celdas = { ...(grupoSel.celdas || {}) };
-            seleccionados.forEach(alumnoId => {
-                const nota = notas[alumnoId] ?? '';
-                celdas[`${alumnoId}__${colId}`] = nota;
+                tx.update(ref, { hojas: hojas.map((h, i) => i === idx ? { ...h, columnas, celdas } : h) });
             });
-
-            await updateDoc(doc(db, 'grupos_profesor', grupoSel.id), { columnas, celdas });
             setGuardadoOk(true);
             setTimeout(onClose, 1400);
         } catch (e) {
@@ -223,7 +233,7 @@ export default function ModalAgregarAGrupo({ informe, profesorUid, googleToken, 
     };
 
     // ── Columnas disponibles del grupo seleccionado ──────────────────────────
-    const columnasDinamicas = (grupoSel?.columnas || []).filter(c => !c.esFormula);
+    const columnasDinamicas = (grupoSel?.hojas?.[hojaIdx]?.columnas || []).filter(c => !c.esFormula);
 
     // ── Render ───────────────────────────────────────────────────────────────
     return (
@@ -288,6 +298,14 @@ export default function ModalAgregarAGrupo({ informe, profesorUid, googleToken, 
                 {/* ── PASO 2: Seleccionar columna ──────────────────────── */}
                 {paso === 2 && grupoSel && (
                     <div>
+                        {grupoSel.hojas.length > 1 && (
+                            <>
+                                <div style={st.label}>Hoja</div>
+                                <select value={hojaIdx} onChange={e => { setHojaIdx(Number(e.target.value)); setColSel(''); }} style={st.input}>
+                                    {grupoSel.hojas.map((h, i) => <option key={h.id} value={i}>{h.nombre}</option>)}
+                                </select>
+                            </>
+                        )}
                         <div style={st.label}>Columna del cuaderno de <strong>{grupoSel.nombre}</strong></div>
                         <div style={{ display:'flex', flexDirection:'column', gap:7, marginBottom:12 }}>
                             {columnasDinamicas.map(col => (

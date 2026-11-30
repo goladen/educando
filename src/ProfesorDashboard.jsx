@@ -1221,7 +1221,7 @@ function ProfesorDashboardInterno({ usuario, googleToken, abrirEnlaceJuego = fal
     //  RENDERIZADO PRINCIPAL
     // ==============================================================================
     return (
-        <div style={{ padding: '20px', maxWidth: '1000px', margin: '0 auto', fontFamily: 'Arial', position: 'relative', minHeight: '100vh', background: '#e3f2fd' }}> {/* FONDO AZUL CLARO */}
+        <div className={`pd-panel${modoDashboard === 'INFORMES' ? ' pd-completo' : ''}`} style={{ padding: '20px', margin: '0 auto', fontFamily: 'Arial', position: 'relative', minHeight: '100vh', background: '#e3f2fd' }}> {/* FONDO AZUL CLARO */}
             {/* --- AÑADE ESTA LÍNEA O NO SE APLICARÁ NINGÚN DISEÑO --- */}
             <ResponsiveStyles />
             {/* -------------------------------------------------------- */}
@@ -1264,7 +1264,7 @@ function ProfesorDashboardInterno({ usuario, googleToken, abrirEnlaceJuego = fal
                 </div></div></div>)}
 
             {/* BARRA SUPERIOR (PERFIL, AYUDA) */}
-            <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '10px', marginBottom: '30px', paddingBottom: '15px', marginTop:'60px' }}>
+            <div className="pd-barra" style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '10px' }}>
                 <button onClick={() => navegar('INFORMES')} style={{ ...styles.helpButtonTop, background: '#1565C0' }} title="Informes de Juegos">
                     <BarChart2 size={20} color="white" />
                 </button>
@@ -2047,6 +2047,16 @@ const styles = { menuButton: { position: 'absolute', top: '20px', left: '20px', 
 const styleSheet = document.createElement("style"); styleSheet.innerText = `@keyframes slideIn { from { transform: translateX(-100%); } to { transform: translateX(0); } }`; document.head.appendChild(styleSheet);
 const ResponsiveStyles = () => (
     <style>{`
+        /* --- PANEL: en el ordenador aprovecha el ancho de la pantalla --- */
+        .pd-panel { max-width: 1000px; box-sizing: border-box; }
+        .pd-barra { margin: 60px 0 30px; padding-bottom: 15px; }
+        @media (min-width: 1024px) {
+            .pd-panel { max-width: 1700px; }
+            .pd-panel.pd-completo { max-width: none; }
+            /* la barra sube a la altura del menú ☰ */
+            .pd-barra { margin: 0 0 14px 70px; padding-bottom: 8px; min-height: 48px; align-items: center; }
+        }
+
         /* --- CONTENEDOR PRINCIPAL --- */
         .dashboard-main-container {
              padding: 20px;

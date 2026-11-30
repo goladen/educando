@@ -2,13 +2,14 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { db } from '../firebase';
 import {
     collection, query, where, getDocs, doc,
-    setDoc, updateDoc, deleteDoc, serverTimestamp
+    setDoc, updateDoc, deleteDoc, serverTimestamp, FieldPath
 } from 'firebase/firestore';
 import * as XLSX from 'xlsx';
 import InformeNotasPDF from './InformeNotasPDF';
+import { normalizarGrupo, huella, guardarGrupo, ConflictoGrupo, notasOcultas } from '../utils/gruposNotas';
 import {
     Users, Plus, Trash2, Edit2, Upload, Save, X,
-    ChevronLeft, ChevronRight, Eye, EyeOff, CheckCircle, RefreshCw, Link
+    ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Info, Printer, Maximize2, Minimize2, Eye, EyeOff, CheckCircle, RefreshCw, Link
 } from 'lucide-react';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -40,10 +41,13 @@ function ModalCrearGrupo({ profesorUid, onClose, onSaved, grupoExistente }) {
     const [grupoPegar,     setGrupoPegar]     = useState('');
     const fileRef = useRef();
 
+    // Si el profesor ha ordenado las filas a mano, no se reordena (los nuevos van al final)
+    const ordenar = (arr) => grupoExistente?.ordenManual ? arr : sortAlpha(arr);
+
     const añadirManual = () => {
         const n = inputNombre.trim();
         if (!n) return;
-        setAlumnos(prev => sortAlpha([...prev, { id: uid(), nombre: n, grupo: inputGrupo.trim() }]));
+        setAlumnos(prev => ordenar([...prev, { id: uid(), nombre: n, grupo: inputGrupo.trim() }]));
         setInputNombre(''); setInputGrupo('');
     };
 
@@ -63,7 +67,7 @@ function ModalCrearGrupo({ profesorUid, onClose, onSaved, grupoExistente }) {
                 const existe = listado.some(a => a.nombre.trim().toLowerCase() === nombreStr.toLowerCase());
                 if (!existe) listado.push({ id: uid(), nombre: nombreStr, grupo: grupoStr });
             });
-            return sortAlpha(listado);
+            return ordenar(listado);
         });
         setError('');
         setResumenImport({ alumnos: nombres.length, cols: [] });
@@ -115,7 +119,7 @@ function ModalCrearGrupo({ profesorUid, onClose, onSaved, grupoExistente }) {
         });
 
         return {
-            todosAlumnos: sortAlpha(listado),
+            todosAlumnos: ordenar(listado),
             newCols,
             nuevasCeldas
         };
@@ -200,17 +204,24 @@ function ModalCrearGrupo({ profesorUid, onClose, onSaved, grupoExistente }) {
                 celdas
             };
             const otrasHojas = grupoExistente?.hojas?.slice(1) || [];
-            await setDoc(doc(db, 'grupos_profesor', id), {
+            const datos = {
                 id,
                 profesorUid,
                 nombre: nombre.trim(),
-                alumnos: sortAlpha(alumnos),
+                alumnos: ordenar(alumnos),
                 hojas: [firstHoja, ...otrasHojas],
                 fechaCreacion: grupoExistente?.fechaCreacion || serverTimestamp(),
-            }, { merge: true });
+            };
+            if (grupoExistente) {
+                await guardarGrupo(id, huella(grupoExistente), (tx, ref) => { tx.set(ref, datos, { merge: true }); });
+            } else {
+                await setDoc(doc(db, 'grupos_profesor', id), datos);
+            }
             onSaved();
         } catch (e) {
-            setError('Error al guardar: ' + e.message);
+            setError(e instanceof ConflictoGrupo
+                ? 'No se ha guardado: este grupo ha cambiado en otra pestaña o dispositivo. Recarga la página y vuelve a editarlo.'
+                : 'Error al guardar: ' + e.message);
         }
         setGuardando(false);
     };
@@ -581,29 +592,6 @@ function ModalCrearAgrupacion({ grupo, alumnos, profesorUid, onClose, onSaved, a
     );
 }
 
-// ─── Normalizar grupo (migración desde formato antiguo) ───────────────────────
-const normalizarGrupo = (grupo) => {
-    if (grupo.hojas?.length > 0) {
-        return {
-            ...grupo,
-            hojas: grupo.hojas.map(h => ({
-                ...h,
-                columnas: (h.columnas || []).map((c, i) => ({
-                    num: c.num ?? (i + 1), oculta: false, porcentaje: null,
-                    esFormula: false, formula: '', ...c
-                }))
-            }))
-        };
-    }
-    const colsMigradas = (grupo.columnas || []).map((c, i) => ({
-        num: i + 1, oculta: false, porcentaje: null, esFormula: false, formula: '', ...c
-    }));
-    return {
-        ...grupo,
-        hojas: [{ id: uid(), nombre: '1ª Evaluación', columnas: colsMigradas, celdas: grupo.celdas || {} }]
-    };
-};
-
 // ─── Números con coma o punto decimal ("7,5" o "7.5") ──────────────────────────
 const aNum = (v) => parseFloat(String(v ?? '').trim().replace(',', '.'));
 
@@ -630,12 +618,42 @@ function BadgeCalif({ nota, cfg }) {
     return <span style={{ marginLeft:6, padding:'1px 6px', borderRadius:6, fontSize:'0.72rem', fontWeight:700, color:c.color, background:c.bg, border:`1px solid ${c.color}55` }}>{c.k}</span>;
 }
 
+// ─── Hoja imprimible con la información de uno o varios alumnos ───────────────
+const imprimirInfoAlumnos = (grupo, lista, info) => {
+    const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const fecha = new Date().toLocaleDateString('es-ES');
+    const w = window.open('', '_blank');
+    if (!w) { alert('El navegador ha bloqueado la ventana de impresión. Permite las ventanas emergentes.'); return; }
+    w.document.write(`<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Información — ${esc(lista.length === 1 ? lista[0].nombre : grupo.nombre)}</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: Arial, sans-serif; color: #222; max-width: 190mm; margin: 0 auto; padding: 12px; }
+  .ficha { padding: 14px 4px 18px; }
+  .ficha + .ficha { border-top: 1px dashed #999; }
+  .cab { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border-bottom: 2px solid #1565C0; padding-bottom: 6px; break-after: avoid; }
+  .nombre { font-size: 17px; font-weight: 700; color: #1565C0; }
+  .datos { font-size: 12px; color: #666; white-space: nowrap; }
+  .texto { font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 10px; }
+  button { display: block; margin: 0 auto 12px; padding: 10px 28px; background: #1565C0; color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  @page { size: A4; margin: 14mm; }
+  @media print { button { display: none; } body { padding: 0; } .ficha { break-inside: avoid; } }
+</style></head><body>
+<button onclick="window.print()">🖨 Imprimir</button>
+${lista.map(a => `<div class="ficha"><div class="cab"><div class="nombre">${esc(a.nombre)}</div><div class="datos">${esc(grupo.nombre)} · ${fecha}</div></div><div class="texto">${esc((info[a.id] || '').trim())}</div></div>`).join('\n')}
+</body></html>`);
+    w.document.close();
+};
+
 // ─── TablaGrupo ───────────────────────────────────────────────────────────────
 function TablaGrupo({ grupo, profesorUid, onSaved, onDirtyChange }) {
     const gNorm = normalizarGrupo(grupo);
     const [hojas,             setHojas]             = useState(gNorm.hojas);
     const [hojaIdx,           setHojaIdx]           = useState(0);
-    const [alumnos,           setAlumnos]           = useState(sortAlpha(grupo.alumnos || []));
+    const [alumnos,           setAlumnos]           = useState(grupo.ordenManual ? (grupo.alumnos || []) : sortAlpha(grupo.alumnos || []));
+    const [ordenManual,       setOrdenManual]       = useState(!!grupo.ordenManual);
+    const [infoAlumnos,       setInfoAlumnos]       = useState(grupo.infoAlumnos || {}); // { [alumnoId]: texto }
+    const [infoAbierta,       setInfoAbierta]       = useState({}); // { [alumnoId]: true }
     const [guardando,         setGuardando]         = useState(false);
     const [guardadoOk,        setGuardadoOk]        = useState(false);
     const [editHeader,        setEditHeader]        = useState(null);
@@ -652,10 +670,87 @@ function TablaGrupo({ grupo, profesorUid, onSaved, onDirtyChange }) {
     const [calif,             setCalif]             = useState({ ...CALIF_DEF, ...(grupo.calificacion || {}) });
     const [editCalif,         setEditCalif]         = useState(null); // borrador {Suf,Bi,Not,Sob} como texto
 
+    const [pantallaCompleta,  setPantallaCompleta]  = useState(false);
+
+    // Esc sale de la pantalla completa (salvo si se está escribiendo o hay un modal abierto)
+    useEffect(() => {
+        if (!pantallaCompleta || modalAgrupacion || modalInforme) return undefined;
+        const alPulsar = (e) => {
+            if (e.key === 'Escape' && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '')) setPantallaCompleta(false);
+        };
+        window.addEventListener('keydown', alPulsar);
+        return () => window.removeEventListener('keydown', alPulsar);
+    }, [pantallaCompleta, modalAgrupacion, modalInforme]);
+
     const hoja     = hojas[hojaIdx] || hojas[0];
     const columnas = hoja?.columnas || [];
 
-    useEffect(() => { onDirtyChange?.(isDirty); }, [isDirty, onDirtyChange]);
+    // Textos de información escritos y aún no confirmados en Firestore: { [alumnoId]: true }
+    const [infoPend, setInfoPend] = useState({});
+    const infoRef = useRef(infoAlumnos);
+    const sinGuardar = isDirty || Object.keys(infoPend).length > 0;
+
+    useEffect(() => { onDirtyChange?.(sinGuardar); }, [sinGuardar, onDirtyChange]);
+
+    // Aviso del navegador al cerrar o recargar con cambios sin guardar
+    useEffect(() => {
+        if (!sinGuardar) return undefined;
+        const avisar = (e) => { e.preventDefault(); e.returnValue = ''; };
+        window.addEventListener('beforeunload', avisar);
+        return () => window.removeEventListener('beforeunload', avisar);
+    }, [sinGuardar]);
+
+    // ── Orden de las filas ────────────────────────────────────────────────────
+    const moverAlumno = (idx, dir) => {
+        const j = idx + dir;
+        if (j < 0 || j >= alumnos.length) return;
+        const arr = [...alumnos];
+        [arr[idx], arr[j]] = [arr[j], arr[idx]];
+        setAlumnos(arr);
+        setOrdenManual(true);
+        setCeldaActiva(null);
+        setIsDirty(true);
+    };
+    const ordenarAZ = () => {
+        setAlumnos(prev => sortAlpha(prev));
+        setOrdenManual(false);
+        setCeldaActiva(null);
+        setIsDirty(true);
+    };
+
+    // ── Información de cada alumno (faltas, incidencias, pendientes…) ─────────
+    const tieneInfo = (id) => !!(infoAlumnos[id] || '').trim();
+    const setInfo = (id, texto) => {
+        infoRef.current = { ...infoRef.current, [id]: texto };
+        setInfoAlumnos(infoRef.current);
+        setInfoPend(prev => ({ ...prev, [id]: true }));
+    };
+    // Quita de pendientes los que no han cambiado desde que se enviaron
+    const confirmarInfo = (enviados) => setInfoPend(prev => Object.fromEntries(
+        Object.entries(prev).filter(([id]) => !(id in enviados) || enviados[id] !== infoRef.current[id])));
+    // Al salir del cuadro se guarda solo el texto de ese alumno, sin tocar los demás
+    const guardarInfo = async (id) => {
+        if (!infoPend[id]) return;
+        const texto = infoRef.current[id] || '';
+        try {
+            await updateDoc(doc(db, 'grupos_profesor', grupo.id), new FieldPath('infoAlumnos', id), texto);
+            grupo.infoAlumnos = { ...(grupo.infoAlumnos || {}), [id]: texto };
+            confirmarInfo({ [id]: texto });
+        } catch (e) { console.error('Error al guardar la información:', e); } // sigue como «Sin guardar»
+    };
+    const añadirApartado = (id, titulo) => {
+        const t = (infoAlumnos[id] || '').trimEnd();
+        setInfo(id, `${t}${t ? '\n' : ''}${titulo}: `);
+        setTimeout(() => {
+            const el = document.getElementById(`info-${id}`);
+            if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+        }, 0);
+    };
+    const imprimirTodas = () => {
+        const lista = alumnos.filter(a => tieneInfo(a.id));
+        if (!lista.length) { alert('Ningún alumno tiene información escrita. Pulsa la «i» junto a su nombre para añadirla.'); return; }
+        imprimirInfoAlumnos(grupo, lista, infoAlumnos);
+    };
 
     const celdaKey = (aId, cId) => `${aId}__${cId}`;
 
@@ -844,13 +939,27 @@ function TablaGrupo({ grupo, profesorUid, onSaved, onDirtyChange }) {
     };
 
     // ── Auto-guardado de visibilidad ──────────────────────────────────────────
-    const autoGuardarOculta = useCallback(async (newHojas, newGrupoOculta) => {
+    // Los guardados van en cola y comprueban que nadie ha cambiado el grupo en otro sitio
+    const baseRef = useRef(huella(grupo));
+    const colaRef = useRef(Promise.resolve());
+    const enCola = (fn) => {
+        const p = colaRef.current.then(fn);
+        colaRef.current = p.catch(() => {});
+        return p;
+    };
+    const autoGuardarOculta = (newHojas, newGrupoOculta) => enCola(async () => {
         try {
-            await updateDoc(doc(db, 'grupos_profesor', grupo.id), {
-                hojas: newHojas, grupoColOculta: newGrupoOculta
+            baseRef.current = await guardarGrupo(grupo.id, baseRef.current, (tx, ref, datos) => {
+                tx.update(ref, { hojas: newHojas, grupoColOculta: newGrupoOculta });
+                return huella({ ...datos, hojas: newHojas });
             });
-        } catch (e) { console.error('Error al guardar visibilidad:', e); }
-    }, [grupo.id]);
+            grupo.hojas = newHojas; // para que «Editar grupo» parta de lo guardado
+            grupo.grupoColOculta = newGrupoOculta;
+        } catch (e) {
+            console.error('Error al guardar visibilidad:', e);
+            setIsDirty(true);
+        }
+    });
 
     // ── Calificación (In/Suf/Bi/Not/Sob): se guarda al momento en el grupo ──
     const guardarCalif = async (nuevo) => {
@@ -970,15 +1079,48 @@ function TablaGrupo({ grupo, profesorUid, onSaved, onDirtyChange }) {
     const guardar = async () => {
         setGuardando(true);
         try {
-            await updateDoc(doc(db, 'grupos_profesor', grupo.id), {
-                hojas, alumnos, grupoColOculta: ocultarGrupo
-            });
+            // De la información solo se escriben los textos cambiados: nunca se pisan ni se borran los demás
+            const enviados = Object.fromEntries(Object.keys(infoPend).map(id => [id, infoRef.current[id] || '']));
+            const escribir = (tx, ref) => {
+                tx.update(ref,
+                    'hojas', hojas, 'alumnos', alumnos, 'grupoColOculta', ocultarGrupo, 'ordenManual', ordenManual,
+                    ...Object.entries(enviados).flatMap(([id, texto]) => [new FieldPath('infoAlumnos', id), texto]));
+                return huella({ hojas, alumnos });
+            };
+            try {
+                await enCola(async () => { baseRef.current = await guardarGrupo(grupo.id, baseRef.current, escribir); });
+            } catch (e) {
+                if (!(e instanceof ConflictoGrupo)) throw e;
+                const pisar = window.confirm(
+                    'Este grupo ha cambiado en otra pestaña o dispositivo desde que lo abriste (notas o alumnos nuevos, por ejemplo).\n\n'
+                    + 'CANCELAR (recomendado): no se guarda nada y tus cambios siguen en pantalla. Descárgalos con «.xlsx» y recarga la página.\n\n'
+                    + 'ACEPTAR: se guarda lo de esta pantalla y se PIERDEN los cambios hechos en el otro sitio.');
+                if (!pisar) { setGuardando(false); return; }
+                await enCola(async () => { baseRef.current = await guardarGrupo(grupo.id, null, escribir); });
+            }
+            confirmarInfo(enviados);
             setGuardadoOk(true);
             setIsDirty(false);
             setTimeout(() => setGuardadoOk(false), 2500);
             if (onSaved) onSaved();
         } catch (e) { alert('Error al guardar: ' + e.message); }
         setGuardando(false);
+    };
+
+    // ── Notas de «Agregar a grupo» que quedaron en el formato antiguo ─────────
+    const [avisoOcultas, setAvisoOcultas] = useState(true);
+    const ocultas = avisoOcultas && !hojas.some(h => h.recuperada) ? notasOcultas(grupo) : [];
+    const recuperarOcultas = () => {
+        let num = nextColNum();
+        const celdas = {};
+        const cols = ocultas.map(o => {
+            const id = uid();
+            Object.entries(o.valores).forEach(([aId, v]) => { celdas[celdaKey(aId, id)] = v; });
+            return { id, num: num++, header: o.header, oculta: false, porcentaje: null, esFormula: false, formula: '' };
+        });
+        setHojas(prev => [...prev, { id: uid(), nombre: 'Notas recuperadas', recuperada: true, columnas: cols, celdas }]);
+        setHojaIdx(hojas.length);
+        setIsDirty(true);
     };
 
     const exportar = () => {
@@ -1006,6 +1148,164 @@ function TablaGrupo({ grupo, profesorUid, onSaved, onDirtyChange }) {
         XLSX.writeFile(wb, `${grupo.nombre}.xlsx`);
     };
 
+    // ── Ancho de las columnas (como en una hoja de cálculo) ───────────────────
+    // Es solo aspecto: se recuerda en este navegador y no toca los datos del grupo.
+    // Vacío = anchos automáticos. Al arrastrar por primera vez se fijan los que se ven.
+    const claveAnchos = `pikt_anchos_grupo_${grupo.id}`;
+    const [anchos, setAnchos] = useState(() => {
+        try { return JSON.parse(localStorage.getItem(claveAnchos)) || {}; } catch { return {}; }
+    });
+    const tablaRef = useRef(null);
+    // La tabla se ve entera (sin scroll vertical propio): al bajar la página, la cabecera
+    // se desplaza lo que la tabla haya salido por arriba para quedar siempre a la vista.
+    const marcoRef = useRef(null);
+    useEffect(() => {
+        const ajustar = () => {
+            const marco = marcoRef.current;
+            if (!marco) return;
+            const rect = marco.getBoundingClientRect();
+            const cab = tablaRef.current?.tHead?.offsetHeight || 0;
+            const y = Math.min(Math.max(0, -rect.top), Math.max(0, rect.height - cab - 60));
+            marco.style.setProperty('--gt-top', `${Math.floor(y)}px`);
+        };
+        ajustar();
+        window.addEventListener('scroll', ajustar, true);
+        window.addEventListener('resize', ajustar);
+        return () => {
+            window.removeEventListener('scroll', ajustar, true);
+            window.removeEventListener('resize', ajustar);
+        };
+    }, [pantallaCompleta, hojaIdx]);
+    const anchosFijos = Object.keys(anchos).length > 0;
+    const ANCHO_DEF = { __nombre: 220, __grupo: 90, __final: 120 };
+    const ANCHO_MIN = { __nombre: 110, __final: 70 };
+    const anchoDe = (id) => anchos[id] || ANCHO_DEF[id] || 130;
+    const guardarAnchos = (nuevo) => {
+        setAnchos(nuevo);
+        try {
+            if (Object.keys(nuevo).length) localStorage.setItem(claveAnchos, JSON.stringify(nuevo));
+            else localStorage.removeItem(claveAnchos);
+        } catch { /* sin almacenamiento: solo dura esta sesión */ }
+    };
+    const medirAnchos = () => {
+        const m = { ...anchos };
+        tablaRef.current?.querySelectorAll('th[data-ancho]').forEach(th => { m[th.dataset.ancho] = Math.round(th.getBoundingClientRect().width); });
+        return m;
+    };
+    const empezarAncho = (e, id) => {
+        if (e.button) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const base = medirAnchos();
+        const x0 = e.clientX;
+        const w0 = base[id] || anchoDe(id);
+        let actual = null;
+        const mover = (ev) => {
+            if (actual === null && Math.abs(ev.clientX - x0) < 3) return; // un clic no es arrastrar
+            actual = { ...base, [id]: Math.max(ANCHO_MIN[id] || 40, Math.round(w0 + ev.clientX - x0)) };
+            setAnchos(actual);
+        };
+        const soltar = () => {
+            window.removeEventListener('pointermove', mover);
+            window.removeEventListener('pointerup', soltar);
+            window.removeEventListener('pointercancel', soltar);
+            if (actual) guardarAnchos(actual);
+        };
+        window.addEventListener('pointermove', mover);
+        window.addEventListener('pointerup', soltar);
+        window.addEventListener('pointercancel', soltar);
+    };
+    // Doble clic: ajustar al contenido
+    const ajustarAncho = (id) => {
+        const ctx = document.createElement('canvas').getContext('2d');
+        ctx.font = '14px Arial';
+        const mide = (t) => ctx.measureText(String(t ?? '')).width;
+        const col = columnas.find(c => c.id === id);
+        let w;
+        if (id === '__nombre') w = Math.max(...alumnos.map(a => mide(a.nombre)), 60) + 110;
+        else if (id === '__grupo') w = Math.max(...alumnos.map(a => mide(a.grupo)), 40) + 46;
+        else if (id === '__final') w = 120;
+        else w = Math.max(...alumnos.map(a => mide(getValor(a.id, col))), mide(getCelda('__nota__', id)), 20) + 28;
+        guardarAnchos({ ...medirAnchos(), [id]: Math.max(ANCHO_MIN[id] || 40, Math.round(w)) });
+    };
+    const tiradorAncho = (id) => (
+        <div className="gt-tirador" onPointerDown={e => empezarAncho(e, id)} onClick={e => e.stopPropagation()}
+            onDoubleClick={e => { e.stopPropagation(); ajustarAncho(id); }}
+            title="Arrastra para cambiar el ancho · doble clic: ajustar al contenido"/>
+    );
+    const anchoTabla = () => anchoDe('__nombre') + (ocultarGrupo ? 24 : anchoDe('__grupo')) + anchoDe('__final')
+        + columnas.reduce((t, c) => t + (c.oculta ? 24 : anchoDe(c.id)), 0);
+
+    // ── Imprimir la tabla como se ve: hoja actual, orden, columnas visibles, anchos,
+    // colores y los cuadros de información que estén abiertos ─────────────────
+    const imprimirTabla = () => {
+        const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const w = window.open('', '_blank');
+        if (!w) { alert('El navegador ha bloqueado la ventana de impresión. Permite las ventanas emergentes.'); return; }
+        const m = medirAnchos();
+        const cols = columnas.filter(c => !c.oculta);
+        // En papel no salen las flechas, la ⓘ ni los botones: el nombre necesita menos sitio
+        const px = [Math.max(110, (m.__nombre || 220) - 60), ...(ocultarGrupo ? [] : [m.__grupo || 90]), ...cols.map(c => m[c.id] || 130), m.__final || 120];
+        const total = px.reduce((t, x) => t + x, 0);
+        const horizontal = total > 850;
+        const letra = Math.max(7, Math.min(13, 13 * (horizontal ? 1045 : 718) / total)).toFixed(1);
+        const badge = (nota) => {
+            const c = calif.activa ? califDe(nota, calif) : null;
+            return c ? ` <span class="badge" style="color:${c.color};background:${c.bg}">${c.k}</span>` : '';
+        };
+        const celda = (a, c) => {
+            if (c.esFormula) return `<td style="color:#6d28d9;font-weight:700">${esc(evaluarFormula(c.formula || '', a.id) || '—')}</td>`;
+            const mejora = c.recuperaDe && recupMejora(a.id, c);
+            return `<td${mejora ? ' style="background:#e8f5e9;color:#2e7d32;font-weight:700"' : ''}>${esc(getCelda(a.id, c.id))}</td>`;
+        };
+        const filas = alumnos.map((a, i) => {
+            const nf = notaFinal(a.id);
+            const fila = `<tr class="${i % 2 ? 'par' : ''}"><td class="izq">${esc(a.nombre)}</td>${ocultarGrupo ? '' : `<td>${esc(a.grupo)}</td>`}${cols.map(c => celda(a, c)).join('')}`
+                + `<td class="final">${nf === '' ? '—' : `<b style="color:${parseFloat(nf) >= calif.Suf ? '#1e8449' : '#c0392b'}">${esc(nf)}</b>${badge(nf)}`}</td></tr>`;
+            return fila + (infoAbierta[a.id] && tieneInfo(a.id)
+                ? `<tr><td class="info" colspan="${px.length}">${esc(infoAlumnos[a.id].trim())}</td></tr>` : '');
+        }).join('');
+        const media = notaFinalMedia();
+        const hayNotas = cols.some(c => getCelda('__nota__', c.id));
+        w.document.write(`<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>${esc(grupo.nombre)} — ${esc(hoja?.nombre)}</title>
+<style>
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: Arial, sans-serif; color: #222; max-width: ${horizontal ? 277 : 190}mm; margin: 0 auto; padding: 12px; }
+  h1 { font-size: 17px; color: #1565C0; margin: 0 0 8px; }
+  h1 small { font-size: 12px; font-weight: 400; color: #666; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: ${letra}px; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  th { background: #1976D2; color: white; padding: 5px 3px; border: 1px solid #1565C0; overflow-wrap: anywhere; }
+  th small { display: block; font-weight: 400; font-size: 0.85em; }
+  td { padding: 4px 3px; border: 1px solid #d5dbe6; text-align: center; overflow-wrap: anywhere; }
+  .izq { text-align: left; padding-left: 6px; font-weight: 500; }
+  .par td { background: #f5f7fa; }
+  .final { white-space: nowrap; }
+  .badge { font-size: 0.85em; font-weight: 700; padding: 0 3px; border-radius: 4px; }
+  .info { text-align: left; white-space: pre-wrap; background: #f5f9ff; padding: 5px 8px 6px 18px; }
+  .media td { background: #e8f0fe; color: #1565C0; font-weight: 700; }
+  .notas td { background: #fffde7; color: #856404; }
+  button { display: block; margin: 0 auto 12px; padding: 10px 28px; background: #1565C0; color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  @page { size: A4 ${horizontal ? 'landscape' : 'portrait'}; margin: 10mm; }
+  @media print { button { display: none; } body { padding: 0; max-width: none; } }
+</style></head><body>
+<button onclick="window.print()">🖨 Imprimir</button>
+<h1>${esc(grupo.nombre)} · ${esc(hoja?.nombre)} <small>· ${alumnos.length} alumnos · ${new Date().toLocaleDateString('es-ES')}</small></h1>
+<table><colgroup>${px.map(x => `<col style="width:${(x * 100 / total).toFixed(2)}%">`).join('')}</colgroup>
+<thead><tr><th class="izq">Nombre</th>${ocultarGrupo ? '' : '<th>Grupo</th>'}${cols.map(c => {
+            const exam = c.recuperaDe ? columnas.find(x => x.id === c.recuperaDe) : null;
+            const sub = exam ? `♻ Recupera ${exam.header}` : c.esFormula ? c.formula : c.porcentaje ? `${c.porcentaje} %` : '';
+            return `<th>${esc(c.header)}${sub ? `<small>${esc(sub)}</small>` : ''}</th>`;
+        }).join('')}<th style="background:#0d47a1">Nota Final</th></tr></thead>
+<tbody>${filas}
+<tr class="media"><td class="izq">MEDIA CLASE</td>${ocultarGrupo ? '' : '<td></td>'}${cols.map(c => `<td>${esc(mediaCol(c) || '—')}</td>`).join('')}<td class="final">${esc(media || '—')}${badge(media)}</td></tr>
+${hayNotas ? `<tr class="notas"><td class="izq">NOTAS</td>${ocultarGrupo ? '' : '<td></td>'}${cols.map(c => `<td>${esc(getCelda('__nota__', c.id))}</td>`).join('')}<td></td></tr>` : ''}
+</tbody></table></body></html>`);
+        w.document.close();
+    };
+
     // ── Render cabecera de columna ────────────────────────────────────────────
     const renderTh = (col, colIdx) => {
         if (col.oculta) {
@@ -1021,8 +1321,11 @@ function TablaGrupo({ grupo, profesorUid, onSaved, onDirtyChange }) {
                 </th>
             );
         }
+        const estrecha = anchosFijos && anchoDe(col.id) < 84;
         return (
-            <th key={col.id} style={{ ...tt.thDin, minWidth:130, verticalAlign:'top' }}>
+            <th key={col.id} data-ancho={col.id} title={estrecha ? `#${col.num} ${col.header} — ensancha la columna para ver sus botones` : undefined}
+                style={{ ...tt.thDin, minWidth:130, verticalAlign:'top', ...(estrecha ? { padding:'8px 2px' } : {}) }}>
+                {tiradorAncho(col.id)}
                 {/* Número global */}
                 <div style={{ fontSize:'0.62rem', opacity:0.55, textAlign:'center', marginBottom:2, letterSpacing:1 }}>
                     #{col.num}
@@ -1090,7 +1393,7 @@ function TablaGrupo({ grupo, profesorUid, onSaved, onDirtyChange }) {
                 )}
 
                 {/* Botones */}
-                <div style={{ display:'flex', gap:2, justifyContent:'center', marginTop:3, flexWrap:'wrap' }}>
+                <div style={{ display: estrecha ? 'none' : 'flex', gap:2, justifyContent:'center', marginTop:3, flexWrap:'wrap' }}>
                     <button onClick={() => moverColumna(col.id, -1)} title="Mover izquierda"
                         disabled={colIdx === 0} style={{ ...tt.thBtn, opacity: colIdx === 0 ? 0.3 : 1 }}>
                         <ChevronLeft size={10}/>
@@ -1139,7 +1442,25 @@ function TablaGrupo({ grupo, profesorUid, onSaved, onDirtyChange }) {
     const todasLasColumnas = hojas.flatMap(h => h.columnas.map(c => ({ ...c, hojaNombre: h.nombre })));
 
     return (
-        <div>
+        <div className={pantallaCompleta ? 'gt-completa' : undefined}>
+            <style>{`
+                .gt-completa { position: fixed; inset: 0; z-index: 2500; background: #e3f2fd; padding: 10px 14px; box-sizing: border-box; overflow: auto; display: flex; flex-direction: column; }
+                .gt-completa > * { flex-shrink: 0; }
+                .gt-tabla { width: 100%; }
+                .gt-tirador { position: absolute; top: 0; right: 0; bottom: 0; width: 8px; cursor: col-resize; touch-action: none; z-index: 1; border-right: 2px solid rgba(255,255,255,0.18); }
+                .gt-tirador:hover, .gt-tirador:active { border-right-color: #ffeb3b; background: rgba(255,235,59,0.25); }
+                .gt-fija th { overflow: hidden; overflow-wrap: anywhere; }
+                .gt-fija td { overflow: hidden; text-overflow: ellipsis; }
+                .gt-fija td[colspan] { overflow: visible; }
+                .gt-fija th input, .gt-fija th select { max-width: 100%; box-sizing: border-box; min-width: 0; }
+                .gt-fija .gt-texto { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+                @media (min-width: 1024px) {
+                    .gt-marco { overflow-y: hidden; }
+                    .gt-tabla thead th { z-index: 4; top: var(--gt-top, 0px) !important; }
+                    .gt-tabla .gt-nombre { position: sticky; left: 0; z-index: 3; box-shadow: 1px 0 0 #dfe4ee; }
+                    .gt-tabla thead .gt-nombre { z-index: 5; }
+                }
+            `}</style>
             {/* ── Pestañas de hojas ── */}
             <div style={{ display:'flex', alignItems:'center', gap:4, marginBottom:14, borderBottom:'2px solid #e0e4f0', paddingBottom:0, flexWrap:'wrap' }}>
                 {hojas.map((h, i) => (
@@ -1226,6 +1547,15 @@ function TablaGrupo({ grupo, profesorUid, onSaved, onDirtyChange }) {
                     )}
                 </div>
                 <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
+                    <button onClick={() => setPantallaCompleta(v => !v)} style={bt.secondary}
+                        title={pantallaCompleta ? 'Salir de la pantalla completa (Esc)' : 'Ver la tabla a pantalla completa'}>
+                        {pantallaCompleta ? <><Minimize2 size={13}/> Salir</> : <><Maximize2 size={13}/> Pantalla completa</>}
+                    </button>
+                    {anchosFijos && (
+                        <button onClick={() => guardarAnchos({})} style={bt.secondary} title="Volver a los anchos automáticos">
+                            ↔ Anchos auto
+                        </button>
+                    )}
                     <button onClick={ocultarTodas} style={bt.secondary} title="Ocultar todas las columnas">
                         <EyeOff size={13}/> Ocultar todo
                     </button>
@@ -1238,17 +1568,23 @@ function TablaGrupo({ grupo, profesorUid, onSaved, onDirtyChange }) {
                     <button onClick={() => setModalInforme(true)} style={bt.secondary} title="Crear un informe PDF filtrando alumnos por nota">
                         📄 Informe PDF
                     </button>
+                    <button onClick={imprimirTabla} style={bt.secondary} title="Imprimir la tabla como la estás viendo: hoja, orden, columnas visibles, anchos y cuadros de información abiertos">
+                        <Printer size={13}/> Imprimir tabla
+                    </button>
+                    <button onClick={imprimirTodas} style={bt.secondary} title="Imprimir la información (i) de todos los alumnos que la tengan">
+                        <Printer size={13}/> Info alumnos
+                    </button>
                     <button onClick={añadirColumna} style={bt.primary}>
                         <Plus size={14}/> Columna
                     </button>
                     <button onClick={exportar} style={bt.secondary}>⬇ .xlsx</button>
-                    {isDirty && !guardando && !guardadoOk && (
+                    {sinGuardar && !guardando && !guardadoOk && (
                         <span style={{ fontSize:'0.75rem', color:'#e65100', fontWeight:600, alignSelf:'center' }}>
                             ● Sin guardar
                         </span>
                     )}
                     <button onClick={guardar} disabled={guardando}
-                        style={{ ...bt.save, background: guardadoOk ? '#27ae60' : isDirty ? '#e65100' : '#1565C0' }}>
+                        style={{ ...bt.save, background: guardadoOk ? '#27ae60' : sinGuardar ? '#e65100' : '#1565C0' }}>
                         {guardadoOk
                             ? <><CheckCircle size={14}/> Guardado</>
                             : guardando ? 'Guardando…'
@@ -1256,6 +1592,17 @@ function TablaGrupo({ grupo, profesorUid, onSaved, onDirtyChange }) {
                     </button>
                 </div>
             </div>
+
+            {ocultas.length > 0 && (
+                <div style={{ background:'#fff8e1', border:'1px solid #ffe082', borderRadius:12, padding:'10px 14px', marginBottom:12, fontSize:'0.82rem', color:'#6b4f00' }}>
+                    Hay notas antiguas que no se ven en la tabla: <b>{ocultas.map(o => `${o.header} (${Object.keys(o.valores).length})`).join(', ')}</b>.
+                    Puedes ponerlas en una hoja nueva, sin cambiar las demás ni la nota final.
+                    <div style={{ display:'flex', flexWrap:'wrap', gap:8, marginTop:8 }}>
+                        <button onClick={recuperarOcultas} style={bt.primary}>Recuperar en una hoja nueva</button>
+                        <button onClick={() => setAvisoOcultas(false)} style={bt.secondary}>Ahora no</button>
+                    </div>
+                </div>
+            )}
 
             {editCalif && (
                 <div style={{ background:'#f5f9ff', border:'1px solid #bbdefb', borderRadius:12, padding:'12px 14px', marginBottom:12 }}>
@@ -1289,11 +1636,28 @@ function TablaGrupo({ grupo, profesorUid, onSaved, onDirtyChange }) {
             )}
 
             {/* Tabla */}
-            <div style={{ overflowX:'auto', borderRadius:12, boxShadow:'0 2px 10px rgba(0,0,0,0.08)' }}>
-                <table style={{ borderCollapse:'collapse', fontSize:'0.83rem', minWidth:300 }}>
+            <div ref={marcoRef} className="gt-marco" style={{ overflowX:'auto', borderRadius:12, background:'white', boxShadow:'0 2px 10px rgba(0,0,0,0.08)' }}>
+                <table ref={tablaRef} className={`gt-tabla${anchosFijos ? ' gt-fija' : ''}`}
+                    style={{ borderCollapse:'collapse', fontSize:'0.83rem', ...(anchosFijos ? { width: anchoTabla(), tableLayout:'fixed' } : { minWidth:300 }) }}>
+                    {anchosFijos && (
+                        <colgroup>
+                            <col style={{ width: anchoDe('__nombre') }}/>
+                            <col style={{ width: ocultarGrupo ? 24 : anchoDe('__grupo') }}/>
+                            {columnas.map(c => <col key={c.id} style={{ width: c.oculta ? 24 : anchoDe(c.id) }}/>)}
+                            <col style={{ width: anchoDe('__final') }}/>
+                        </colgroup>
+                    )}
                     <thead>
                         <tr style={{ background:'#1565C0' }}>
-                            <th style={{ ...tt.thFijo, minWidth:180 }}>Nombre</th>
+                            <th className="gt-nombre" data-ancho="__nombre" style={{ ...tt.thFijo, minWidth:180 }}>
+                                {tiradorAncho('__nombre')}
+                                <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:6 }}>
+                                    Nombre
+                                    {ordenManual && (
+                                        <button onClick={ordenarAZ} title="Volver al orden alfabético" style={{ ...tt.thBtn, fontSize:'0.68rem' }}>A-Z</button>
+                                    )}
+                                </div>
+                            </th>
                             {ocultarGrupo ? (
                                 <th style={{ ...tt.thFijo, minWidth:24, maxWidth:24, width:24, padding:'4px 2px', cursor:'pointer' }}
                                     title="Grupo — clic para mostrar"
@@ -1302,7 +1666,8 @@ function TablaGrupo({ grupo, profesorUid, onSaved, onDirtyChange }) {
                                     <ChevronRight size={9} style={{ marginTop:3 }}/>
                                 </th>
                             ) : (
-                                <th style={{ ...tt.thFijo, minWidth:80 }}>
+                                <th data-ancho="__grupo" style={{ ...tt.thFijo, minWidth:80 }}>
+                                    {tiradorAncho('__grupo')}
                                     <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:4 }}>
                                         Grupo
                                         <button onClick={() => toggleOcultarGrupo(true)} title="Ocultar columna Grupo"
@@ -1313,7 +1678,8 @@ function TablaGrupo({ grupo, profesorUid, onSaved, onDirtyChange }) {
                                 </th>
                             )}
                             {columnas.map((col, colIdx) => renderTh(col, colIdx))}
-                            <th style={tt.thMedia}>
+                            <th data-ancho="__final" style={tt.thMedia}>
+                                {tiradorAncho('__final')}
                                 Nota Final
                                 {hayPorcentajes && (
                                     <div style={{ fontSize:'0.62rem', opacity:0.8, fontWeight:400 }}>ponderada</div>
@@ -1330,8 +1696,23 @@ function TablaGrupo({ grupo, profesorUid, onSaved, onDirtyChange }) {
                         {alumnos.map((a, i) => {
                             const nf = notaFinal(a.id);
                             return (
-                                <tr key={a.id} style={{ background: i%2===0 ? 'white' : '#f8f9fa' }}>
-                                    <td style={tt.tdFijo}>
+                                <React.Fragment key={a.id}>
+                                <tr style={{ background: i%2===0 ? 'white' : '#f8f9fa' }}>
+                                    <td className="gt-nombre" style={{ ...tt.tdFijo, background: i%2===0 ? 'white' : '#f8f9fa' }}>
+                                    <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                                    <div style={{ display:'flex', flexDirection:'column', flexShrink:0 }}>
+                                        <button onClick={() => moverAlumno(i, -1)} disabled={i === 0}
+                                            title="Subir fila" aria-label={`Subir a ${a.nombre}`}
+                                            style={{ ...tt.btnFila, opacity: i === 0 ? 0.25 : 1, cursor: i === 0 ? 'default' : 'pointer' }}>
+                                            <ChevronUp size={13}/>
+                                        </button>
+                                        <button onClick={() => moverAlumno(i, 1)} disabled={i === alumnos.length - 1}
+                                            title="Bajar fila" aria-label={`Bajar a ${a.nombre}`}
+                                            style={{ ...tt.btnFila, opacity: i === alumnos.length - 1 ? 0.25 : 1, cursor: i === alumnos.length - 1 ? 'default' : 'pointer' }}>
+                                            <ChevronDown size={13}/>
+                                        </button>
+                                    </div>
+                                    <div className="gt-texto" style={{ flex:1 }}>
                                     {editAlumno === a.id ? (
                                         <input
                                             autoFocus
@@ -1351,10 +1732,18 @@ function TablaGrupo({ grupo, profesorUid, onSaved, onDirtyChange }) {
                                     ) : (
                                         <div style={{ display:'flex', alignItems:'center', gap:4, cursor:'pointer' }}
                                             onClick={() => { setEditAlumno(a.id); setTempNombreAlumno(a.nombre); }}>
-                                            {a.nombre}
+                                            <span className="gt-texto" title={a.nombre}>{a.nombre}</span>
                                             <Edit2 size={10} style={{ opacity:0.35, flexShrink:0 }}/>
                                         </div>
                                     )}
+                                    </div>
+                                    <button onClick={() => setInfoAbierta(prev => ({ ...prev, [a.id]: !prev[a.id] }))}
+                                        title={infoAbierta[a.id] ? 'Ocultar información' : tieneInfo(a.id) ? 'Ver información del alumno' : 'Añadir información (faltas, incidencias, pendientes…)'}
+                                        aria-label={`Información de ${a.nombre}`} aria-expanded={!!infoAbierta[a.id]}
+                                        style={{ ...tt.btnInfo, ...(tieneInfo(a.id) ? { background:'#1565C0', color:'white', border:'1px solid #1565C0' } : {}) }}>
+                                        <Info size={13}/>
+                                    </button>
+                                    </div>
                                 </td>
                                     {ocultarGrupo
                                         ? <td style={tt.tdOculto}/>
@@ -1406,18 +1795,46 @@ function TablaGrupo({ grupo, profesorUid, onSaved, onDirtyChange }) {
                                         )}
                                     </td>
                                 </tr>
+                                {infoAbierta[a.id] && (
+                                    <tr>
+                                        <td colSpan={3 + columnas.length} style={{ padding:'8px 12px 12px', background:'#f5f9ff', borderBottom:'1px solid #bbdefb' }}>
+                                            <div style={{ position:'sticky', left:12, width:'min(1000px, 78vw)' }}>
+                                                <textarea id={`info-${a.id}`} autoFocus
+                                                    value={infoAlumnos[a.id] || ''}
+                                                    onChange={e => setInfo(a.id, e.target.value)}
+                                                    onBlur={() => guardarInfo(a.id)}
+                                                    rows={Math.min(12, Math.max(4, (infoAlumnos[a.id] || '').split('\n').length + 1))}
+                                                    placeholder={`Información de ${a.nombre}: faltas, incidencias, materias pendientes…`}
+                                                    style={{ width:'100%', boxSizing:'border-box', padding:'8px 10px', borderRadius:8, border:'1px solid #90caf9', fontFamily:'inherit', fontSize:'0.85rem', lineHeight:1.45, resize:'vertical', color:'#2c3e50', background:'white' }}/>
+                                                <div style={{ display:'flex', flexWrap:'wrap', gap:6, marginTop:4 }}>
+                                                    {['Faltas', 'Incidencias', 'Materias pendientes'].map(t => (
+                                                        <button key={t} onClick={() => añadirApartado(a.id, t)} style={tt.btnPanel}>+ {t}</button>
+                                                    ))}
+                                                    <button onClick={() => imprimirInfoAlumnos(grupo, [a], infoAlumnos)} disabled={!tieneInfo(a.id)}
+                                                        style={{ ...tt.btnPanel, marginLeft:'auto', opacity: tieneInfo(a.id) ? 1 : 0.4 }}>
+                                                        <Printer size={12}/> Imprimir
+                                                    </button>
+                                                    <button onClick={() => setInfoAbierta(prev => ({ ...prev, [a.id]: false }))} style={tt.btnPanel}>
+                                                        <X size={12}/> Cerrar
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                )}
+                                </React.Fragment>
                             );
                         })}
 
                         {/* Separador */}
                         <tr>
-                            <td colSpan={3 + columnas.length + 1}
+                            <td colSpan={3 + columnas.length}
                                 style={{ background:'#e8f0fe', height:4, padding:0 }}/>
                         </tr>
 
                         {/* Media clase */}
                         <tr style={{ background:'#e8f0fe', fontWeight:700 }}>
-                            <td style={{ ...tt.tdFijo, color:'#1565C0', fontSize:'0.8rem' }}>MEDIA CLASE</td>
+                            <td className="gt-nombre" style={{ ...tt.tdFijo, background:'#e8f0fe', color:'#1565C0', fontSize:'0.8rem' }}>MEDIA CLASE</td>
                             {ocultarGrupo ? <td style={tt.tdOculto}/> : <td style={tt.tdFijo}></td>}
                             {columnas.map(col =>
                                 col.oculta
@@ -1434,7 +1851,7 @@ function TablaGrupo({ grupo, profesorUid, onSaved, onDirtyChange }) {
 
                         {/* Notas libres */}
                         <tr style={{ background:'#fffde7' }}>
-                            <td style={{ ...tt.tdFijo, color:'#856404', fontSize:'0.78rem' }}>NOTAS</td>
+                            <td className="gt-nombre" style={{ ...tt.tdFijo, background:'#fffde7', color:'#856404', fontSize:'0.78rem' }}>NOTAS</td>
                             {ocultarGrupo ? <td style={tt.tdOculto}/> : <td style={tt.tdFijo}></td>}
                             {columnas.map(col =>
                                 col.oculta
@@ -1556,6 +1973,12 @@ export default function GruposTab({ usuario, googleToken }) {
         setBorrando(null); setConfirmarBorrar(null);
     };
 
+    // Editar o crear un grupo recarga la tabla: no se permite con cambios sin guardar
+    const siGuardado = (fn) => {
+        if (hayCambios) { alert('Hay cambios sin guardar en este grupo. Pulsa «Guardar» primero para no perderlos.'); return; }
+        fn();
+    };
+
     const grupoActivo = grupos.find(g => g.id === subpestañaActiva);
 
     return (
@@ -1570,7 +1993,7 @@ export default function GruposTab({ usuario, googleToken }) {
 
                 {/* Contenedor scrollable de tabs */}
                 <div ref={tabsRef}
-                    style={{ display:'flex', flex:1, overflowX:'hidden', gap:0, scrollBehavior:'smooth' }}>
+                    style={{ display:'flex', flex:1, overflowX:'hidden', overflowY:'hidden', gap:0, scrollBehavior:'smooth' }}>
                     {cargando ? (
                         <div style={{ padding:'10px 16px', color:'#95a5a6', fontSize:'0.85rem' }}>Cargando…</div>
                     ) : grupos.length === 0 ? (
@@ -1603,7 +2026,7 @@ export default function GruposTab({ usuario, googleToken }) {
                             {/* Editar / eliminar solo en la pestaña activa */}
                             {subpestañaActiva === g.id && (
                                 <div style={{ display:'flex', gap:2, marginBottom:2, paddingRight:4 }}>
-                                    <button onClick={() => setGrupoEditar(g)} title="Editar grupo"
+                                    <button onClick={() => siGuardado(() => setGrupoEditar(g))} title="Editar grupo"
                                         style={{ background:'none', border:'none', cursor:'pointer', color:'#f39c12', padding:'2px 4px' }}>
                                         <Edit2 size={12}/>
                                     </button>
@@ -1636,7 +2059,7 @@ export default function GruposTab({ usuario, googleToken }) {
                 </button>
 
                 {/* Botón crear */}
-                <button onClick={() => setModalCrear(true)}
+                <button onClick={() => siGuardado(() => setModalCrear(true))}
                     style={{ ...bt.primary, margin:'4px 8px', whiteSpace:'nowrap', flexShrink:0 }}>
                     <Plus size={14}/> Crear Grupo
                 </button>
@@ -1742,6 +2165,9 @@ const tt = {
     recupSelect: { width:'95%', fontSize:'0.66rem', padding:'2px', borderRadius:4, border:'1px solid rgba(46,204,113,0.7)', background:'rgba(0,0,0,0.25)', color:'white', outline:'none' },
     pctInput:    { width:40, fontSize:'0.72rem', padding:'2px 3px', borderRadius:4, border:'1px solid rgba(255,255,255,0.4)', background:'rgba(0,0,0,0.2)', color:'white', outline:'none', textAlign:'center' },
     formulaInput:{ width:'90%', fontSize:'0.68rem', padding:'3px 5px', borderRadius:4, border:'1px solid rgba(243,156,18,0.7)', background:'rgba(0,0,0,0.25)', color:'white', outline:'none', textAlign:'center', marginBottom:2, display:'block', margin:'0 auto 4px' },
+    btnFila:     { display:'flex', padding:0, border:'none', background:'none', color:'#1565C0', lineHeight:1 },
+    btnInfo:     { display:'flex', alignItems:'center', justifyContent:'center', width:22, height:22, padding:0, borderRadius:'50%', border:'1px solid #bdc3c7', background:'white', color:'#95a5a6', cursor:'pointer', flexShrink:0 },
+    btnPanel:    { display:'flex', alignItems:'center', gap:4, padding:'4px 9px', borderRadius:7, border:'1px solid #90caf9', background:'white', color:'#1565C0', fontWeight:600, fontSize:'0.75rem', cursor:'pointer', fontFamily:'inherit' },
     tdFijo:      { padding:'7px 12px', borderBottom:'1px solid #f0f0f0', color:'#2c3e50', fontWeight:500, whiteSpace:'nowrap' },
     tdEdit:      { padding:'3px 4px', borderBottom:'1px solid #f0f0f0' },
     tirador:     { position:'absolute', right:1, bottom:1, width:9, height:9, background:'#1565C0', border:'1.5px solid white', borderRadius:2, cursor:'crosshair', touchAction:'none', zIndex:2, boxShadow:'0 0 0 1px #1565C0' },

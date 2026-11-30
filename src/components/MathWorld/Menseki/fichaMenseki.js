@@ -4,6 +4,7 @@
 // opcional y hoja de soluciones con la explicación paso a paso.
 // jsPDF se carga bajo demanda.
 import { geometriaReto, PILL_H } from './geometriaMenseki';
+import { dibujarFigura3D } from './volumen/ficha3d';
 
 const W = 210, H = 297, M = 12;
 const PT = 0.3528; // mm por punto tipográfico
@@ -157,7 +158,12 @@ export async function descargarFichaMenseki({ retos, porPagina = 4, conPista = f
     const { jsPDF } = await import('jspdf');
     const doc = new jsPDF({ unit: 'mm', format: 'a4' });
     const [cols, filas] = DISPOSICION[porPagina] || DISPOSICION[4];
-    const sub = 'Calcula la medida marcada con ? usando las áreas y los lados que conoces. Los dibujos no están a escala.';
+    const hay3d = retos.some(r => r.cajas), hay2d = retos.some(r => !r.cajas);
+    const sub = hay3d && !hay2d
+        ? 'Calcula la medida marcada con ? usando los volúmenes y las aristas que conoces. Los dibujos no están a escala.'
+        : hay3d
+            ? 'Calcula la medida marcada con ? usando las áreas, los volúmenes y las medidas que conoces. No están a escala.'
+            : 'Calcula la medida marcada con ? usando las áreas y los lados que conoces. Los dibujos no están a escala.';
     const hueco = 4;
 
     for (let i = 0; i < retos.length; i++) {
@@ -204,7 +210,8 @@ export async function descargarFichaMenseki({ retos, porPagina = 4, conPista = f
         doc.text(limpiar(r.unidad), x + Math.min(anchoCelda - 16, 60) + 1.5, yResp);
 
         // figura
-        dibujarFigura(doc, r, x + 3, y + 11, anchoCelda - 6, yPie - (y + 11) - 1);
+        if (r.cajas) dibujarFigura3D(doc, r, x + 3, y + 11, anchoCelda - 6, yPie - (y + 11) - 1);
+        else dibujarFigura(doc, r, x + 3, y + 11, anchoCelda - 6, yPie - (y + 11) - 1);
     }
 
     if (conSoluciones) {

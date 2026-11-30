@@ -26,7 +26,7 @@ const Fraction =({ num, den }) => (
 // Radical con símbolo y barra unidos: el SVG se posiciona en absoluto para tomar
 // EXACTAMENTE la altura del radicando. Admite índice opcional (ⁿ√).
 const Radical = ({ children, index }) => (
-  <span style={{ position: 'relative', display: 'inline-block', paddingLeft: index != null ? '1.05em' : '0.72em', margin: '0 0.12em', verticalAlign: 'middle' }}>
+  <span data-raiz="" style={{ position: 'relative', display: 'inline-block', paddingLeft: index != null ? '1.05em' : '0.72em', margin: '0 0.12em', verticalAlign: 'middle' }}>
     {index != null && (
       <span style={{ position: 'absolute', left: 0, top: '-0.35em', fontSize: '0.6em', fontWeight: 700, lineHeight: 1 }}>{index}</span>
     )}

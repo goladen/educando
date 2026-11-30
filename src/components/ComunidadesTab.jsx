@@ -3278,7 +3278,7 @@ export default function ComunidadesTab({ usuario }) {
     );
 
     return (
-        <div style={{ maxWidth: 1000, margin: '0 auto', padding: '10px 4px' }}>
+        <div style={{ maxWidth: 1600, margin: '0 auto', padding: '10px 4px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 18 }}>
                 <h2 style={{ margin: 0, color: '#2c3e50', display: 'flex', alignItems: 'center', gap: 10 }}><Users size={28} color={AZUL} /> Comunidades</h2>
                 <div style={{ flex: 1 }} />

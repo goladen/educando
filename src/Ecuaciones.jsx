@@ -17,6 +17,7 @@ import startSoundFile from './assets/inicio-juego.mp3';
 import { TIPOS_AVANZADOS, CLAVES_AVANZADAS, esTipoAvanzado, generarAvanzada, comprobarMulti, textoSoluciones } from './ecuaciones/ecuacionesAvanzadas';
 import { ElementoAvanzado, esElementoAvanzado, EntradaSoluciones, SolucionMulti, FraccionMath, MathText, FeedbackMulti } from './ecuaciones/UIEcuaciones';
 import { cuadCompleta, cuadIncompleta, cuadCompleja } from './ecuaciones/segundoGrado';
+import CopiarEcuacion from './ecuaciones/CopiarEcuacion';
 import { CalculadoraFlotante as CalculadoraCasio } from './calculadora/CalculadoraInteractiva';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -1111,7 +1112,9 @@ function EcuacionesGameLocal({ onExit }) {
                     )}
 
                     {/* Ecuación */}
-                    <div style={{ fontSize: isMobile ? '1.6rem' : '2rem', fontWeight: 'bold', color: '#2c3e50', marginBottom: 24, minHeight: 70, display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}>
+                    <div data-copiar-zona="">
+                    <div style={{ textAlign: 'right' }}><CopiarEcuacion ast={currentEq.ast} compacto={isMobile} /></div>
+                    <div data-copiable="" style={{ fontSize: isMobile ? '1.6rem' : '2rem', fontWeight: 'bold', color: '#2c3e50', marginBottom: 24, minHeight: 70, display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}>
                         {currentEq.ast.map((el, i) => {
                             if (esElementoAvanzado(el)) return <ElementoAvanzado key={i} el={el} />;
                             if (el.t === 'text') return <span key={i} style={{ whiteSpace: 'pre-wrap' }}>{el.v}</span>;
@@ -1123,6 +1126,7 @@ function EcuacionesGameLocal({ onExit }) {
                             );
                             return null;
                         })}
+                    </div>
                     </div>
 
                     {/* Solución visible tras pasar */}
@@ -2237,8 +2241,11 @@ function ModoDualEcuaciones({ config, numPantallas = 2, numAlumnos = 1, onBack, 
                     </div>
                 </div>
                 {/* Ecuación */}
-                <div style={{ fontSize: numPantallas > 2 ? '1.1rem' : '1.3rem', fontWeight:'bold', color:'#2c3e50', minHeight:44, display:'flex', alignItems:'center', justifyContent:'center', flexWrap:'wrap', background:'#f8f9fa', borderRadius:10, padding:'10px 8px' }}>
+                <div data-copiar-zona="">
+                <div data-copiable="" style={{ fontSize: numPantallas > 2 ? '1.1rem' : '1.3rem', fontWeight:'bold', color:'#2c3e50', minHeight:44, display:'flex', alignItems:'center', justifyContent:'center', flexWrap:'wrap', background:'#f8f9fa', borderRadius:10, padding:'10px 8px' }}>
                     {renderEq(side.eq)}
+                </div>
+                {side.eq?.ast && <div style={{ textAlign:'right', marginTop:4 }}><CopiarEcuacion ast={side.eq.ast} compacto /></div>}
                 </div>
 
                 {/* Lienzo por panel */}

@@ -309,6 +309,7 @@ export const DINAMICAS = [
         ajustes: [
             { k: 'kabooms', label: 'Palitos KABOOM', def: 4, min: 1, max: 10 },
             { k: 'segundos', label: 'Segundos por palito', def: 30, min: 10, max: 120 },
+            { k: 'responder', label: 'Cómo se responde', def: 'profe', opciones: [['profe', '👩‍🏫 El profe corrige (✔/✘)'], ['pantalla', '👆 En la pantalla (PiKT corrige)']] },
         ],
         hoja: 'palitos',
     },
@@ -385,8 +386,41 @@ export const DINAMICAS = [
             { k: 'casillas', label: 'Casillas', def: 16, min: 6, max: 24 },
             { k: 'sorpresas', label: 'Casillas con sorpresa', def: 5, min: 0, max: 12 },
             { k: 'segundos', label: 'Segundos por reto', def: 30, min: 10, max: 180 },
+            { k: 'responder', label: 'Cómo se responde', def: 'profe', opciones: [['profe', '👩‍🏫 El profe corrige (✔/✘)'], ['pantalla', '👆 En la pantalla (PiKT corrige)']] },
         ],
         hoja: 'marcador',
+    },
+    {
+        id: 'castillo', nombre: 'Asedio al castillo', original: 'Castle Siege', emoji: '🏰', color: '#b45309', propia: true, tresD: true,
+        agrupamiento: 'equipos', minutos: 30, banco: 'retos',
+        resumen: 'Hasta 8 equipos, cada uno con su personaje, construyen un castillo en 3D. Por turnos responden un reto: si aciertan eligen una pieza para su castillo y además tienen una prueba de puntería con el cañón (tiro parabólico). Si dan en un castillo rival, ¡le quitan una pieza! Gana el primero que complete su castillo.',
+        material: ['La PDI o el proyector con PiKT (3D, mejor con altavoces)', 'Retos de la materia o cualquier recurso PiKT importado', 'Opcional: calculadora y la ficha de tiro de cada equipo'],
+        preparacion: ['Elige la materia o importa las preguntas de un recurso PiKT (las de 4 opciones salen como botones A, B, C, D).', 'Decide el tamaño del castillo (6, 8 o 10 piezas) y la ayuda del cañón.', 'Forma los equipos (hasta 8) y que cada uno elija su personaje.'],
+        pasos: [
+            'Cada equipo elige su personaje: caballero, maga, pirata, vikingo, robot, ninja, dragoncito o astronauta.',
+            'Turno de un equipo: aparece el reto y corre el tiempo.',
+            'Si acierta, elige qué pieza quiere y cae del cielo sobre su castillo.',
+            'Prueba de puntería: elige un castillo rival, ajusta el ángulo y la velocidad del cañón y ¡fuego!',
+            'Si la bala da en el castillo, el rival pierde una pieza. A un equipo no se le puede quitar otra pieza hasta que a todos se les haya quitado una (llevan escudo 🛡️).',
+            'Gana el primer equipo que completa su castillo (o el que tenga más piezas al terminar).',
+        ],
+        reglasAlumno: ['Responded el reto en equipo antes de que acabe el tiempo.', 'Si acertáis, elegid una pieza para vuestro castillo.', 'Calculad el disparo: alcance R = v²·sen(2α) / g.', 'Los castillos con escudo 🛡️ no se pueden atacar todavía.'],
+        consejos: ['Con «Ninguna ayuda» los alumnos tienen que calcular la velocidad con la fórmula: ideal en Física y Matemáticas de 4º ESO y Bachillerato.', 'En Primaria o en otras materias usa «Trayectoria completa»: el disparo es un premio rápido.', 'Tras cada disparo PiKT dice si se quedaron cortos o se pasaron y cuál era el alcance teórico: aprovéchalo para comentar el error.', 'Si una partida se alarga, pulsa «🏁 Terminar»: gana quien tenga más piezas.'],
+        variantes: {
+            idiomas: 'Retos de vocabulario y gramática; el equipo debe responder en la lengua meta para ganar la pieza.',
+            mates: 'Además del reto, el disparo es un problema real de tiro parabólico: distancia, ángulo y velocidad con sen(2α).',
+            otras: 'Importa un recurso de PiKT del tema: cada acierto es una pieza y el cañón mantiene a todos los equipos enganchados.',
+        },
+        evaluacion: ['Resuelve el reto en equipo', 'Justifica la respuesta', 'Calcula o estima el disparo', 'Respeta el turno y las reglas'],
+        ajustes: [
+            { k: 'tamano', label: 'Tamaño del castillo', def: '8', opciones: [['6', 'Pequeño · 6 piezas'], ['8', 'Mediano · 8 piezas'], ['10', 'Grande · 10 piezas']] },
+            { k: 'segundos', label: 'Segundos por reto', def: 40, min: 10, max: 180 },
+            { k: 'ayuda', label: 'Ayuda al apuntar', def: 'parcial', opciones: [['completa', '🟢 Trayectoria completa'], ['parcial', '🟡 Solo el principio'], ['ninguna', '🔴 Ninguna: ¡a calcular!']] },
+            { k: 'punteria', label: 'Margen de impacto', def: 'normal', opciones: [['facil', 'Fácil (7 m)'], ['normal', 'Normal (4,5 m)'], ['dificil', 'Difícil: dar en una pieza']] },
+            { k: 'intentos', label: 'Disparos por acierto', def: 1, min: 1, max: 3 },
+            { k: 'responder', label: 'Cómo se responde', def: 'pantalla', opciones: [['profe', '👩‍🏫 El profe corrige (✔/✘)'], ['pantalla', '👆 En la pantalla (PiKT corrige)']] },
+        ],
+        hoja: 'castillo',
     },
 ];
 
@@ -440,14 +474,25 @@ export const textoABanco = (tipo, texto) => {
 
 // Preguntas de un recurso de PiKT (Money Board o cualquier otro) → texto del editor.
 // cats = categoriasDeRecurso(recurso): [{ nombre, preguntas: [{ tipo, enunciado, correcta, opciones?, bloques? }] }]
+const limpioLinea = (t) => String(t || '').replace(/[|\n]/g, ' / ').replace(/\s+/g, ' ').trim();
+const retoTexto = (q) => {
+    if (q.tipo === 'RELLENAR') return { p: `${q.enunciado}: ${q.bloques[0]} ___ ${q.bloques[2]}`, r: q.correcta };
+    if (q.tipo === 'ORDENAR') return { p: `${q.enunciado}: ${barajar(q.bloques).join(' · ')}`, r: q.correcta };
+    if (q.tipo === 'MULTIPLE' && q.opciones?.length) return { p: `${q.enunciado} (${q.opciones.join(' · ')})`, r: q.correcta };
+    return { p: q.enunciado, r: q.correcta };
+};
+
+// Pregunta de un recurso → reto que conserva la pregunta original (q) para poder responder en la pantalla
+export function retoDePregunta(q, cat) {
+    const x = retoTexto(q);
+    const reto = { p: limpioLinea(x.p), r: limpioLinea(x.r), q };
+    if (cat) reto.c = cat;
+    return reto;
+}
+
 export function recursoATexto(tipo, cats) {
-    const limpio = (t) => String(t || '').replace(/[|\n]/g, ' / ').replace(/\s+/g, ' ').trim();
-    const reto = (q) => {
-        if (q.tipo === 'RELLENAR') return { p: `${q.enunciado}: ${q.bloques[0]} ___ ${q.bloques[2]}`, r: q.correcta };
-        if (q.tipo === 'ORDENAR') return { p: `${q.enunciado}: ${barajar(q.bloques).join(' · ')}`, r: q.correcta };
-        if (q.tipo === 'MULTIPLE' && q.opciones?.length) return { p: `${q.enunciado} (${q.opciones.join(' · ')})`, r: q.correcta };
-        return { p: q.enunciado, r: q.correcta };
-    };
+    const limpio = limpioLinea;
+    const reto = retoTexto;
     const lineas = [];
     cats.forEach(c => {
         if (tipo === 'retos' && cats.length > 1) lineas.push(`# ${limpio(c.nombre)}`);
@@ -469,7 +514,21 @@ export const guardarPropio = (clave, texto) => {
     try { localStorage.setItem(LS_CONTENIDO, JSON.stringify(p)); } catch { /* sin almacenamiento */ }
 };
 
+// Recurso de PiKT elegido como fuente directa de retos, por dinámica: { kaboom: { id, titulo, hojas, retos } }
+const LS_RECURSO = 'da_recurso_v1';
+const leerRecursos = () => { try { return JSON.parse(localStorage.getItem(LS_RECURSO)) || {}; } catch { return {}; } };
+export const leerRecursoDin = (dinId) => leerRecursos()[dinId] || null;
+export const guardarRecursoDin = (dinId, datos) => {
+    const todo = leerRecursos();
+    if (datos == null) delete todo[dinId]; else todo[dinId] = datos;
+    try { localStorage.setItem(LS_RECURSO, JSON.stringify(todo)); } catch { /* sin almacenamiento */ }
+};
+
 export function contenidoDe(din, materia) {
+    if (din.banco === 'retos') {
+        const rec = leerRecursoDin(din.id);
+        if (rec?.retos?.length) return rec.retos;
+    }
     const propio = leerPropios()[`${din.id}:${materia}`];
     if (propio != null) return textoABanco(din.banco, propio);
     return BANCOS[materia]?.[din.banco] || [];

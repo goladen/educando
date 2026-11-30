@@ -5,6 +5,7 @@
 // tiene su cámara y su vista (como Racing 3D). De momento la interfaz usa 1 piloto.
 import * as THREE from 'three';
 import { crearCielo } from '../conduccion/motorConduccion';
+import { soportaVR, entrarVR, salirVR, panelVR, cajaR, textoEnLineas, crearLectorMandosXR, vinetaConfort } from '../utils/vrJuegos';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -109,6 +110,7 @@ export function crearVuelo(contenedor, opciones = {}, cb = {}) {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, esMovil ? 1.5 : 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
     renderer.shadowMap.enabled = !esMovil; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.xr.enabled = true; // gafas VR (Meta Quest): solo con 1 piloto
     const ancho = () => contenedor.clientWidth || window.innerWidth, alto = () => contenedor.clientHeight || window.innerHeight;
     renderer.setSize(ancho(), alto());
     renderer.domElement.style.display = 'block'; renderer.domElement.style.touchAction = 'none';
@@ -346,6 +348,14 @@ export function crearVuelo(contenedor, opciones = {}, cb = {}) {
             cab = T('arrowup') - T('arrowdown'); ala = T('arrowright') - T('arrowleft'); mot = Math.max(T('pageup'), T('+')) - Math.max(T('pagedown'), T('-')); freno = T('enter');
         }
         if (op.invertir) cab = -cab;
+        if (vr.activo && p.i === 0 && mxr.activo) {
+            // joystick (cualquiera): arriba / abajo = morro, lados = inclinarse · gatillo derecho = más potencia,
+            // gatillo izquierdo = menos · agarre o A = freno
+            const sy = mxr.der.y || mxr.izq.y, sx = mxr.der.x || mxr.izq.x;
+            cab += (op.invertir ? 1 : -1) * sy; ala += sx;
+            mot += mxr.der.gatillo - mxr.izq.gatillo;
+            freno = Math.max(freno, mxr.der.agarre > 0.5 || mxr.izq.agarre > 0.5 || mxr.der.b1 ? 1 : 0);
+        }
         cab += p.tactil.cabeceo + p.mando.cabeceo; ala += p.tactil.alabeo + p.mando.alabeo; freno = Math.max(freno, p.tactil.freno, p.mando.freno);
         mot += p.mando.motor; // A / B del micro:bit: subir o bajar la potencia mientras se mantienen
         const mandos = (navigator.getGamepads ? [...navigator.getGamepads()] : []).filter(g => g && g.connected);
@@ -363,7 +373,7 @@ export function crearVuelo(contenedor, opciones = {}, cb = {}) {
 
     // ── Estado de la partida ──
     let tiempo = 0, tiempoVuelo = 0, terminada = false, pausado = false, cierreEn = null;
-    const avisar = (p, texto) => cb.onAviso?.({ jugador: p.i, texto });
+    const avisar = (p, texto) => { if (p.i === 0) { vr.aviso = texto; vr.tAviso = 3; } cb.onAviso?.({ jugador: p.i, texto }); };
     const fwd = (p) => new THREE.Vector3(-Math.sin(p.yaw) * Math.cos(p.pitch), Math.sin(p.pitch), -Math.cos(p.yaw) * Math.cos(p.pitch));
 
     // ── Física (arcade) ──
@@ -745,6 +755,7 @@ export function crearVuelo(contenedor, opciones = {}, cb = {}) {
             dibujarMinimapa();
         }
         sonido();
+        if (vr.activo) { renderizarVR(dt); return; }
         const rects = vistas();
         renderer.shadowMap.autoUpdate = nPil === 1;
         renderer.setScissorTest(nPil > 1);
@@ -770,12 +781,118 @@ export function crearVuelo(contenedor, opciones = {}, cb = {}) {
         });
         if (nPil > 1) { renderer.setScissorTest(false); renderer.setViewport(0, 0, ancho(), alto()); }
     }
+    // ── Realidad virtual (Meta Quest) ──
+    // Plataforma (dolly) que sigue al avión: «detrás» con el horizonte siempre recto (más cómodo) o
+    // «cabina» (B cambia). Salpicadero y pregunta en paneles de la plataforma.
+    function guiarFlecha(p) {
+        const obj = objetivoDe(p);
+        if (obj && !p.terminado && p.choqueT <= 0) {
+            const f = fwd(p);
+            flecha.visible = true;
+            flecha.position.set(p.x, p.y, p.z).addScaledVector(f, p.vista === 'cabina' ? 14 : 18); flecha.position.y += p.vista === 'cabina' ? -1.5 : 4.5;
+            flecha.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), obj.clone().sub(flecha.position).normalize());
+            flecha.scale.setScalar(p.vista === 'cabina' ? 0.5 : 1);
+        } else flecha.visible = false;
+    }
+    function renderizarVR(dt) {
+        const p = pilotos[0];
+        mxr = lectorXR.leer();
+        if (lectorXR.flanco('der.b2')) { p.vista = p.vista === 'cabina' ? 'exterior' : 'cabina'; vr.iniciado = false; }
+        const primero = !vr.iniciado;
+        const yawAntes = vr.yaw, pitchAntes = vr.pitch;
+        if (p.vista === 'cabina') {
+            const f = fwd(p);
+            vr.pos.set(p.x, p.y, p.z).addScaledVector(f, 1.2); vr.pos.y += 1.05;
+            vr.yaw = p.yaw; vr.pitch = p.pitch * 0.7; // el morro sube y baja (algo suavizado); sin alabeo
+        } else {
+            if (!vr.iniciado) vr.yaw = p.yaw;
+            let d = p.yaw - vr.yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+            vr.yaw += d * Math.min(1, dt * 2.2); vr.pitch = 0;
+            const objetivo = new THREE.Vector3(p.x + Math.sin(vr.yaw) * 24, p.y + 6.5, p.z + Math.cos(vr.yaw) * 24);
+            objetivo.y = Math.max(objetivo.y, Math.max(altura(objetivo.x, objetivo.z), 0) + 3);
+            if (!vr.iniciado) vr.pos.copy(objetivo); else vr.pos.lerp(objetivo, 1 - Math.exp(-dt * 4));
+        }
+        vr.iniciado = true;
+        dolly.position.copy(vr.pos); dolly.rotation.set(vr.pitch, vr.yaw, 0, 'YXZ');
+        let giro = vr.yaw - yawAntes; while (giro > Math.PI) giro -= 2 * Math.PI; while (giro < -Math.PI) giro += 2 * Math.PI;
+        // (el primer fotograma la plataforma salta al rumbo del avión: no cuenta como giro)
+        vinetaVR.poner(primero ? 0 : Math.min(1, Math.max(0, (Math.abs(giro) + Math.abs(vr.pitch - pitchAntes)) / Math.max(dt, 1e-3) - 0.25) / 0.8), dt);
+        pilotos.forEach(q => { q.avion.visible = q.choqueT <= 0 && !(q === p && p.vista === 'cabina'); });
+        guiarFlecha(p);
+        vr.tPanel += dt; vr.tAviso = Math.max(0, vr.tAviso - dt);
+        if (vr.tPanel > 0.2 || primero) { vr.tPanel = 0; dibujarPanelesVR(p); }
+        sol.target.position.set(p.x, Math.max(altura(p.x, p.z), 0), p.z); sol.position.copy(sol.target.position).add(OFFSET_SOL);
+        cielo.position.copy(dolly.position);
+        renderer.shadowMap.autoUpdate = true;
+        renderer.render(escena, p.camara);
+    }
+    function dibujarPanelesVR(p) {
+        const e = estadoPiloto(p);
+        panelHud.dibujar((c, W, H) => {
+            cajaR(c, 0, 0, W, H, 40, 'rgba(6,18,36,0.8)');
+            c.textBaseline = 'middle'; c.textAlign = 'left';
+            c.fillStyle = '#fff'; c.font = 'bold 40px Arial';
+            c.fillText(`⏱ ${e.tiempo}   ⭕ ${Math.min(e.hechas, e.totalPuertas)}/${e.totalPuertas}   ✔ ${e.aciertos}  ✘ ${e.fallos}   ⭐ ${e.puntos}`, 28, H * 0.2);
+            c.font = 'bold 48px Arial'; c.fillStyle = e.turbo ? '#40c4ff' : '#fff';
+            c.fillText(`${e.kmh} km/h`, 28, H * 0.5); c.fillStyle = '#fff'; c.fillText(`${e.altitud} m`, W * 0.43, H * 0.5);
+            cajaR(c, W * 0.7, H * 0.38, W * 0.26, H * 0.22, 14, '#1d2b3a'); cajaR(c, W * 0.7, H * 0.38, W * 0.26 * e.motor / 100, H * 0.22, 14, '#ff9800');
+            c.font = 'bold 30px Arial'; c.fillStyle = '#fff'; c.fillText(`⚡ ${e.motor}%`, W * 0.72, H * 0.49);
+            let linea = '';
+            if (vr.tAviso > 0 && vr.aviso) linea = vr.aviso;
+            else if (e.perdida) linea = '⚠️ ¡PÉRDIDA! Más potencia y baja el morro';
+            else if (e.fase === 'despegue' && e.suelo) linea = e.kmh < 110 ? 'Gatillo derecho = potencia · a 110 km/h, tira del joystick hacia ti' : '¡Sube el morro!';
+            else if (e.alineado && e.alineado.distPista > -200) linea = `🛬 Pista a ${Math.max(0, e.alineado.distPista)} m · ${Math.abs(e.alineado.lat) < 8 ? 'alineado' : e.alineado.lat > 0 ? 'corrige a la izquierda' : 'corrige a la derecha'} · bajas ${Math.abs(e.vs).toFixed(1)} m/s`;
+            else linea = p.vista === 'cabina' ? 'B: vista desde detrás' : 'B: vista de cabina';
+            c.font = 'bold 34px Arial'; c.fillStyle = vr.tAviso > 0 || e.perdida ? '#ffd600' : '#cfe3f7';
+            textoEnLineas(c, linea, 28, H * 0.82, W - 56, 38, 1);
+        });
+        const preg = e.pregunta;
+        const clave = preg ? preg.k : null;
+        if (clave !== vr.preguntaK) {
+            vr.preguntaK = clave;
+            panelPreg.mesh.visible = !!preg;
+            if (preg) panelPreg.dibujar((c, W, H) => {
+                cajaR(c, 0, 0, W, H, 40, 'rgba(6,18,36,0.9)');
+                c.lineWidth = 8; c.strokeStyle = '#ffd54f'; c.beginPath(); c.roundRect(4, 4, W - 8, H - 8, 38); c.stroke();
+                c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.fillStyle = '#ffd54f'; c.font = 'bold 32px Arial';
+                c.fillText('❓ PASA POR EL ARO CORRECTO', 34, 56);
+                c.fillStyle = '#fff'; c.font = 'bold 46px Arial';
+                textoEnLineas(c, preg.enunciado, 34, 116, W - 68, 52, 2);
+                const ops = preg.opciones.slice(0, 4), cw = (W - 88) / 2, ch = 86;
+                ops.forEach((o, i) => {
+                    const x = 34 + (i % 2) * (cw + 20), y = H - 2 * ch - 40 + Math.floor(i / 2) * (ch + 12);
+                    cajaR(c, x, y, cw, ch, 18, COLORES_OPCION[i]);
+                    c.fillStyle = '#fff'; c.font = 'bold 36px Arial'; c.textBaseline = 'middle';
+                    textoEnLineas(c, `${LETRAS[i]} · ${o}`, x + 18, y + ch / 2, cw - 36, 40, 1);
+                    c.textBaseline = 'alphabetic';
+                });
+            });
+        }
+    }
+    const vr = { activo: false, yaw: 0, pitch: 0, pos: new THREE.Vector3(), iniciado: false, aviso: null, tAviso: 0, tPanel: 0, preguntaK: null };
+    const dolly = new THREE.Group(); dolly.visible = false; escena.add(dolly);
+    const panelHud = panelVR(1.0, 0.36, 560); panelHud.mesh.position.set(0, -0.5, -1.15); panelHud.mesh.rotation.x = -0.45; dolly.add(panelHud.mesh);
+    const panelPreg = panelVR(1.45, 0.78, 560); panelPreg.mesh.position.set(0, 0.62, -2.0); panelPreg.mesh.rotation.x = 0.12; panelPreg.mesh.visible = false; dolly.add(panelPreg.mesh);
+    const vinetaVR = vinetaConfort(); vinetaVR.mesh.position.z = -0.6; vinetaVR.mesh.scale.setScalar(4); // la cámara corta a 0,5 m
+    const lectorXR = crearLectorMandosXR(renderer);
+    let mxr = lectorXR.leer();
+    const onXRInicio = () => {
+        const cam = pilotos[0].camara;
+        vr.activo = true; vr.iniciado = false; vr.preguntaK = undefined; dolly.visible = true;
+        dolly.add(cam); cam.position.set(0, 0, 0); cam.rotation.set(0, 0, 0); cam.add(vinetaVR.mesh);
+        despertarAudio(); cb.onVR?.(true);
+    };
+    const onXRFin = () => { const cam = pilotos[0].camara; vr.activo = false; dolly.visible = false; dolly.remove(cam); cam.remove(vinetaVR.mesh); pilotos[0].camIni = false; onResize(); cb.onVR?.(false); };
+    renderer.xr.addEventListener('sessionstart', onXRInicio);
+    renderer.xr.addEventListener('sessionend', onXRFin);
+    aLimpiar.push(() => { renderer.xr.removeEventListener('sessionstart', onXRInicio); renderer.xr.removeEventListener('sessionend', onXRFin); panelHud.liberar(); panelPreg.liberar(); });
+
     renderer.setAnimationLoop(() => {
         const dt = Math.min(reloj.getDelta(), 0.05);
         if (!pausado) simular(dt);
         renderizar(dt);
     });
-    const onResize = () => renderer.setSize(ancho(), alto());
+    const onResize = () => { if (renderer.xr.isPresenting) return; renderer.setSize(ancho(), alto()); };
     const ro = new ResizeObserver(onResize); ro.observe(contenedor);
     aLimpiar.push(() => ro.disconnect());
 
@@ -786,10 +903,15 @@ export function crearVuelo(contenedor, opciones = {}, cb = {}) {
         /** Mandos micro:bit: { cabeceo, alabeo } de −1 a 1, motor = −1 / 0 / 1 (bajar / nada / subir la potencia), freno 0/1. */
         setEntradaMando(o, i = 0) { if (pilotos[i]) Object.assign(pilotos[i].mando, o); },
         alternarCamara, rendirse, despertarAudio,
+        /** Gafas VR (Meta Quest): solo con 1 piloto. */
+        async soportaVR() { return nPil === 1 && soportaVR(); },
+        entrarVR: () => entrarVR(renderer),
+        salirVR: () => salirVR(renderer),
         pausar(b) { pausado = !!b; reloj.getDelta(); },
         setSonido(on) { audio.on = !!on; if (!on && audio.g) audio.g.gain.value = 0; else despertarAudio(); },
         setInvertir(b) { op.invertir = !!b; },
         destruir() {
+            salirVR(renderer);
             renderer.setAnimationLoop(null);
             aLimpiar.forEach(f => { try { f(); } catch { /* */ } });
             escena.traverse(o => {
@@ -799,8 +921,10 @@ export function crearVuelo(contenedor, opciones = {}, cb = {}) {
             });
             renderer.dispose(); renderer.domElement.remove();
         },
-        _depurar: () => ({ pilotos, puertas, estado: () => ({ terminada, tiempoVuelo }), altura }),
+        _depurar: () => ({ pilotos, puertas, estado: () => ({ terminada, tiempoVuelo }), altura, renderer, vr: () => ({ vr, dolly, camara: pilotos[0].camara }) }),
         _paso(dt, n = 1) { for (let k = 0; k < n; k++) simular(dt); },
+        /** Pruebas sin gafas: activa la vista de VR (plataforma y paneles) sin abrir sesión WebXR. */
+        _simularVR(on = true) { if (on) onXRInicio(); else onXRFin(); },
         _render() { renderizar(0.016); },
     };
 }

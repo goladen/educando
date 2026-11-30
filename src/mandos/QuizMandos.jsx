@@ -158,8 +158,8 @@ export default function QuizMandos({ onExit, soloMates = false, matesIniciales =
   const [fase, setFase] = useState('config'); // config | lobby | pregunta | resultado | final
   const [tipo, setTipo] = useState(soloMates ? 'mates' : recursoInicial ? 'recurso' : 'tablas');
   const generarMates = useRef(null);
-  const [numPreguntas, setNumPreguntas] = useState(8);
-  const [tiempo, setTiempo] = useState(soloMates ? 30 : 20);
+  const [numPreguntas, setNumPreguntas] = useState(recursoInicial?.calculoPikt ? recursoInicial.config.numPreguntas : 8);
+  const [tiempo, setTiempo] = useState(soloMates ? 30 : recursoInicial?.calculoPikt ? recursoInicial.config.tiempoPregunta : 20);
   const [textoPropias, setTextoPropias] = useState(() => leerLS(LS_PROPIAS, EJEMPLO_PROPIAS));
   const [recurso, setRecurso] = useState(recursoInicial);
   const [hojaSel, setHojaSel] = useState(-1); // -1 = todas las hojas

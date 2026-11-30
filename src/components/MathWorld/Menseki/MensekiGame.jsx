@@ -1,18 +1,30 @@
 // Menseki (laberintos de áreas): 15 retos de Primaria + 15 de Secundaria
 // + retos generados al azar (generadorMenseki.js) + ficha PDF de varios retos.
+// Modo 🧊 Volúmenes (3D): prismas con three.js (volumen/), mismos controles y progreso.
 // Se usa suelto (/primaria/menseki, a pantalla completa con onExit) y como
 // pestaña de Pizarras verticales (embebido). Progreso en localStorage, sin login.
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { MENSEKI_BASE } from '../../../data/mensekiData';
+import { MENSEKI_3D } from '../../../data/mensekiVolumenData';
+import { generarReto3D } from './volumen/motor3d';
 import MensekiBoard from './MensekiBoard';
 import ModalPdfMenseki from './ModalPdfMenseki';
 import { generarRetoMenseki } from './generadorMenseki';
 import { sonidoCorrecto, sonidoIncorrecto, sonidoPasar, despertarAudio } from '../../../utils/sonidosFeedback';
 import { guardarRegistroLocal } from '../../../utils/registrosLocales';
 
+// three.js solo se descarga al entrar en el modo 3D
+const Menseki3DBoard = lazy(() => import('./volumen/Menseki3DBoard'));
+
 const LS_RESUELTOS = 'menseki_resueltos_v1';
 const LS_POSICION = 'menseki_posicion_v1';
 const LS_GENERADOS = 'menseki_generados_v1';
+const LS_GENERADOS_3D = 'menseki3d_generados_v1';
+const LS_MODO = 'menseki_modo_v1';
+const MODOS = [
+    { id: '2d', label: 'Áreas', emoji: '📐', desc: 'rectángulos · cm y cm²' },
+    { id: '3d', label: 'Volúmenes 3D', emoji: '🧊', desc: 'prismas · cm, cm² y cm³' },
+];
 const MAX_GENERADOS = 30;
 
 const leerLS = (k, def) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? def; } catch { return def; } };
@@ -24,6 +36,13 @@ const ETAPAS = [
     { id: 'generados', label: 'Generados', emoji: '🎲', color: '#c2410c' },
 ];
 const DIFICULTADES = [[1, 'Fácil'], [2, 'Media'], [3, 'Difícil']];
+// Grados de los retos fijos 3D (campo «grado»): el selector los agrupa en este orden
+const GRADOS = [
+    { id: 'facil', label: 'Fácil', color: '#16a34a', fondo: '#f0fdf4' },
+    { id: 'medio', label: 'Medio', color: '#d97706', fondo: '#fffbeb' },
+    { id: 'dificil', label: 'Difícil', color: '#dc2626', fondo: '#fef2f2' },
+];
+const ordenGrado = (g) => { const i = GRADOS.findIndex(x => x.id === g); return i < 0 ? 99 : i; };
 
 const chip = (activo, color) => ({
     border: `2px solid ${activo ? color : '#e2e8f0'}`, background: activo ? color : 'white', color: activo ? 'white' : '#334155',
@@ -60,10 +79,17 @@ const CSS = `
 .mk-bote { display: inline-block; animation: mk-bote .45s ease-out both; }
 `;
 
-export default function MensekiGame({ onExit = null, embebido = false, nivelInicial = null }) {
+export default function MensekiGame({ onExit = null, embebido = false, nivelInicial = null, modoInicial = null }) {
+    const [modo, setModo] = useState(() => modoInicial || (leerLS(LS_MODO, '2d') === '3d' ? '3d' : '2d'));
     const [etapa, setEtapa] = useState(() => nivelInicial || leerLS(LS_POSICION, {}).etapa || 'primaria');
     const [indices, setIndices] = useState(() => ({ primaria: 0, secundaria: 0, generados: 0, ...(leerLS(LS_POSICION, {}).indices || {}) }));
-    const [generados, setGenerados] = useState(() => { const g = leerLS(LS_GENERADOS, []); return Array.isArray(g) ? g : []; });
+    const [gens, setGens] = useState(() => {
+        const a = leerLS(LS_GENERADOS, []), b = leerLS(LS_GENERADOS_3D, []);
+        return { '2d': Array.isArray(a) ? a : [], '3d': Array.isArray(b) ? b : [] };
+    });
+    const generados = gens[modo];
+    const BASE = modo === '3d' ? MENSEKI_3D : MENSEKI_BASE;
+    const ik = useCallback((et) => (modo === '3d' ? `3d-${et}` : et), [modo]); // índice por modo y etapa
     const [genNivel, setGenNivel] = useState(() => { const e = nivelInicial || leerLS(LS_POSICION, {}).etapa; return e === 'secundaria' ? 'secundaria' : 'primaria'; });
     const [genDif, setGenDif] = useState(2);
     const [confirmarVaciar, setConfirmarVaciar] = useState(false);
@@ -75,38 +101,47 @@ export default function MensekiGame({ onExit = null, embebido = false, nivelInic
     const [intentos, setIntentos] = useState(0);
     const [sacudida, setSacudida] = useState(0);
 
-    const retos = useMemo(() => (etapa === 'generados' ? generados : MENSEKI_BASE.filter(r => r.nivel === etapa)), [etapa, generados]);
-    const idx = Math.min(indices[etapa] || 0, Math.max(0, retos.length - 1));
+    const retos = useMemo(() => {
+        if (etapa === 'generados') return generados;
+        const lista = BASE.filter(r => r.nivel === etapa);
+        // con grados (3D): Fácil → Medio → Difícil, respetando el orden de los datos dentro de cada grado
+        return lista.some(r => r.grado)
+            ? lista.map((r, i) => [r, i]).sort((a, b) => ordenGrado(a[0].grado) - ordenGrado(b[0].grado) || a[1] - b[1]).map(x => x[0])
+            : lista;
+    }, [etapa, generados, BASE]);
+    const idx = Math.min(indices[ik(etapa)] || 0, Math.max(0, retos.length - 1));
     const reto = retos[idx];
     const colorEtapa = ETAPAS.find(e => e.id === etapa)?.color || '#0d9488';
     const terminado = estado === 'acierto' || estado === 'solucion';
 
     useEffect(() => { guardarLS(LS_POSICION, { etapa, indices }); }, [etapa, indices]);
+    useEffect(() => { guardarLS(LS_MODO, modo); }, [modo]);
 
     // Reinicio al cambiar de reto
     useEffect(() => { setEntrada(''); setEstado('jugando'); setVerPista(false); setIntentos(0); }, [reto?.id]);
 
     const irA = useCallback((i, et = etapa) => {
         setEtapa(et);
-        setIndices(prev => ({ ...prev, [et]: i }));
-    }, [etapa]);
+        setIndices(prev => ({ ...prev, [ik(et)]: i }));
+    }, [etapa, ik]);
 
     // Reto nuevo al azar: se guarda en «Generados» (los últimos MAX_GENERADOS) y se abre.
     const generar = useCallback((nivel = genNivel, dif = genDif) => {
-        const r = generarRetoMenseki(nivel, dif);
+        const r = modo === '3d' ? generarReto3D(nivel, dif) : generarRetoMenseki(nivel, dif);
         if (!r) return;
-        setGenerados(prev => {
-            const lista = [...prev, r].slice(-MAX_GENERADOS);
-            guardarLS(LS_GENERADOS, lista);
-            setIndices(ind => ({ ...ind, generados: lista.length - 1 }));
-            return lista;
+        setGens(prev => {
+            const lista = [...prev[modo], r].slice(-MAX_GENERADOS);
+            guardarLS(modo === '3d' ? LS_GENERADOS_3D : LS_GENERADOS, lista);
+            setIndices(ind => ({ ...ind, [ik('generados')]: lista.length - 1 }));
+            return { ...prev, [modo]: lista };
         });
         setEtapa('generados');
-    }, [genNivel, genDif]);
+    }, [genNivel, genDif, modo, ik]);
 
     const vaciarGenerados = () => {
-        setGenerados([]); guardarLS(LS_GENERADOS, []);
-        setIndices(ind => ({ ...ind, generados: 0 }));
+        setGens(prev => ({ ...prev, [modo]: [] }));
+        guardarLS(modo === '3d' ? LS_GENERADOS_3D : LS_GENERADOS, []);
+        setIndices(ind => ({ ...ind, [ik('generados')]: 0 }));
         setConfirmarVaciar(false);
     };
 
@@ -134,7 +169,7 @@ export default function MensekiGame({ onExit = null, embebido = false, nivelInic
                 guardarLS(LS_RESUELTOS, [...s]);
                 return s;
             });
-            guardarRegistroLocal('MENSEKI', { titulo: `${reto.generado ? 'Generado · ' : ''}${reto.nivel === 'primaria' ? 'Primaria' : 'Secundaria'} · ${reto.titulo}`, aciertos: 1, intentos: n });
+            guardarRegistroLocal('MENSEKI', { titulo: `${reto.cajas ? 'Volumen 3D · ' : ''}${reto.generado ? 'Generado · ' : ''}${reto.nivel === 'primaria' ? 'Primaria' : 'Secundaria'} · ${reto.titulo}`, aciertos: 1, intentos: n });
         } else {
             setEstado('fallo');
             setSacudida(s => s + 1);
@@ -170,7 +205,8 @@ export default function MensekiGame({ onExit = null, embebido = false, nivelInic
     }, [pulsar, borrar, comprobar, siguiente, terminado, verPdf, reto]);
 
     const hechosEtapa = retos.filter(r => resueltos.has(r.id)).length;
-    const queBuscar = reto?.unidad === 'cm²' ? 'el área del rectángulo marcado con ?' : 'la longitud marcada con ?';
+    const queBuscar = reto?.unidad === 'cm³' ? 'el volumen del prisma marcado con ?'
+        : reto?.unidad === 'cm²' ? 'el área del rectángulo marcado con ?' : 'la longitud marcada con ?';
     const nombreEtapa = etapa === 'primaria' ? 'Primaria' : etapa === 'secundaria' ? 'Secundaria' : 'Generados';
 
     const botonesCabecera = (
@@ -179,6 +215,24 @@ export default function MensekiGame({ onExit = null, embebido = false, nivelInic
             <button onClick={() => setVerPdf(true)} style={{ ...chip(false, '#0d9488'), borderColor: '#5eead4', color: '#0f766e' }} title="Imprimir varios retos en PDF">🖨️ Fichas PDF</button>
         </div>
     );
+
+    // Botón de un reto en el selector (número, estrellas y ✓ si está resuelto)
+    const botonReto = (r, i, extra = {}) => {
+        const activo = i === idx;
+        const hecho = resueltos.has(r.id);
+        return (
+            <button key={r.id} onClick={() => irA(i)} title={r.titulo} style={{ ...extra,
+                position: 'relative', border: `2px solid ${activo ? colorEtapa : hecho ? '#86efac' : '#e2e8f0'}`,
+                background: activo ? colorEtapa : hecho ? '#f0fdf4' : '#f8fafc', color: activo ? 'white' : TINTA,
+                borderRadius: 12, padding: '6px 2px 5px', cursor: 'pointer', fontFamily: 'inherit',
+                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, minHeight: 52,
+            }}>
+                <span style={{ fontWeight: 900, fontSize: '1.05rem' }}>{i + 1}</span>
+                <Estrellas n={r.dificultad} tam={9} color={activo ? '#fde68a' : '#f59e0b'} />
+                {hecho && <span style={{ position: 'absolute', top: -7, right: -6, background: '#16a34a', color: 'white', borderRadius: '50%', width: 19, height: 19, fontSize: 11, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid white' }}>✓</span>}
+            </button>
+        );
+    };
 
     const contenido = (
         <div style={{ maxWidth: 1240, margin: '0 auto', padding: embebido ? '0 16px 40px' : '16px 16px 40px', color: TINTA, fontFamily: "'Segoe UI', system-ui, sans-serif" }}>
@@ -189,8 +243,8 @@ export default function MensekiGame({ onExit = null, embebido = false, nivelInic
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
                     {onExit && <button onClick={onExit} style={{ background: colorEtapa, color: 'white', border: 'none', borderRadius: 10, padding: '9px 16px', cursor: 'pointer', fontWeight: 800, fontFamily: 'inherit' }}>← Volver</button>}
                     <div style={{ flex: 1, minWidth: 200 }}>
-                        <div style={{ fontWeight: 900, fontSize: '1.5rem' }}>📐 Menseki · Laberintos de áreas</div>
-                        <div style={{ fontSize: '0.88rem', color: '#64748b' }}>Encuentra la medida que falta usando solo áreas y lados. ¡Sin fórmulas raras ni decimales!</div>
+                        <div style={{ fontWeight: 900, fontSize: '1.5rem' }}>{modo === '3d' ? '🧊 Menseki 3D · Volúmenes con prismas' : '📐 Menseki · Laberintos de áreas'}</div>
+                        <div style={{ fontSize: '0.88rem', color: '#64748b' }}>{modo === '3d' ? 'Halla el volumen o la arista que falta: volumen = largo × alto × fondo. ¡Gira la figura y separa las piezas!' : 'Encuentra la medida que falta usando solo áreas y lados. ¡Sin fórmulas raras ni decimales!'}</div>
                     </div>
                     {botonesCabecera}
                 </div>
@@ -198,17 +252,37 @@ export default function MensekiGame({ onExit = null, embebido = false, nivelInic
             {embebido && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
                     <div style={{ flex: 1, minWidth: 220 }}>
-                        <div style={{ fontWeight: 900, fontSize: '1.25rem' }}>📐 Menseki · Laberintos de áreas</div>
+                        <div style={{ fontWeight: 900, fontSize: '1.25rem' }}>{modo === '3d' ? '🧊 Menseki 3D · Volúmenes con prismas' : '📐 Menseki · Laberintos de áreas'}</div>
                         <div style={{ fontSize: '0.86rem', color: '#64748b' }}>Ideal para pizarra: proyecta la figura, deja que cada grupo la resuelva y usa el lápiz para anotar medidas intermedias.</div>
                     </div>
                     {botonesCabecera}
                 </div>
             )}
 
+            {/* Modo: áreas (2D) o volúmenes (3D) */}
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+                {MODOS.map(m => {
+                    const activo = modo === m.id;
+                    return (
+                        <button key={m.id} onClick={() => { setModo(m.id); setConfirmarVaciar(false); }} style={{
+                            border: `3px solid ${activo ? '#0f766e' : '#e2e8f0'}`, background: activo ? 'linear-gradient(135deg, #0d9488, #4338ca)' : 'white',
+                            color: activo ? 'white' : '#334155', borderRadius: 16, padding: '8px 16px', cursor: 'pointer', fontFamily: 'inherit',
+                            display: 'flex', alignItems: 'center', gap: 8, boxShadow: activo ? '0 4px 12px rgba(13,148,136,0.3)' : 'none',
+                        }}>
+                            <span style={{ fontSize: '1.5rem' }}>{m.emoji}</span>
+                            <span style={{ textAlign: 'left' }}>
+                                <span style={{ display: 'block', fontWeight: 900, fontSize: '1rem' }}>{m.label}</span>
+                                <span style={{ display: 'block', fontSize: '0.74rem', opacity: 0.85, fontWeight: 600 }}>{m.desc}</span>
+                            </span>
+                        </button>
+                    );
+                })}
+            </div>
+
             {/* Etapas */}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
                 {ETAPAS.map(e => {
-                    const lista = e.id === 'generados' ? generados : MENSEKI_BASE.filter(r => r.nivel === e.id);
+                    const lista = e.id === 'generados' ? generados : BASE.filter(r => r.nivel === e.id);
                     const n = lista.length;
                     const h = lista.filter(r => resueltos.has(r.id)).length;
                     const activo = etapa === e.id;
@@ -257,24 +331,29 @@ export default function MensekiGame({ onExit = null, embebido = false, nivelInic
 
             {reto && (<>
             {/* Selector de retos */}
-            <div className="mk-niveles" style={{ background: 'white', borderRadius: 18, padding: 10, boxShadow: '0 4px 14px rgba(0,0,0,0.06)', marginBottom: 16 }}>
-                {retos.map((r, i) => {
-                    const activo = i === idx;
-                    const hecho = resueltos.has(r.id);
-                    return (
-                        <button key={r.id} onClick={() => irA(i)} title={r.titulo} style={{
-                            position: 'relative', border: `2px solid ${activo ? colorEtapa : hecho ? '#86efac' : '#e2e8f0'}`,
-                            background: activo ? colorEtapa : hecho ? '#f0fdf4' : '#f8fafc', color: activo ? 'white' : TINTA,
-                            borderRadius: 12, padding: '6px 2px 5px', cursor: 'pointer', fontFamily: 'inherit',
-                            display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, minHeight: 52,
-                        }}>
-                            <span style={{ fontWeight: 900, fontSize: '1.05rem' }}>{i + 1}</span>
-                            <Estrellas n={r.dificultad} tam={9} color={activo ? '#fde68a' : '#f59e0b'} />
-                            {hecho && <span style={{ position: 'absolute', top: -7, right: -6, background: '#16a34a', color: 'white', borderRadius: '50%', width: 19, height: 19, fontSize: 11, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid white' }}>✓</span>}
-                        </button>
-                    );
-                })}
-            </div>
+            {retos.some(r => r.grado) ? (
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', background: 'white', borderRadius: 18, padding: 10, boxShadow: '0 4px 14px rgba(0,0,0,0.06)', marginBottom: 16 }}>
+                    {GRADOS.map(g => {
+                        const delGrado = retos.map((r, i) => [r, i]).filter(([r]) => r.grado === g.id);
+                        if (!delGrado.length) return null;
+                        const hechos = delGrado.filter(([r]) => resueltos.has(r.id)).length;
+                        return (
+                            <div key={g.id} style={{ flex: '1 1 auto', background: g.fondo, border: `2px solid ${g.color}33`, borderRadius: 14, padding: '6px 8px 8px' }}>
+                                <div style={{ fontWeight: 900, fontSize: '0.82rem', color: g.color, marginBottom: 6, display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                                    <span>{g.label}</span><span style={{ opacity: 0.8 }}>{hechos}/{delGrado.length} ✓</span>
+                                </div>
+                                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                                    {delGrado.map(([r, i]) => botonReto(r, i, { minWidth: 48 }))}
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            ) : (
+                <div className="mk-niveles" style={{ background: 'white', borderRadius: 18, padding: 10, boxShadow: '0 4px 14px rgba(0,0,0,0.06)', marginBottom: 16 }}>
+                    {retos.map((r, i) => botonReto(r, i))}
+                </div>
+            )}
 
             <div className="mk-main">
                 {/* Izquierda: figura */}
@@ -285,7 +364,13 @@ export default function MensekiGame({ onExit = null, embebido = false, nivelInic
                         <Estrellas n={reto.dificultad} tam={18} />
                         {resueltos.has(reto.id) && <span style={{ color: '#16a34a', fontWeight: 800, fontSize: '0.85rem' }}>✓ Resuelto</span>}
                     </div>
-                    <MensekiBoard reto={reto} revelado={terminado} />
+                    {reto.cajas ? (
+                        <Suspense fallback={<div style={{ height: 'clamp(320px, 58vh, 640px)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontWeight: 700 }}>Cargando el 3D…</div>}>
+                            <Menseki3DBoard reto={reto} revelado={terminado} />
+                        </Suspense>
+                    ) : (
+                        <MensekiBoard reto={reto} revelado={terminado} />
+                    )}
                 </div>
 
                 {/* Derecha: respuesta y ayudas */}
@@ -299,7 +384,7 @@ export default function MensekiGame({ onExit = null, embebido = false, nivelInic
                             border: `3px solid ${estado === 'acierto' ? '#16a34a' : estado === 'fallo' ? '#dc2626' : estado === 'solucion' ? '#d97706' : '#cbd5e1'}`,
                             background: estado === 'acierto' ? '#f0fdf4' : estado === 'fallo' ? '#fef2f2' : '#f8fafc',
                         }}>
-                            <span style={{ flex: 1, textAlign: 'right', fontSize: '2.4rem', fontWeight: 900, fontVariantNumeric: 'tabular-nums', minHeight: 50, letterSpacing: 1, color: entrada ? TINTA : '#cbd5e1' }}>
+                            <span style={{ flex: 1, textAlign: 'right', fontSize: '2.4rem', fontWeight: 900, fontVariantNumeric: 'tabular-nums', minHeight: 50, letterSpacing: 1, color: estado === 'solucion' ? '#b45309' : entrada ? TINTA : '#cbd5e1' }}>
                                 {estado === 'solucion' ? reto.solucion : (entrada || '?')}
                             </span>
                             <span style={{ fontSize: '1.6rem', fontWeight: 900, color: colorEtapa, minWidth: 54 }}>{reto.unidad}</span>
@@ -374,7 +459,7 @@ export default function MensekiGame({ onExit = null, embebido = false, nivelInic
             </div>
             </>)}
 
-            {verPdf && <ModalPdfMenseki onClose={() => setVerPdf(false)} generados={generados} seleccionInicial={reto ? [reto.id] : []} />}
+            {verPdf && <ModalPdfMenseki onClose={() => setVerPdf(false)} modo={modo} generados={generados} seleccionInicial={reto ? [reto.id] : []} />}
         </div>
     );
 

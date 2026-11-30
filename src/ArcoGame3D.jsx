@@ -432,6 +432,14 @@ function Juego({ partida, onFin, onSalir }) {
     const btnUp = (e) => { if (!arrastre.current || arrastre.current.id !== e.pointerId) return; arrastre.current = null; m()?.tensar(false); setTensando(false); };
 
     const preguntas = partida.modo === 'preguntas';
+    // Panel de la pregunta plegable (botón o tecla P); se recuerda en este navegador
+    const [plegado, setPlegado] = useState(() => { try { return localStorage.getItem('pikt_arco_panel') === 'plegado'; } catch { return false; } });
+    const cambiarPlegado = () => setPlegado(v => { try { localStorage.setItem('pikt_arco_panel', v ? 'abierto' : 'plegado'); } catch { /* */ } return !v; });
+    useEffect(() => {
+        const onP = (e) => { if (e.key.toLowerCase() === 'p' && !e.repeat && !/input|textarea/i.test(e.target?.tagName || '')) cambiarPlegado(); };
+        window.addEventListener('keydown', onP);
+        return () => window.removeEventListener('keydown', onP);
+    }, []);
     const angViento = Math.atan2(viento.x, -viento.z); // 0 = hacia las dianas
     const vidasTxt = Number.isFinite(estado.vidas) ? '❤️'.repeat(Math.max(0, estado.vidas)) + '🤍'.repeat(Math.max(0, (estado.vidasMax || 0) - estado.vidas)) : '∞';
     const caja = { background: 'rgba(10,20,12,0.62)', backdropFilter: 'blur(4px)', borderRadius: 14, color: 'white', fontFamily: FUENTE };
@@ -442,21 +450,33 @@ function Juego({ partida, onFin, onSalir }) {
 
             {/* Enunciado */}
             {ronda && (
-                <div style={{ ...caja, position: 'absolute', top: 10, left: '50%', transform: 'translateX(-50%)', width: 'min(760px, calc(100% - 180px))', minWidth: 260, padding: '8px 14px', textAlign: 'center', pointerEvents: 'none' }}>
-                    <div style={{ fontSize: '0.75rem', color: '#c5e1a5', fontWeight: 700 }}>{preguntas ? 'Pregunta' : 'Ronda'} {ronda.indice + 1}/{ronda.total}</div>
-                    {preguntas ? (<>
-                        <div style={{ fontWeight: 800, fontSize: 'clamp(0.95rem,2.4vw,1.3rem)', margin: '2px 0 6px', lineHeight: 1.25 }}>{ronda.enunciado}</div>
-                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
+                <div style={{ ...caja, position: 'absolute', top: 4, left: '50%', transform: 'translateX(-50%)', width: plegado ? 'auto' : 'min(560px, calc(100% - 200px))', maxWidth: 'calc(100% - 200px)', minWidth: plegado ? 0 : 220, padding: plegado ? '3px 6px 3px 12px' : '5px 10px 6px', textAlign: 'center', pointerEvents: 'none', borderRadius: 12 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center' }}>
+                        <span style={{ fontSize: '0.68rem', color: '#c5e1a5', fontWeight: 700, whiteSpace: 'nowrap' }}>{preguntas ? 'Pregunta' : 'Ronda'} {ronda.indice + 1}/{ronda.total}</span>
+                        {plegado && (
+                            <span style={{ fontSize: '0.85rem', fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 'min(380px, 45vw)' }}>
+                                {preguntas ? ronda.enunciado : <>🎯 <span style={{ color: ORO }}>{String(ronda.objetivo).toUpperCase()}</span> · quedan {Math.max(0, ronda.quedan ?? 0)}</>}
+                            </span>
+                        )}
+                        <button title={plegado ? 'Ver la pregunta (P)' : 'Ocultar la pregunta (P)'}
+                            onClick={(e) => { cambiarPlegado(); e.currentTarget.blur(); }}
+                            style={{ pointerEvents: 'auto', marginLeft: 'auto', border: 'none', borderRadius: 8, background: 'rgba(255,255,255,0.16)', color: 'white', cursor: 'pointer', fontSize: '0.72rem', fontWeight: 700, padding: '2px 8px', whiteSpace: 'nowrap', fontFamily: FUENTE }}>
+                            {plegado ? '▾ Ver' : '▴ Ocultar'}
+                        </button>
+                    </div>
+                    {!plegado && (preguntas ? (<>
+                        <div style={{ fontWeight: 800, fontSize: 'clamp(0.85rem,2vw,1.05rem)', margin: '1px 0 4px', lineHeight: 1.2 }}>{ronda.enunciado}</div>
+                        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', justifyContent: 'center' }}>
                             {ronda.opciones.map((o, i) => (
-                                <span key={i} style={{ background: COLORES_OPCION[i], borderRadius: 8, padding: '3px 9px', fontWeight: 700, fontSize: 'clamp(0.75rem,1.8vw,0.92rem)' }}>{LETRAS[i]} · {o}</span>
+                                <span key={i} style={{ background: COLORES_OPCION[i], borderRadius: 6, padding: '1px 7px', fontWeight: 700, fontSize: 'clamp(0.68rem,1.5vw,0.8rem)' }}>{LETRAS[i]} · {o}</span>
                             ))}
                         </div>
                     </>) : (
-                        <div style={{ fontWeight: 900, fontSize: 'clamp(1.05rem,2.8vw,1.5rem)' }}>
+                        <div style={{ fontWeight: 900, fontSize: 'clamp(0.95rem,2.3vw,1.2rem)' }}>
                             Dispara a: <span style={{ color: ORO }}>{String(ronda.objetivo).toUpperCase()}</span>
-                            <span style={{ fontSize: '0.8rem', color: '#c5e1a5', marginLeft: 10 }}>quedan {Math.max(0, ronda.quedan ?? 0)}</span>
+                            <span style={{ fontSize: '0.75rem', color: '#c5e1a5', marginLeft: 8 }}>quedan {Math.max(0, ronda.quedan ?? 0)}</span>
                         </div>
-                    )}
+                    ))}
                 </div>
             )}
 
@@ -516,7 +536,7 @@ function Juego({ partida, onFin, onSalir }) {
             )}
             {!enVR && conRaton && (
                 <div style={{ position: 'absolute', bottom: tactil ? 124 : 6, left: '50%', transform: 'translateX(-50%)', fontSize: 11, color: 'rgba(255,255,255,0.85)', textShadow: '0 0 3px #000', whiteSpace: 'nowrap', pointerEvents: 'none' }}>
-                    {caza ? 'W/S ↑/↓ = andar · A/D ←/→ = girar · ratón = subir/bajar la mira · ' : ''}Mantén clic o Espacio = tensar · {caza ? '' : 'mueve el ratón = apuntar · '}suelta = disparar · Mayús = respirar hondo · clic derecho = cancelar · Esc = soltar el ratón
+                    {caza ? 'W/S ↑/↓ = andar · A/D ←/→ = girar · ratón = subir/bajar la mira · ' : ''}Mantén clic o Espacio = tensar · {caza ? '' : 'mueve el ratón = apuntar · '}suelta = disparar · Mayús = respirar hondo · clic derecho = cancelar · P = ver/ocultar la pregunta · Esc = soltar el ratón
                 </div>
             )}
 

@@ -12,6 +12,7 @@ import {
 } from '../conduccion/motorConduccion';
 import { prepararCircuito, muestraCercana, muestraCercanaGlobal } from './circuitos';
 import motorSrc from '../assets/Audio/carengine.mp3';
+import { soportaVR, entrarVR, salirVR, panelVR, cajaR, textoEnLineas, crearLectorMandosXR, vinetaConfort } from '../utils/vrJuegos';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const yawDe = (tx, tz) => Math.atan2(-tx, -tz);
@@ -114,6 +115,20 @@ export function crearCarrera(contenedor, opciones = {}, cb = {}) {
     escena.fog = new THREE.Fog(HORIZONTE, 140, 520);
     const cielo = crearCielo(); escena.add(cielo);
     const camara = new THREE.PerspectiveCamera(62, ancho() / alto(), 0.1, 900);
+    renderer.xr.enabled = true; // gafas VR (Meta Quest): solo con 1 jugador
+
+    // ── Realidad virtual ──
+    // La cámara va en una «plataforma» (dolly) que sigue al coche con el horizonte recto; la cabeza
+    // del jugador mueve la vista dentro de ella. Los paneles (salpicadero y preguntas) van en la plataforma.
+    const vr = { activo: false, vista: 'detras', yaw: 0, pos: new THREE.Vector3(), iniciado: false, pregunta: null, marcada: null, correcta: null, aviso: null, tAviso: 0, tPanel: 0 };
+    const dolly = new THREE.Group(); dolly.visible = false; escena.add(dolly);
+    const panelHud = panelVR(1.1, 0.3, 600); panelHud.mesh.position.set(0, -0.47, -1.05); panelHud.mesh.rotation.x = -0.4; dolly.add(panelHud.mesh);
+    const panelPreg = panelVR(1.5, 0.95, 640); panelPreg.mesh.position.set(0, 0.1, -1.7); panelPreg.mesh.visible = false; dolly.add(panelPreg.mesh);
+    const vinetaVR = vinetaConfort(); camara.add(vinetaVR.mesh);
+    const lectorXR = crearLectorMandosXR(renderer);
+    let mxr = lectorXR.leer();
+    const COLORES_BOTON = ['#e53935', '#1e88e5', '#43a047', '#fbc02d'];
+    const NOMBRES_BOTON = ['A', 'B', 'X', 'Y'];
     escena.add(new THREE.HemisphereLight(0xdfefff, 0x6e6a5c, 1.25));
     const sol = new THREE.DirectionalLight(0xfff1d6, 2.8);
     sol.castShadow = true; sol.shadow.mapSize.set(esMovil ? 1024 : 2048, esMovil ? 1024 : 2048);
@@ -453,6 +468,12 @@ export function crearCarrera(contenedor, opciones = {}, cb = {}) {
         } else {
             steer = T('arrowright') - T('arrowleft'); acel = T('arrowup'); atras = T('arrowdown');
             freno = codigos.has('Enter') || codigos.has('NumpadEnter') || codigos.has('ShiftRight') || codigos.has('ControlRight') ? 1 : 0;
+        }
+        if (vr.activo && p.jIdx === 0 && mxr.activo && !vr.pregunta) {
+            // joystick (cualquiera) = volante · gatillo derecho = acelerar · gatillo izquierdo = frenar / atrás · agarre o A = freno / derrape
+            steer += mxr.izq.x + mxr.der.x;
+            acel = Math.max(acel, mxr.der.gatillo); atras = Math.max(atras, mxr.izq.gatillo);
+            freno = Math.max(freno, mxr.der.agarre > 0.5 || mxr.izq.agarre > 0.5 || mxr.der.b1 ? 1 : 0);
         }
         steer += p.tactil.steer + p.mando.steer; acel = Math.max(acel, p.tactil.acel, p.mando.acel); freno = Math.max(freno, p.tactil.freno, p.mando.freno); atras = Math.max(atras, p.tactil.atras, p.mando.atras);
         const mandos = (navigator.getGamepads ? [...navigator.getGamepads()] : []).filter(g => g && g.connected);
@@ -924,6 +945,7 @@ export function crearCarrera(contenedor, opciones = {}, cb = {}) {
             });
             dibujarMinimapa();
         }
+        if (vr.activo) { renderizarVR(dt); return; }
         const rects = vistas();
         renderer.shadowMap.autoUpdate = nJug === 1;
         renderer.setScissorTest(nJug > 1);
@@ -939,6 +961,90 @@ export function crearCarrera(contenedor, opciones = {}, cb = {}) {
         });
         if (nJug > 1) { renderer.setScissorTest(false); renderer.setViewport(0, 0, ancho(), alto()); }
     }
+    // ── VR: plataforma que sigue al coche, paneles y botones ──
+    function renderizarVR(dt) {
+        const p = jugadores[0];
+        mxr = lectorXR.leer();
+        // botones: con pregunta, A B X Y responden; si no, B cambia la vista
+        if (vr.pregunta && vr.marcada == null) {
+            const i = lectorXR.flanco('der.b1') ? 0 : lectorXR.flanco('der.b2') ? 1 : lectorXR.flanco('izq.b1') ? 2 : lectorXR.flanco('izq.b2') ? 3 : -1;
+            if (i >= 0 && i < (vr.pregunta.opciones?.length || 0)) cb.onBotonVR?.(i);
+        } else if (lectorXR.flanco('der.b2')) { vr.vista = vr.vista === 'detras' ? 'encima' : 'detras'; vr.iniciado = false; }
+        const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
+        const primero = !vr.iniciado;
+        const yawAntes = vr.yaw;
+        if (!vr.iniciado) { vr.yaw = p.yaw; }
+        if (vr.vista === 'encima') {
+            // justo encima del techo, mirando adelante (como una cámara en el capó)
+            vr.yaw = p.yaw;
+            vr.pos.set(p.x + fx * 0.3, (tipoV === 'moto' ? 1.75 : 1.85), p.z + fz * 0.3);
+        } else {
+            // detrás: el giro de la plataforma se suaviza (menos mareo) y el horizonte siempre recto
+            let d = p.yaw - vr.yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+            vr.yaw += d * Math.min(1, dt * 2.5);
+            const objetivo = new THREE.Vector3(p.x + Math.sin(vr.yaw) * 6.5, 2.3, p.z + Math.cos(vr.yaw) * 6.5);
+            if (!vr.iniciado) vr.pos.copy(objetivo); else vr.pos.lerp(objetivo, 1 - Math.exp(-dt * 6));
+        }
+        vr.iniciado = true;
+        dolly.position.copy(vr.pos); dolly.rotation.set(0, vr.yaw, 0);
+        // viñeta: se oscurecen los bordes mientras la plataforma gira deprisa
+        let giro = vr.yaw - yawAntes; while (giro > Math.PI) giro -= 2 * Math.PI; while (giro < -Math.PI) giro += 2 * Math.PI;
+        vinetaVR.poner(primero ? 0 : Math.min(1, Math.max(0, Math.abs(giro) / Math.max(dt, 1e-3) - 0.25) / 0.8), dt);
+        // salpicadero (5 veces por segundo)
+        vr.tPanel += dt; vr.tAviso = Math.max(0, vr.tAviso - dt);
+        if (vr.tPanel > 0.2 || primero) { vr.tPanel = 0; dibujarHudVR(p); }
+        sol.target.position.set(p.x, 0, p.z); sol.position.copy(sol.target.position).add(OFFSET_SOL);
+        cielo.position.set(p.x, 0, p.z);
+        renderer.shadowMap.autoUpdate = true;
+        renderer.render(escena, camara);
+    }
+    function dibujarHudVR(p) {
+        const clasif = clasificacion(), e = estadoJugador(p, clasif);
+        panelHud.dibujar((c, W, H) => {
+            cajaR(c, 0, 0, W, H, 40, 'rgba(8,10,25,0.8)');
+            c.textBaseline = 'middle';
+            // línea 1: puesto · vuelta · velocidad
+            c.fillStyle = '#fff'; c.textAlign = 'left'; c.font = 'bold 62px Arial'; c.fillText(`${e.posicion}º/${total}`, 28, H * 0.26);
+            c.font = 'bold 38px Arial'; c.fillStyle = '#cfd8dc'; c.fillText(`Vuelta ${e.vuelta}/${op.vueltas}`, 205, H * 0.27);
+            c.textAlign = 'right'; c.font = 'bold 62px Arial'; c.fillStyle = e.turbo ? '#40c4ff' : '#fff'; c.fillText(`${e.kmh}`, W - 110, H * 0.26);
+            c.font = 'bold 28px Arial'; c.fillStyle = '#9fb3c8'; c.fillText('km/h', W - 26, H * 0.29);
+            // línea 2: aviso o marcador
+            c.textAlign = 'left'; c.font = 'bold 36px Arial';
+            const linea2 = vr.tAviso > 0 && vr.aviso ? vr.aviso : !enCarrera && !terminada ? `Salida en ${Math.max(1, Math.ceil(cuenta))}…` : e.turbo ? '🚀 TURBO' : e.derrape ? '💨 DERRAPE' : `✔ ${e.aciertos}   ✘ ${e.fallos}   ⏱ ${e.tiempo}`;
+            c.fillStyle = vr.tAviso > 0 ? '#ffd600' : '#e0e0e0'; c.fillText(linea2, 28, H * 0.6);
+            // línea 3: ayuda de los mandos
+            c.font = '24px Arial'; c.fillStyle = '#9fb3c8';
+            c.fillText(`Gatillo dcho. acelera · izdo. frena · ${vr.vista === 'detras' ? 'B: vista encima' : 'B: vista detrás'}`, 28, H * 0.86);
+        });
+    }
+    function dibujarPreguntaVR() {
+        const q = vr.pregunta;
+        if (!q) { panelPreg.mesh.visible = false; return; }
+        panelPreg.mesh.visible = true;
+        panelPreg.dibujar((c, W, H) => {
+            cajaR(c, 0, 0, W, H, 44, 'rgba(12,16,40,0.94)');
+            c.lineWidth = 8; c.strokeStyle = '#00C6FF'; c.beginPath(); c.roundRect(4, 4, W - 8, H - 8, 42); c.stroke();
+            c.fillStyle = '#00C6FF'; c.font = 'bold 34px Arial'; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+            c.fillText('❓ CHECKPOINT · responde con los botones del mando', 40, 62);
+            c.fillStyle = '#fff'; c.font = 'bold 50px Arial';
+            textoEnLineas(c, q.enunciado, 40, 130, W - 80, 58, 3);
+            const ops = (q.opciones || []).slice(0, 4), cw = (W - 100) / 2, ch = 112;
+            ops.forEach((o, i) => {
+                const x = 40 + (i % 2) * (cw + 20), y = H - 2 * ch - 50 + Math.floor(i / 2) * (ch + 16);
+                const fondo = vr.marcada == null ? 'rgba(255,255,255,0.1)' : i === vr.correcta ? 'rgba(0,200,83,0.7)' : i === vr.marcada ? 'rgba(229,57,53,0.75)' : 'rgba(255,255,255,0.05)';
+                cajaR(c, x, y, cw, ch, 22, fondo);
+                c.beginPath(); c.arc(x + 54, y + ch / 2, 36, 0, Math.PI * 2); c.fillStyle = COLORES_BOTON[i]; c.fill();
+                c.fillStyle = '#fff'; c.font = 'bold 44px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(NOMBRES_BOTON[i], x + 54, y + ch / 2 + 2);
+                c.textAlign = 'left'; c.font = 'bold 38px Arial'; textoEnLineas(c, o, x + 106, y + (String(o).length > 26 ? ch / 2 - 20 : ch / 2), cw - 120, 42, 2);
+            });
+        });
+    }
+    const onXRInicio = () => { vr.activo = true; vr.iniciado = false; dolly.visible = true; dolly.add(camara); camara.position.set(0, 0, 0); camara.rotation.set(0, 0, 0); despertarAudio(); cb.onVR?.(true); };
+    const onXRFin = () => { vr.activo = false; dolly.visible = false; dolly.remove(camara); vinetaVR.mesh.visible = false; jugadores[0].camIniciada = false; onResize(); cb.onVR?.(false); };
+    renderer.xr.addEventListener('sessionstart', onXRInicio);
+    renderer.xr.addEventListener('sessionend', onXRFin);
+    aLimpiar.push(() => { renderer.xr.removeEventListener('sessionstart', onXRInicio); renderer.xr.removeEventListener('sessionend', onXRFin); panelHud.liberar(); panelPreg.liberar(); });
+
     const reloj = new THREE.Clock();
     renderer.setAnimationLoop(() => {
         const dt = Math.min(reloj.getDelta(), 0.05);
@@ -948,7 +1054,7 @@ export function crearCarrera(contenedor, opciones = {}, cb = {}) {
     });
 
     // ── Redimensionar ──
-    const onResize = () => { renderer.setSize(ancho(), alto()); }; // el aspecto de cada cámara se ajusta al dibujar
+    const onResize = () => { if (renderer.xr.isPresenting) return; renderer.setSize(ancho(), alto()); }; // el aspecto de cada cámara se ajusta al dibujar
     const ro = new ResizeObserver(onResize); ro.observe(contenedor);
     aLimpiar.push(() => ro.disconnect());
 
@@ -968,11 +1074,23 @@ export function crearCarrera(contenedor, opciones = {}, cb = {}) {
         /** Mandos micro:bit (o cualquier mando externo): se suma al teclado y a la pantalla táctil. */
         setEntradaMando(o, jIdx = 0) { const p = jugadores[jIdx]; if (p) Object.assign(p.mando, o); },
         alternarCamara,
+        /** Gafas VR (Meta Quest): solo a 1 jugador. */
+        async soportaVR() { return nJug === 1 && soportaVR(); },
+        entrarVR: () => entrarVR(renderer),
+        salirVR: () => salirVR(renderer),
+        enVR: () => vr.activo,
+        /** Pregunta en el panel 3D de las gafas ({ enunciado, opciones }) o null para ocultarla. */
+        mostrarPreguntaVR(q) { vr.pregunta = q || null; vr.marcada = null; vr.correcta = null; dibujarPreguntaVR(); },
+        /** Marca la respuesta elegida (índice) y la correcta en el panel. */
+        marcarRespuestaVR(i, correcta) { vr.marcada = i; vr.correcta = correcta; dibujarPreguntaVR(); },
+        /** Mensaje corto en el salpicadero de las gafas (vuelta, turbo…). */
+        avisoVR(texto) { vr.aviso = texto; vr.tAviso = 2.5; },
         pausar(b) { if (!preguntaActiva) pausado = !!b; reloj.getDelta(); },
         setSonido(on) { audio.on = !!on; if (!on) audio.el?.pause(); else despertarAudio(); },
         despertarAudio,
         destruir() {
             destruido = true;
+            salirVR(renderer);
             renderer.setAnimationLoop(null);
             aLimpiar.forEach(f => { try { f(); } catch { /* */ } });
             escena.traverse(o => {
@@ -982,8 +1100,10 @@ export function crearCarrera(contenedor, opciones = {}, cb = {}) {
             });
             renderer.dispose(); renderer.domElement.remove();
         },
-        _depurar: () => ({ jug, jugadores, vehiculos, C, checkpoints, res, tactil: jug.tactil, estado: () => ({ enCarrera, terminada, pausado, tiempoCarrera }) }),
+        _depurar: () => ({ jug, jugadores, vehiculos, C, checkpoints, res, tactil: jug.tactil, renderer, estado: () => ({ enCarrera, terminada, pausado, tiempoCarrera }) }),
         /** Pruebas: el jugador conduce con la misma IA (habilidad h). */
+        /** Pruebas sin gafas: activa la vista de VR (plataforma y paneles) sin abrir sesión WebXR. */
+        _simularVR(on = true) { if (on) onXRInicio(); else onXRFin(); },
         _autopiloto(h = 0.9, jIdx = 0) { jugadores[jIdx].ia = { habilidad: h, base: 0, fase: 1, cpHechos: new Set() }; },
         _paso(dt, n = 1) { for (let k = 0; k < n; k++) { if (reanudarEn > 0) { reanudarEn -= dt; if (reanudarEn <= 0) pausado = false; } if (!pausado) simular(dt); } },
         _render() { renderizar(0.016); },

@@ -27,6 +27,7 @@ const AvionesGame3D = lazy(() => import('../AvionesGame3D'));
 const ArcoGame3D = lazy(() => import('../ArcoGame3D'));
 const ThinkHootGame = lazy(() => import('../ThinkHootGame'));
 const PiLiveSolo = lazy(() => import('../PiLiveSolo'));
+const ModalCalculoPiLive = lazy(() => import('./ModalCalculoPiLive.jsx'));
 const QuizTarjetas = lazy(() => import('../tarjetas/QuizTarjetas.jsx'));
 const ImprimirTarjetas = lazy(() => import('../tarjetas/ImprimirTarjetas.jsx'));
 import { crearBuscador, contarJugada, alternarMeGusta, meGusta, ORDENES } from '../utils/valoracionRecursos';
@@ -43,6 +44,7 @@ const EscapeHalloween = lazy(() => import('../EscapeHalloween'));
 const MoneyBoard = lazy(() => import('../MoneyBoard'));
 const EnigmicLogic = lazy(() => import('../EnigmicLogic'));
 const SixSeven = lazy(() => import('../SixSeven'));
+const BingoCantor = lazy(() => import('../bingo/BingoCantor.jsx'));
 const VaniLa = lazy(() => import('../vanila/VaniLa'));
 const OvniAbduccion = lazy(() => import('../OvniAbduccion'));
 const SimuladorConduccion = lazy(() => import('../conduccion/SimuladorConduccion'));
@@ -903,6 +905,7 @@ export const APPS = [
     { id: 'LAB_MICROBIT', name: 'Laboratorio micro:bit', desc: 'Crea tu sala en 3D: GPS de clase, distancias, inclinómetro, brújula y más con micro:bit.', color: '#0369a1', emoji: '🛰️', isMath: true, shareable: true, shareUrl: `${typeof window !== 'undefined' ? window.location.origin : ''}/labmicrobit` },
     { id: 'ESTADISTICA',  name: 'Estadística',  desc: 'Tablas, parámetros y representación gráfica.', color: '#9C27B0', emoji: '📊', isMath: true, shareable: true },
     { id: 'PROBABILIDAD', name: 'Probabilidad', desc: 'Simulador de dados: tipos, múltiples dados y análisis de frecuencias.', color: '#f59e0b', emoji: '🎲', isMath: true, shareable: true },
+    { id: 'BINGO', name: 'Bingo', desc: 'Cantor automático con voz de sala de bingo: clásico, sumas, restas, multiplicaciones y divisiones. Cartones para imprimir.', color: '#e11d48', emoji: '🎱', isMath: true, isSpecial: true, shareable: true, shareUrl: `${typeof window !== 'undefined' ? window.location.origin : ''}/bingo` },
 
     { id: 'STORYCUBES', name: 'Story Cubes', desc: 'Crea historias en equipo usando dados con imágenes.', color: '#8e44ad', emoji: '🎲', shareable: true },
     { id: 'PUZZLE_IMAGENES', name: 'Puzzle de Imágenes', desc: 'Monta una foto recolocando sus piezas. 20 imágenes y 3 dificultades.', color: '#6c5ce7', emoji: '🧩', shareable: true },
@@ -1045,6 +1048,14 @@ export const GAME_INFO = {
         materias: ['Matemáticas'],
         etapas: ['Primaria', 'ESO', 'Bachillerato'],
     },
+    BINGO: {
+        descripcion: 'Bingo de 90 bolas para la clase con un cantor automático: saca las bolas solo, con el ruido del bombo, pausas dramáticas y la voz de un locutor de sala de bingo («el 15… ¡la niña bonita!», «el 22… ¡los dos patitos!», «el 56… ¡cinco, seis!»). Panel del 1 al 90 que se va iluminando y lista de las bolas que han salido.',
+        tipoPreguntas: 'Seis modos: Clásico (los números), Sumas, Restas, Multiplicaciones y divisiones, Divisiones y Mezcla. En los de operaciones se canta la operación, se deja tiempo para calcular y luego se dice el resultado, que es lo que se marca en el cartón. Nivel fácil o difícil y tiempo entre bolas ajustable.',
+        biblioteca: 'No necesita recursos. Cartones para imprimir (3 o 6 por folio, con color y título) que valen para todos los modos; cada uno lleva serie y número para comprobar la línea o el bingo en pantalla.',
+        multiplayer: 'Toda la clase a la vez con los cartones en papel, proyectando el cantor en la pizarra digital. Botones de ¡Línea! y ¡Bingo! para comprobar el cartón.',
+        materias: ['Matemáticas'],
+        etapas: ['Primaria', 'ESO'],
+    },
     SIXSEVEN: {
         descripcion: 'Minijuegos de cálculo mental con estética neón donde el protagonista es el número 67. Cada acierto hace que salgan flotando seises y sietes, como los corazones de un directo.',
         tipoPreguntas: 'Tres modos. Speed Run: 6 rondas de operaciones con el 67 (sumas y restas, multiplicaciones y combinadas), con 13 s por ronda o sin tiempo; en nivel Hard las cuatro opciones acaban en la misma cifra, así que hay que hacer la cuenta. Target 67: con 6 números y las cuatro operaciones hay que llegar exactamente a 67 (siempre hay solución y se puede consultar); en nivel Hard no basta con sumar y restar y hay que usar 5 o 6 números con multiplicaciones o divisiones. Neon Grid: deslizar sobre 3 casillas que formen una operación correcta (A + B = C, resta, multiplicación o división), con al menos 5 jugadas siempre disponibles, o tocar los múltiplos de 6 y de 7, con combos y tiempo de 67 s, 130 s o libre.',
@@ -1158,7 +1169,7 @@ export const GAME_INFO = {
         etapas: ['ESO', 'Bachillerato'],
     },
     THINKHOOT: {
-        descripcion: 'Juego en vivo tipo Kahoot/Quizz: todos los alumnos compiten simultáneamente desde sus dispositivos respondiendo preguntas en tiempo real. Ranking en pantalla del profesor.',
+        descripcion: 'Juego en vivo tipo Kahoot/Quizz: toda la clase responde a la vez y el ranking sale en la pantalla del profesor. Se puede jugar con móviles o tablets, con tarjetas impresas que lee la cámara (sin móviles), con el móvil del profe como cámara, con mandos micro:bit o en solitario.',
         tipoPreguntas: 'Opción múltiple en tiempo real. Recurso creado por el profesor.',
         biblioteca: 'No incluye biblioteca propia. Requiere recurso del profesor.',
         multiplayer: 'Sí, toda la clase a la vez (multijugador en tiempo real).',
@@ -1286,9 +1297,9 @@ export const GAME_INFO = {
         etapas: ['Primaria', 'ESO'],
     },
     MENSEKI: {
-        descripcion: 'Menseki (laberintos de áreas): figuras hechas de rectángulos con algunas áreas y lados conocidos. Hay que encadenar divisiones, sumas, restas y proporciones para hallar el área o el lado que falta. Dibujo no a escala, con lápiz y borrador para anotar encima en la pizarra digital.',
-        tipoPreguntas: 'Áreas y longitudes desconocidas (cm o cm²) con números enteros: misma altura, misma base, restar partes, juntar rectángulos y razones entre áreas.',
-        biblioteca: '30 retos fijos (15 de Primaria y 15 de Secundaria) con dificultad de 1 a 5 estrellas, pista y solución paso a paso, más un generador de retos nuevos al azar (fácil, media, difícil) que siempre tienen solución con números enteros. Fichas PDF con varios retos por página y hoja de soluciones. También está en Pizarras verticales.',
+        descripcion: 'Menseki (laberintos de áreas) con modo 🧊 Volúmenes 3D: figuras hechas de rectángulos con algunas áreas y lados conocidos. Hay que encadenar divisiones, sumas, restas y proporciones para hallar el área o el lado que falta. Dibujo no a escala, con lápiz y borrador para anotar encima en la pizarra digital. En el modo 3D son prismas que se giran y se separan, y se calcula el volumen, el área de una cara o una arista.',
+        tipoPreguntas: 'Áreas, volúmenes y longitudes desconocidas (cm, cm² o cm³) con números enteros: misma altura, misma base, restar partes, juntar rectángulos y razones entre áreas.',
+        biblioteca: '30 retos fijos (15 de Primaria y 15 de Secundaria) con dificultad de 1 a 5 estrellas, pista y solución paso a paso, más un generador de retos nuevos al azar (fácil, media, difícil) que siempre tienen solución con números enteros. En 3D, 20 retos (10 de Primaria y 10 de Secundaria) en tres grados: Fácil, Medio y Difícil. Fichas PDF con varios retos por página y hoja de soluciones. También está en Pizarras verticales y en Geometrix.',
         multiplayer: 'Individual, o en gran grupo proyectado en la PDI. El progreso se guarda en el dispositivo, sin registro.',
         materias: ['Matemáticas'],
         etapas: ['Primaria', 'ESO'],
@@ -1983,6 +1994,7 @@ const appsMathWorldCompartir = () => {
         { id: 'FERIA_MATES', label: 'Feria del Cálculo', emoji: '🎡', ruta: '/primaria/feria' },
         { id: 'DIVISIBILIDAD', label: 'Divisibilidad', emoji: '🔢', ruta: '/primaria/divisibilidad' },
         { id: 'MENSEKI', label: 'Menseki (áreas)', emoji: '📐', ruta: '/primaria/menseki' },
+        { id: 'BINGO', label: 'Bingo', emoji: '🎱', ruta: '/primaria/bingo' },
         { id: 'GEO_PERIMETRO_AREA', label: 'Perímetros y Áreas', emoji: '🟩', ruta: '/primaria/geometria/perimetro-area' },
         { id: 'GEO_VISOR_POLIEDROS', label: 'Poliedros 3D', emoji: '🔷', ruta: '/primaria/geometria/poliedros' },
         { id: 'GEO_UNIDADES', label: 'Cambio de unidades', emoji: '🔁', ruta: '/primaria/geometria/unidades' },
@@ -2240,6 +2252,10 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
                 setZonaActiva('MATH'); setSubzonaMath('PRIMARIA'); setJuegoActivo({ tipoJuego: 'DINERO', primaria: true });
             } else if (path === 'primaria/divisibilidad') {
                 setZonaActiva('MATH'); setSubzonaMath('PRIMARIA'); setJuegoActivo({ tipoJuego: 'DIVISIBILIDAD' });
+            } else if (path === 'primaria/bingo') {
+                setZonaActiva('MATH'); setSubzonaMath('PRIMARIA'); setJuegoActivo({ tipoJuego: 'BINGO', desde: '/primaria', primaria: true });
+            } else if (path === 'bingo') {
+                setZonaActiva('MATH'); setJuegoActivo({ tipoJuego: 'BINGO', desde: '/math_world' });
             } else if (path === 'primaria/menseki') {
                 setZonaActiva('MATH'); setSubzonaMath('PRIMARIA'); setJuegoActivo({ tipoJuego: 'MENSEKI' });
             } else if (path === 'primaria/geometria/perimetro-area') {
@@ -2889,6 +2905,11 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
             setJuegoActivo({ tipoJuego: 'PATIO_JUEGOS', desde: '/' });
             return;
         }
+        if (appId === 'BINGO') {
+            window.history.pushState({}, '', '/bingo');
+            setJuegoActivo({ tipoJuego: 'BINGO', desde: zonaActiva === 'MATH' ? '/math_world' : '/' });
+            return;
+        }
         if (appId === 'SIXSEVEN') {
             window.history.pushState({}, '', '/sixseven');
             setJuegoActivo({ tipoJuego: 'SIXSEVEN', desdeMath: zonaActiva === 'MATH' });
@@ -3235,7 +3256,7 @@ LENGUA_SIGNOS:      () => setJuegoActivo({ tipoJuego: 'LENGUA_SIGNOS' }),
             onIr={(destino) => {
                 // Abre el generador elegido; al salir de él se vuelve a la página principal
                 setCentroPdf(false);
-                const RUTAS = { invasores: '/invasores', ovni: '/ovni', conducir: '/conducir', escape: '/escaperoom', calculadora: '/calculadora', pizarras: '/pizarras_verticales', menseki: '/primaria/menseki', patio: '/patio', fisica: '/fisica', laboratorio: '/fisica/laboratorio', comic: '/comic', oca: '/oca', domino: '/domino' };
+                const RUTAS = { invasores: '/invasores', ovni: '/ovni', conducir: '/conducir', escape: '/escaperoom', calculadora: '/calculadora', pizarras: '/pizarras_verticales', menseki: '/primaria/menseki', bingo: '/bingo', patio: '/patio', fisica: '/fisica', laboratorio: '/fisica/laboratorio', comic: '/comic', oca: '/oca', domino: '/domino' };
                 if (RUTAS[destino]) { window.history.pushState({}, '', RUTAS[destino]); window.dispatchEvent(new Event('popstate')); return; }
                 window.history.pushState({}, '', '/');
                 if (destino === 'puzzle') setJuegoActivo({ tipoJuego: 'PUZZLE_IMAGENES' });
@@ -3585,6 +3606,9 @@ LENGUA_SIGNOS:      () => setJuegoActivo({ tipoJuego: 'LENGUA_SIGNOS' }),
                 <JuegoFeriaOAOA primaria={!!juegoActivo.primaria} />
             </div>
         );
+        if (juegoActivo.tipoJuego === 'BINGO') return (
+            <Suspense fallback={<CargandoChunk />}><BingoCantor primaria={!!juegoActivo.primaria} onExit={() => { window.history.pushState({}, '', juegoActivo.desde || '/math_world'); setJuegoActivo(null); }} /></Suspense>
+        );
         if (juegoActivo.tipoJuego === 'MENSEKI') return (
             <Suspense fallback={<CargandoChunk />}><MensekiGame nivelInicial="primaria" onExit={() => { window.history.pushState({}, '', '/primaria'); setJuegoActivo(null); }} /></Suspense>
         );
@@ -3823,6 +3847,19 @@ if (juegoActivo.tipoJuego === 'ROBOTICA_BLOQUES') {
                             <p style={{ margin: 0, color: '#666', fontSize: '0.95rem' }}>Primos, múltiplos, divisores y la criba de Eratóstenes.</p>
                         </div>
                         <div
+                            onClick={() => { window.history.pushState({}, '', '/primaria/bingo'); setJuegoActivo({ tipoJuego: 'BINGO', desde: '/primaria', primaria: true }); }}
+                            style={{ position: 'relative', background: '#FFE4E6', borderRadius: '20px', padding: '30px 20px', textAlign: 'center', cursor: 'pointer', boxShadow: '0 8px 20px rgba(0,0,0,0.1)', transition: 'transform 0.2s', border: '3px solid #e11d48' }}
+                            onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-4px)'}
+                            onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}
+                        >
+                            {btnInfoMath('BINGO', 'Bingo', '#e11d48', '🎱')}
+                            {btnCompartirPrimaria('BINGO', '/primaria/bingo', 'Bingo', '#e11d48')}
+                            <div style={{ fontSize: '50px', marginBottom: '15px' }}>🎱</div>
+                            <h3 style={{ margin: '0 0 10px 0', color: '#e11d48', fontSize: '1.4rem' }}>Bingo</h3>
+                            <p style={{ margin: 0, color: '#666', fontSize: '0.95rem' }}>Cantor automático con voz: clásico, sumas, restas, multiplicaciones y divisiones. Cartones para imprimir.</p>
+                            {piBadge('BINGO', 'Bingo')}
+                        </div>
+                        <div
                             onClick={() => { window.history.pushState({}, '', '/primaria/menseki'); setJuegoActivo({ tipoJuego: 'MENSEKI' }); }}
                             style={{ position: 'relative', background: '#F0FDFA', borderRadius: '20px', padding: '30px 20px', textAlign: 'center', cursor: 'pointer', boxShadow: '0 8px 20px rgba(0,0,0,0.1)', transition: 'transform 0.2s', border: '3px solid #0d9488' }}
                             onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-4px)'}
@@ -3909,7 +3946,7 @@ if (juegoActivo.tipoJuego === 'ROBOTICA_BLOQUES') {
         // Orden de las tarjetas: primero los temas (de primaria a probabilidad);
         // abajo, juegos y laboratorios. Lo que no esté en las listas va al final de abajo.
         const ORDEN_TEMAS_MATH = ['CALCULO', 'FRACCIONES', 'POTENCIAS_RAICES', 'POLINOMIOS', 'ECUACIONES', 'ECUACION_SISTEMAS', 'GEOMETRIX', 'GEOMETRÍA_ANALÍTICA', 'FUNCIONES', 'ESTADISTICA', 'PROBABILIDAD'];
-        const ORDEN_JUEGOS_MATH = ['SIXSEVEN', 'INVASORES'];
+        const ORDEN_JUEGOS_MATH = ['SIXSEVEN', 'BINGO', 'INVASORES'];
         const ORDEN_LAB_MATH = ['CALCULADORA', 'PIZARRAS_VERTICALES', 'MATES_MANDOS', 'LAB_MICROBIT', 'DINERO'];
         const appsMath = APPS.filter(app => app.isMath || app.alsoMath);
         const appsEnOrden = ids => ids.map(id => appsMath.find(a => a.id === id)).filter(Boolean);
@@ -3954,6 +3991,13 @@ if (juegoActivo.tipoJuego === 'ROBOTICA_BLOQUES') {
                                     onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
                                     style={{ border: 'none', borderRadius: 12, padding: '11px 0', cursor: 'pointer', fontWeight: 800, fontSize: '0.95rem', background: '#e67e22', color: 'white', transition: 'transform 0.15s', boxShadow: '0 4px 12px rgba(230,126,34,0.45)' }}>
                                     🎡 Feria del Cálculo
+                                </button>
+                                <button
+                                    onClick={() => { window.history.pushState({}, '', '/bingo'); setJuegoActivo({ tipoJuego: 'BINGO', desde: '/math_world' }); }}
+                                    onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.03)'}
+                                    onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
+                                    style={{ border: 'none', borderRadius: 12, padding: '11px 0', cursor: 'pointer', fontWeight: 800, fontSize: '0.95rem', background: '#7c3aed', color: 'white', transition: 'transform 0.15s', boxShadow: '0 4px 12px rgba(124,58,237,0.45)' }}>
+                                    🎱 Bingo de operaciones
                                 </button>
                                 {piBadge('CALCULO', 'Cálculo Mental')}
                             </div>
@@ -4911,11 +4955,47 @@ function ModalEligeModoPiLive({ recurso, onPresentar, onJugarSolo, onTarjetas, o
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                     <button onClick={onPresentar} style={{ padding: '15px', background: '#9C27B0', color: 'white', border: 'none', borderRadius: '10px', fontSize: '1.05rem', cursor: 'pointer', fontWeight: 'bold' }}>🖥️ Presentar en vivo</button>
                     <button onClick={onJugarSolo} style={{ padding: '15px', background: '#3498db', color: 'white', border: 'none', borderRadius: '10px', fontSize: '1.05rem', cursor: 'pointer', fontWeight: 'bold' }}>🙋 Jugar yo solo</button>
-                    {onTarjetas && <button onClick={onTarjetas} title='Los alumnos levantan una tarjeta impresa y la cámara la lee' style={{ padding: '12px 15px', background: '#0f766e', color: 'white', border: 'none', borderRadius: '10px', fontSize: '1.05rem', cursor: 'pointer', fontWeight: 'bold', lineHeight: 1.3 }}>🃏 Con tarjetas (sin móviles)<br /><span style={{ fontSize: '0.78rem', fontWeight: 600, opacity: 0.9 }}>Tarjetas impresas + la cámara del ordenador</span></button>}
+                    {onTarjetas && <button onClick={onTarjetas} title='Los alumnos levantan una tarjeta impresa y la cámara la lee' style={{ padding: '12px 15px', background: '#0f766e', color: 'white', border: 'none', borderRadius: '10px', fontSize: '1.05rem', cursor: 'pointer', fontWeight: 'bold', lineHeight: 1.3 }}>🃏 Con tarjetas (sin móviles)<br /><span style={{ fontSize: '0.78rem', fontWeight: 600, opacity: 0.9 }}>Letras A-D o números 0-99 · las lee la cámara</span></button>}
                     {onMandos && <button onClick={onMandos} title='Cada alumno responde A-D con un mando micro:bit (antena por USB)' style={{ padding: '12px 15px', background: '#1e3a8a', color: 'white', border: 'none', borderRadius: '10px', fontSize: '1.05rem', cursor: 'pointer', fontWeight: 'bold', lineHeight: 1.3 }}>🎮 Con mandos micro:bit<br /><span style={{ fontSize: '0.78rem', fontWeight: 600, opacity: 0.9 }}>Responden con la placa; la antena va por USB</span></button>}
                     {onTarjetas && <button onClick={() => setVerImprimir(true)} title='PDF con una tarjeta por alumno para jugar «Con tarjetas»' style={{ padding: '10px 15px', background: 'white', color: '#0f766e', border: '2px dashed #0f766e', borderRadius: '10px', fontSize: '0.95rem', cursor: 'pointer', fontWeight: 'bold' }}>🖨️ Imprimir tarjetas de respuesta</button>}
                     <button onClick={onClose} style={{ marginTop: '6px', background: 'transparent', border: 'none', color: '#999', cursor: 'pointer' }}>Cancelar</button>
                 </div>
+            </div>
+        </div>
+    );
+}
+
+// Pantalla inicial de PiLive: las formas de jugar + imprimir tarjetas de respuesta
+const FORMAS_PILIVE = [
+    { icono: '🖥️', titulo: 'Presentar en vivo', sub: 'Con móviles, tablets u ordenadores', texto: 'Proyectas las preguntas y cada alumno entra con el código o el QR desde su dispositivo. Ranking en directo.', color: '#9C27B0' },
+    { icono: '🙋', titulo: 'Jugar yo solo', sub: 'Práctica individual', texto: 'Un alumno repasa el recurso por su cuenta: eliges hojas, número de preguntas y orden.', color: '#3498db' },
+    { icono: '🃏', titulo: 'Con tarjetas', sub: 'Sin móviles para los alumnos', texto: 'Cada alumno tiene una tarjeta impresa y la gira para elegir A, B, C o D. La cámara lee toda la clase de una vez.', color: '#0f766e', tarjetas: 'letras' },
+    { icono: '🔢', titulo: 'Con tarjetas de números', sub: 'Respuestas de 0 a 99', texto: 'Dos pentágonos a doble cara por alumno: uno para las decenas y otro para las unidades. Para preguntas cuya respuesta es un número.', color: '#b45309', tarjetas: 'numeros' },
+    { icono: '📱', titulo: 'Tu móvil como cámara', sub: 'Si el aula no tiene webcam', texto: 'Dentro de «Con tarjetas», escaneas un QR con tu móvil y él lee las tarjetas mientras la pizarra muestra las preguntas.', color: '#0e7490' },
+    { icono: '🎮', titulo: 'Con mandos micro:bit', sub: 'Una placa por alumno', texto: 'Responden A-D con los botones de la micro:bit. Otra placa conectada por USB hace de antena (Chrome o Edge).', color: '#1e3a8a' },
+];
+function FormasJugarPiLive({ color, onImprimir, onBuscar, onCalculo }) {
+    const t = useT();
+    return (
+        <div style={{ background: 'white', borderRadius: 16, padding: '18px 16px', marginBottom: 22, boxShadow: '0 2px 10px rgba(0,0,0,0.08)' }}>
+            <h3 style={{ margin: '0 0 4px', color, textAlign: 'center' }}>🎯 {t('Formas de jugar')}</h3>
+            <p style={{ margin: '0 0 14px', textAlign: 'center', color: '#64748b', fontSize: '0.9rem' }}>{t('Elige un juego en «🔍 Buscar Juegos para Presentar» y, al pulsarlo, decides cómo jugar.')}</p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
+                {FORMAS_PILIVE.map((f) => (
+                    <div key={f.titulo} style={{ border: `2px solid ${f.color}22`, borderLeft: `5px solid ${f.color}`, borderRadius: 12, padding: '10px 12px', background: '#f8fafc', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                        <div style={{ fontWeight: 800, color: f.color, fontSize: '1rem' }}>{f.icono} {t(f.titulo)}</div>
+                        <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: 0.4 }}>{t(f.sub)}</div>
+                        <div style={{ fontSize: '0.86rem', color: '#334155', lineHeight: 1.45, flex: 1 }}>{t(f.texto)}</div>
+                        {f.tarjetas && <button onClick={() => onImprimir(f.tarjetas)} style={{ marginTop: 6, padding: '8px 10px', background: f.color, color: 'white', border: 'none', borderRadius: 8, fontWeight: 'bold', cursor: 'pointer', fontSize: '0.88rem' }}>🖨️ {t('Crear e imprimir tarjetas (PDF)')}</button>}
+                    </div>
+                ))}
+            </div>
+            <button onClick={onCalculo} style={{ marginTop: 12, width: '100%', padding: '14px 16px', background: 'linear-gradient(90deg, #7c3aed, #2563eb)', color: 'white', border: 'none', borderRadius: 14, cursor: 'pointer', textAlign: 'left', font: 'inherit' }}>
+                <span style={{ fontWeight: 800, fontSize: '1.1rem' }}>🧮 {t('Cálculo PiKT: listo para jugar')}</span><br />
+                <span style={{ fontSize: '0.88rem' }}>{t('Sumas, restas, multiplicaciones, divisiones, combinadas… Eliges operaciones y nivel, sin crear nada. Vale para todas las formas de jugar.')}</span>
+            </button>
+            <div style={{ textAlign: 'center', marginTop: 14 }}>
+                <button onClick={onBuscar} style={{ padding: '10px 22px', background: color, color: 'white', border: 'none', borderRadius: 20, fontWeight: 'bold', cursor: 'pointer' }}>🔍 {t('Buscar un juego para presentar')}</button>
             </div>
         </div>
     );
@@ -5223,6 +5303,8 @@ const [entrando, setEntrando] = useState(false);
     const [selectorHojaRecurso, setSelectorHojaRecurso] = useState(null); // { recurso, hojas }
     const [eligiendoModoPiLive, setEligiendoModoPiLive] = useState(null);
     const [configSoloPiLive, setConfigSoloPiLive] = useState(null);
+    const [verCalculo, setVerCalculo] = useState(false); // 🧮 PiLive de cálculo por defecto
+    const [verImprimirTarjetas, setVerImprimirTarjetas] = useState(false); // 🖨️ tarjetas PiLive desde la pantalla inicial
     // En los juegos que admiten preguntas de PiKT, al entrar se lanza la búsqueda completa:
     // primero los recursos de los profes y detrás los de PiKT por etapa y materia.
     const buscarAlEntrarRef = useRef(null);
@@ -5649,6 +5731,10 @@ if (appData.id === 'PIKATRON_2') return <Plataformas usuario={usuario} onExit={o
 
 
                 </div>
+
+                {appData.id === 'THINKHOOT' && <FormasJugarPiLive color={appData.color} onImprimir={(tipo) => setVerImprimirTarjetas(tipo)} onBuscar={() => setTab('SEARCH')} onCalculo={() => setVerCalculo(true)} />}
+                {verCalculo && <Suspense fallback={null}><ModalCalculoPiLive t={t} color={appData.color} onClose={() => setVerCalculo(false)} onJugar={(r) => { setVerCalculo(false); setEligiendoModoPiLive(r); }} /></Suspense>}
+                {verImprimirTarjetas && <Suspense fallback={null}><ImprimirTarjetas tipoInicial={verImprimirTarjetas} onClose={() => setVerImprimirTarjetas(false)} /></Suspense>}
 
                 {appData.isLive && (
                     <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', marginBottom: '20px' }}>

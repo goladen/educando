@@ -1,9 +1,10 @@
 // Escenas del proyector (PDI) para cada dinámica de aula: tiempos, turnos, equipos y contenido.
-import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { barajar, textoItem, respuestaCorrecta, SORPRESAS } from './dinamicas';
+import React, { useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react';
+import { barajar, textoItem, SORPRESAS } from './dinamicas';
 import * as S from './sonidos';
 import { useSalaSemaforo, corregirRonda, PanelSalaHost } from './SemaforoLive';
 import { parsearYouTube, useReproductorYouTube } from './youtube';
+import RespuestaPantalla, { partirReto, autocorregible, corregirReto } from './RespuestaPantalla';
 
 // ─────────────────────────── Utilidades comunes ───────────────────────────
 export const bt = (bg, extra = {}) => ({
@@ -631,17 +632,20 @@ function ProyMimica({ cfg, contenido, equipos, onStat }) {
 
 // ─────────────────────────── 6. Kaboom ───────────────────────────
 function ProyKaboom({ cfg, contenido, equipos, onStat }) {
-    const crearBote = () => barajar([...contenido.map((x, i) => ({ id: `r${i}`, tipo: 'reto', p: textoItem(x), r: x.r || '' })), ...Array.from({ length: cfg.kabooms }, (_, i) => ({ id: `k${i}`, tipo: 'kaboom' }))]);
+    const crearBote = () => barajar([...contenido.map((x, i) => ({ id: `r${i}`, tipo: 'reto', p: textoItem(x), r: x.r || '', q: x.q })), ...Array.from({ length: cfg.kabooms }, (_, i) => ({ id: `k${i}`, tipo: 'kaboom' }))]);
     const [bote, setBote] = useState(crearBote);
     const [manos, setManos] = useState(() => equipos.map(() => []));
     const [turno, setTurno] = useState(0);
     const [actual, setActual] = useState(null);
     const [fase, setFase] = useState('robar'); // robar | reto | kaboom | fin
     const [ver, setVer] = useState(false);
+    const [tirada, setTirada] = useState(0);
     const c = useCuenta(() => S.finTiempo());
     if (!contenido.length) return <SinContenido tipo="retos" />;
+    const enPantalla = cfg.responder === 'pantalla' && autocorregible(actual);
 
     const robar = () => {
+        setTirada(n => n + 1);
         const i = Math.floor(Math.random() * bote.length);
         const p = bote[i]; const resto = bote.filter((_, k) => k !== i);
         setActual(p); setVer(false);
@@ -680,11 +684,12 @@ function ProyKaboom({ cfg, contenido, equipos, onStat }) {
                     {fase === 'robar' && <button onClick={robar} style={bt('#f59e0b', { fontSize: '1.5rem', padding: '18px 30px' })}>🥢 Robar un palito</button>}
                     {fase === 'reto' && actual && (
                         <>
-                            <div className="da-pop" style={{ background: '#fde047', color: '#1f2937', borderRadius: 18, padding: '18px 26px', fontSize: 'clamp(1.5rem, 4vw, 2.6rem)', fontWeight: 900, border: '6px solid white' }}>{actual.p}</div>
-                            <div style={fila()}><Reloj c={c} size={110} /><Solucion r={actual.r} ver={ver} setVer={setVer} /></div>
+                            <div className="da-pop" style={{ background: '#fde047', color: '#1f2937', borderRadius: 18, padding: '18px 26px', fontSize: 'clamp(1.5rem, 4vw, 2.6rem)', fontWeight: 900, border: '6px solid white' }}>{enPantalla ? partirReto(actual).texto : actual.p}</div>
+                            <div style={fila()}><Reloj c={c} size={110} />{!enPantalla && <Solucion r={actual.r} ver={ver} setVer={setVer} />}</div>
+                            {enPantalla && <RespuestaPantalla key={tirada} reto={actual} onResultado={(ok) => resolver(ok)} />}
                             <div style={fila()}>
-                                <button onClick={() => resolver(true)} style={bt('#16a34a')}>✔ ¡Bien! Se lo quedan</button>
-                                <button onClick={() => resolver(false)} style={bt('#dc2626')}>✘ Vuelve al bote</button>
+                                <button onClick={() => resolver(true)} style={bt('#16a34a', enPantalla ? { padding: '7px 12px', fontSize: '0.85rem' } : {})}>✔ {enPantalla ? 'Dar por buena' : '¡Bien! Se lo quedan'}</button>
+                                <button onClick={() => resolver(false)} style={bt('#dc2626', enPantalla ? { padding: '7px 12px', fontSize: '0.85rem' } : {})}>✘ {enPantalla ? 'Dar por mala' : 'Vuelve al bote'}</button>
                             </div>
                         </>
                     )}
@@ -727,9 +732,9 @@ function ProySobres({ cfg, contenido, equipos, onStat }) {
         if (np[i] >= N) { setTiempos(t => t.map((x, k) => (k === i ? Math.round((Date.now() - (inicio || Date.now())) / 1000) : x))); S.fanfarria(); }
         if (np.every(p => p >= N)) { c.parar(); setFin(true); }
     };
-    const comprobar = (i) => {
+    const comprobar = (i, valor = resp[i]) => {
         const reto = retos[prog[i]];
-        if (respuestaCorrecta(resp[i], reto.r)) abrir(i);
+        if (corregirReto(reto, valor)) abrir(i);
         else { S.fallo(); onStat(false); setError(i); setTimeout(() => setError(-1), 600); }
     };
     const ranking = equipos.map((e, i) => ({ e, p: prog[i], t: tiempos[i] })).sort((a, b) => b.p - a.p || (a.t ?? 1e9) - (b.t ?? 1e9));
@@ -770,15 +775,18 @@ function ProySobres({ cfg, contenido, equipos, onStat }) {
                                 </div>
                                 {hecho ? <div style={{ fontWeight: 900, fontSize: '1.2rem' }}>🏆 ¡Completado! {tiempos[i] != null ? fmt(tiempos[i]) : ''}</div> : (
                                     <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-                                        {reto?.r && <input value={resp[i]} onChange={ev => setResp(r => r.map((x, k) => (k === i ? ev.target.value : x)))} onKeyDown={ev => { if (ev.key === 'Enter') comprobar(i); }}
+                                        {reto?.r && partirReto(reto).opciones.length > 0 && partirReto(reto).opciones.map((o, k) => (
+                                            <button key={k} onClick={() => comprobar(i, o)} style={bt(['#e53935', '#1e88e5', '#43a047', '#f9a825', '#8e24aa', '#00897b'][k % 6], { padding: '9px 12px', fontSize: '0.95rem' })}>{String.fromCharCode(65 + k)}. {o}</button>
+                                        ))}
+                                        {reto?.r && !partirReto(reto).opciones.length && <input value={resp[i]} onChange={ev => setResp(r => r.map((x, k) => (k === i ? ev.target.value : x)))} onKeyDown={ev => { if (ev.key === 'Enter') comprobar(i); }}
                                             placeholder={`Respuesta sobre ${prog[i] + 1}`} style={{ padding: '9px 12px', borderRadius: 10, border: 'none', fontSize: '1rem', fontFamily: 'inherit', width: 190 }} />}
-                                        {reto?.r && <button onClick={() => comprobar(i)} style={bt('#2563eb', { padding: '9px 14px', fontSize: '0.95rem' })}>Comprobar</button>}
+                                        {reto?.r && !partirReto(reto).opciones.length && <button onClick={() => comprobar(i)} style={bt('#2563eb', { padding: '9px 14px', fontSize: '0.95rem' })}>Comprobar</button>}
                                         <button onClick={() => abrir(i)} title="Validar a mano" style={bt('#16a34a', { padding: '9px 12px', fontSize: '0.95rem' })}>✔</button>
                                         <button onClick={() => setVerReto(v => ({ ...v, [i]: !v[i] }))} style={bt('rgba(0,0,0,0.3)', { padding: '9px 12px', fontSize: '0.95rem' })}>👁️</button>
                                     </div>
                                 )}
                             </div>
-                            {verReto[i] && !hecho && <div style={{ marginTop: 8, background: 'white', color: '#1f2937', borderRadius: 12, padding: '8px 14px', fontWeight: 700, fontSize: '1.15rem' }}>✉️ {prog[i] + 1}. {textoItem(reto)}</div>}
+                            {verReto[i] && !hecho && <div style={{ marginTop: 8, background: 'white', color: '#1f2937', borderRadius: 12, padding: '8px 14px', fontWeight: 700, fontSize: '1.15rem' }}>✉️ {prog[i] + 1}. {partirReto(reto).opciones.length ? partirReto(reto).texto : textoItem(reto)}</div>}
                         </div>
                     );
                 })}
@@ -944,7 +952,7 @@ function ProyTablero({ cfg, contenido, equipos, onStat }) {
         return {
             cats: nombres.length ? nombres : null, nFilas: filasMax,
             casillas: retos.map((r, i) => ({
-                p: textoItem(r), r: r.r || '', cat: r.c || null, col: r.col, fila: r.fila,
+                p: textoItem(r), r: r.r || '', q: r.q, cat: r.c || null, col: r.col, fila: r.fila,
                 valor: nombres.length ? (r.fila + 1) * 10 : [5, 10, 15, 20, 25][Math.floor(Math.random() * 5)],
                 sorpresa: idx.includes(i) ? PESOS_SORPRESA[Math.floor(Math.random() * PESOS_SORPRESA.length)] : null,
             })),
@@ -961,6 +969,7 @@ function ProyTablero({ cfg, contenido, equipos, onStat }) {
     const cas = casillas[actual];
     const sor = cas?.sorpresa ? SORPRESAS[cas.sorpresa] : null;
     const necesitaObjetivo = ['robar', 'regalo', 'cambio'].includes(cas?.sorpresa);
+    const enPantalla = cfg.responder === 'pantalla' && autocorregible(cas);
 
     const elegir = (i) => { if (abiertas[i] || fase !== 'elegir') return; S.pitido(); setActual(i); setVer(false); setFase('reto'); c.iniciar(cfg.segundos); };
     const resolver = (ok) => {
@@ -1020,11 +1029,12 @@ function ProyTablero({ cfg, contenido, equipos, onStat }) {
             {fase === 'reto' && cas && (
                 <div className="da-pop" style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center', maxWidth: 900 }}>
                     <div style={{ fontWeight: 900, fontSize: '1.3rem' }}>{cas.cat ? `${cas.cat} · ${cas.valor} puntos` : `Casilla ${actual + 1} · ${cas.valor} puntos`}</div>
-                    <div style={{ background: 'white', color: '#1f2937', borderRadius: 24, padding: '22px 30px', fontSize: 'clamp(1.6rem, 4.5vw, 3rem)', fontWeight: 800, textAlign: 'center' }}>{cas.p}</div>
-                    <div style={fila()}><Reloj c={c} size={110} /><Solucion r={cas.r} ver={ver} setVer={setVer} /></div>
+                    <div style={{ background: 'white', color: '#1f2937', borderRadius: 24, padding: '22px 30px', fontSize: 'clamp(1.6rem, 4.5vw, 3rem)', fontWeight: 800, textAlign: 'center' }}>{enPantalla ? partirReto(cas).texto : cas.p}</div>
+                    <div style={fila()}><Reloj c={c} size={110} />{!enPantalla && <Solucion r={cas.r} ver={ver} setVer={setVer} />}</div>
+                    {enPantalla && <RespuestaPantalla key={actual} reto={cas} onResultado={(ok) => resolver(ok)} />}
                     <div style={fila()}>
-                        <button onClick={() => resolver(true)} style={bt('#16a34a')}>✔ Correcto</button>
-                        <button onClick={() => resolver(false)} style={bt('#dc2626')}>✘ Incorrecto</button>
+                        <button onClick={() => resolver(true)} style={bt('#16a34a', enPantalla ? { padding: '7px 12px', fontSize: '0.85rem' } : {})}>✔ {enPantalla ? 'Dar por buena' : 'Correcto'}</button>
+                        <button onClick={() => resolver(false)} style={bt('#dc2626', enPantalla ? { padding: '7px 12px', fontSize: '0.85rem' } : {})}>✘ {enPantalla ? 'Dar por mala' : 'Incorrecto'}</button>
                     </div>
                 </div>
             )}
@@ -1049,7 +1059,17 @@ function ProyTablero({ cfg, contenido, equipos, onStat }) {
     );
 }
 
+// ─────────────────────────── 11. Asedio al castillo (3D, three.js en su propio chunk) ───────────────────────────
+const ProyCastilloLazy = lazy(() => import('./castillo/ProyCastillo'));
+function ProyCastillo(props) {
+    return (
+        <Suspense fallback={<div style={{ ...panel(), textAlign: 'center', fontSize: '1.4rem', fontWeight: 800, maxWidth: 520, margin: '60px auto' }}>🏰 Levantando los castillos…</div>}>
+            <ProyCastilloLazy {...props} />
+        </Suspense>
+    );
+}
+
 export const PROYECTORES = {
     piedra: ProyPiedra, baile: ProyBaile, semaforo: ProySemaforo, citas: ProyCitas, mimica: ProyMimica,
-    kaboom: ProyKaboom, sobres: ProySobres, silla: ProySilla, dado: ProyDado, tablero: ProyTablero,
+    kaboom: ProyKaboom, sobres: ProySobres, silla: ProySilla, dado: ProyDado, tablero: ProyTablero, castillo: ProyCastillo,
 };

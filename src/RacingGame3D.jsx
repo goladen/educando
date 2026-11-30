@@ -331,11 +331,15 @@ function Carrera({ config, preguntas, onFin, onSalir, mandos }) {
     const [avisos, setAvisos] = useState([null, null, null, null]);
     const [aviso, setAviso] = useState(null);
     const [tactil, setTactil] = useState(esTactil());
+    const [vrDisponible, setVrDisponible] = useState(false);
+    const [enVR, setEnVR] = useState(false);
+    const enVRRef = useRef(false); enVRRef.current = enVR;
     const [tam, setTam] = useState({ w: window.innerWidth, h: window.innerHeight });
     useEffect(() => { const f = () => setTam({ w: window.innerWidth, h: window.innerHeight }); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
     const colas = useRef([0, 1, 2, 3].map(() => barajar(preguntas))), indices = useRef([0, 0, 0, 0]);
     const elegirRefs = useRef([0, 1, 2, 3].map(() => ({ current: null })));
     const ponerAvisoJ = (j, txt, ms = 1800) => {
+        if (j === 0) motorRef.current?.avisoVR(txt);
         if (!varios) { setAviso(txt); setTimeout(() => setAviso(a => (a === txt ? null : a)), ms); return; }
         setAvisos(a => { const c = [...a]; c[j] = txt; return c; });
         setTimeout(() => setAvisos(a => { const c = [...a]; if (c[j] === txt) c[j] = null; return c; }), ms);
@@ -346,8 +350,21 @@ function Carrera({ config, preguntas, onFin, onSalir, mandos }) {
             onCheckpoint: ({ jugador = 0 }) => {
                 const cola = colas.current[jugador];
                 if (!cola.length) { motorRef.current?.responder(true, { sinPregunta: true }, jugador); return; }
-                const p = cola[indices.current[jugador] % cola.length]; indices.current[jugador]++;
+                let p = cola[indices.current[jugador] % cola.length]; indices.current[jugador]++;
+                if (enVRRef.current && jugador === 0 && p.tipo !== 'MULTIPLE') {
+                    // con las gafas solo se puede elegir: busca la siguiente pregunta de opciones
+                    const alt = cola.find((q, k) => k >= indices.current[jugador] % cola.length && q.tipo === 'MULTIPLE') || cola.find(q => q.tipo === 'MULTIPLE');
+                    if (!alt) { motorRef.current?.responder(true, { sinPregunta: true }, jugador); return; }
+                    p = alt;
+                }
                 setPregs(a => { const c = [...a]; c[jugador] = p; return c; });
+                if (enVRRef.current && jugador === 0) motorRef.current?.mostrarPreguntaVR({ enunciado: p.enunciado, opciones: p.opciones });
+            },
+            onVR: (on) => setEnVR(on),
+            onBotonVR: (i) => {
+                const p = pregsRef.current[0]; if (!p || p.tipo !== 'MULTIPLE') return;
+                motorRef.current?.marcarRespuestaVR(i, p.opciones.findIndex(o => esRespuestaCorrecta(p, o)));
+                elegirRefs.current[0].current?.(i);
             },
             onVuelta: (v, total, j = 0) => ponerAvisoJ(j, v === total ? '🏁 ¡ÚLTIMA VUELTA!' : `Vuelta ${v} de ${total}`, 2200),
             onMiniTurbo: (t, j = 0) => ponerAvisoJ(j, '💨 ¡MINI-TURBO!', 1000),
@@ -356,10 +373,12 @@ function Carrera({ config, preguntas, onFin, onSalir, mandos }) {
             onMeta: (r) => { sonidoFinal(); onFin(r); },
         });
         motorRef.current = m;
+        m.soportaVR?.().then(v => setVrDisponible(!!v)).catch(() => {});
         return () => { m.destruir(); motorRef.current = null; };
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
     const m = () => motorRef.current;
     const responder = (j, ok, dada) => {
+        if (j === 0) m()?.mostrarPreguntaVR(null);
         const p = pregsRef.current[j];
         setPregs(a => { const c = [...a]; c[j] = null; return c; });
         m()?.responder(ok, { enunciado: String(p?.enunciado ?? '').slice(0, 140), dada: String(dada ?? '').slice(0, 80), correcta: String(p?.correcta ?? '').slice(0, 80) }, j);
@@ -516,8 +535,14 @@ function Carrera({ config, preguntas, onFin, onSalir, mandos }) {
                     <button onClick={() => { m()?.pausar(true); onSalir(); }} style={{ ...caja, border: 'none', cursor: 'pointer', fontWeight: 700, padding: '5px 10px' }}>✕</button>
                     <button onClick={() => m()?.alternarCamara()} style={{ ...caja, border: 'none', cursor: 'pointer', padding: '5px 10px' }}>🎥</button>
                     <button title="Joysticks en pantalla" onClick={() => setTactil(t => !t)} style={{ ...caja, border: 'none', cursor: 'pointer', padding: '5px 10px', background: tactil ? '#1565c0' : caja.background }}>🕹️</button>
+                    {vrDisponible && !varios && <button title="Jugar con las gafas VR" onClick={() => m()?.entrarVR().catch(() => {})} style={{ ...caja, border: 'none', cursor: 'pointer', padding: '5px 10px', background: '#6a1b9a', fontWeight: 800 }}>🥽 VR</button>}
                 </div>
             </div>
+            {enVR && <div style={{ position: 'absolute', inset: 0, zIndex: 30, background: 'rgba(0,0,0,0.75)', color: 'white', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, textAlign: 'center', padding: 20 }}>
+                <div style={{ fontSize: '3rem' }}>🥽</div><b style={{ fontSize: '1.3rem' }}>Jugando con las gafas VR</b>
+                <div style={{ color: '#cfd8dc', lineHeight: 1.6 }}>Joystick = volante · gatillo derecho = acelerar · gatillo izquierdo = frenar / atrás · agarre o A = derrape<br />Preguntas: botones A, B, X, Y · B = cambiar la vista</div>
+                <button onClick={() => m()?.salirVR()} style={{ ...caja, border: 'none', cursor: 'pointer', padding: '10px 16px', fontWeight: 800 }}>Salir de las gafas</button>
+            </div>}
             {/* Cuenta atrás y avisos comunes */}
             {(est?.cuenta != null && est.cuenta > 0) && (
                 <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9, pointerEvents: 'none' }}>

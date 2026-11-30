@@ -62,7 +62,7 @@ export default function PiLiveSolo({ recurso, usuario, alTerminar }) {
         else if (type === 'WRONG') safePlay(audioWrong);
     };
 
-    const incrementarPlayCount = async () => { if (recurso.id) try { await updateDoc(doc(db, 'resources', recurso.id), { playCount: increment(1) }); } catch (e) { } };
+    const incrementarPlayCount = async () => { if (recurso.id && !recurso.esPikt) try { await updateDoc(doc(db, 'resources', recurso.id), { playCount: increment(1) }); } catch (e) { } };
 
     const guardarRanking = async () => {
         if (guardando) return; setGuardando(true);

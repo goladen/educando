@@ -714,7 +714,7 @@ export default function CompeticionesTab({ usuario }) {
     if (abierta) return <CompeticionEditor usuario={usuario} compId={abierta} onBack={() => { setAbierta(null); cargar(); }} />;
 
     return (
-        <div style={{ maxWidth: 1000, margin: '0 auto', padding: '10px 4px' }}>
+        <div style={{ maxWidth: 1600, margin: '0 auto', padding: '10px 4px' }}>
             <h2 style={{ margin: '0 0 16px', color: '#2c3e50', display: 'flex', alignItems: 'center', gap: 10 }}><Trophy size={28} color="#f39c12" /> Competiciones</h2>
             <div style={{ display: 'flex', gap: 8, marginBottom: 18 }}>
                 <input value={nueva} onChange={e => setNueva(e.target.value)} onKeyDown={e => e.key === 'Enter' && crear()} placeholder="Nombre de la competición (ej: Olimpiadas de aula)" style={{ ...s.input, marginBottom: 0, flex: 1 }} />

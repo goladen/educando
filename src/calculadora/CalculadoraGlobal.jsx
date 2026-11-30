@@ -11,8 +11,8 @@ const BotonCalculadora = lazy(() => import('./BotonCalculadora'));
 const RUTAS_FISICA = /^(fisica(\/.*)?|fyq|fisica-y-quimica)$/;
 const RUTAS_MATES = /^(math_world|mates|matematicas|primaria(\/.*)?|fichas(\/.*)?|calculo|fracciones|geometrix|ecuaciones|funciones|álgebra|algebra|polinomios|estadística|estadistica|probabilidad|potencias(_raices)?|ecuacion_sistemas|sistemas|dinero|geometría_analítica|geometria_analitica|pizarras_?verticales|feria|unidades)$/;
 
-const zonaDe = (path) => (RUTAS_FISICA.test(path) ? 'fisica' : RUTAS_MATES.test(path) ? 'mates' : null);
-const rutaActual = () => {
+export const zonaDe = (path) => (RUTAS_FISICA.test(path) ? 'fisica' : RUTAS_MATES.test(path) ? 'mates' : null);
+export const rutaActual = () => {
     try { return decodeURIComponent(window.location.pathname).replace(/^\/+|\/+$/g, '').toLowerCase(); } catch { return ''; }
 };
 

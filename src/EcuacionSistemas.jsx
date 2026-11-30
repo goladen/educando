@@ -12,6 +12,18 @@ import { guardarRegistroLocal } from './utils/registrosLocales';
 import { leerRetoUrl, limpiarRetoUrl } from './utils/retoLink';
 import PantallaReto, { textoBotonEnvio } from './components/retos/PantallaReto';
 import ModalEnviarCompeticion from './components/ModalEnviarCompeticion';
+import CopiarEcuacion from './ecuaciones/CopiarEcuacion';
+
+// Filas del sistema tal como se copian (1x → x, + -2y → − 2y)
+const filaSistema = (e) => ['x', 'y', 'z'].filter((v) => e[v]).map((v, i) => {
+  const a = Math.abs(e[v]), t = (a === 1 ? '' : a) + v;
+  return i ? ` ${e[v] < 0 ? '−' : '+'} ${t}` : (e[v] < 0 ? '−' : '') + t;
+}).join('') + ` = ${String(e.c).replace('-', '−')}`;
+const astSistema = (p, mode, esProblema) => {
+  if (esProblema) return [{ t: 'enunciado', v: p.enunciado }];
+  const filas = mode === 'visual' ? p.equationsText : mode === '2x2c' ? p.eqDisplay : [p.eq1, p.eq2, p.eq3].filter(Boolean).map(filaSistema);
+  return [{ t: 'sistema', filas }];
+};
 
 // ─── Progreso local (localStorage) del modo Problemas ─────────────────────────
 const PROG_KEY = 'pikt_sistemas_problemas_v1';
@@ -759,14 +771,16 @@ function SolverPanel({ mode, subMode, isMobile, compact = false, panelLabel = nu
       })()}
 
       {/* Enunciado (modo problemas) o sistema de ecuaciones */}
+      <div data-copiar-zona="">
+      <div style={{ textAlign: 'right', marginTop: 8 }}><CopiarEcuacion ast={astSistema(currentProblem, mode, esProblema)} compacto soloTexto={mode === 'visual'} /></div>
       {esProblema ? (
-        <div style={{ background: '#eef2ff', border: '2px solid #c7d2fe', borderLeft: '6px solid #6c5ce7',
+        <div data-copiable="" style={{ background: '#eef2ff', border: '2px solid #c7d2fe', borderLeft: '6px solid #6c5ce7',
           borderRadius: '16px', padding: '16px 18px', margin: '14px 0', fontSize: isMobile ? '15px' : '17px',
           lineHeight: 1.55, color: '#2f3542', fontWeight: 600 }}>
           {currentProblem.enunciado}
         </div>
       ) : (
-      <div style={styles.equationBox}>
+      <div data-copiable="" style={styles.equationBox}>
         {mode === 'visual' && currentProblem.equationsText.map((eq, i) => (
           <div key={i} style={{ padding: '4px 0' }}>{eq}</div>
         ))}
@@ -791,6 +805,7 @@ function SolverPanel({ mode, subMode, isMobile, compact = false, panelLabel = nu
         )}
       </div>
       )}
+      </div>
 
       {verMC && (
         <div style={{ display: 'grid', gap: 8, margin: '10px 0' }}>

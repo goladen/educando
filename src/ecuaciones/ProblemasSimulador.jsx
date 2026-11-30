@@ -8,6 +8,7 @@ import React, { lazy, Suspense, useMemo, useState } from 'react';
 import { plantillasPara, generarDesdePlantilla, TIPOS_ECU } from './problemasCiencias';
 import { comprobarMulti } from './ecuacionesAvanzadas';
 import { EntradaSoluciones, SolucionMulti, FeedbackMulti } from './UIEcuaciones';
+import CopiarEcuacion from './CopiarEcuacion';
 import { sonidoCorrecto, sonidoIncorrecto } from '../utils/sonidosFeedback';
 
 const CalculadoraFlotante = lazy(() => import('../calculadora/CalculadoraInteractiva').then((m) => ({ default: m.CalculadoraFlotante })));
@@ -55,9 +56,10 @@ export default function ProblemasSimulador({ simKey, simNombre, onClose, onFicha
                 {tiposDisp.map((k) => <button key={k} onClick={() => { setTipo(k); siguiente(k); }} style={chip(tipo === k)}>{TIPOS_ECU[k]}</button>)}
             </div>
             <div style={{ flex: 1, overflowY: 'auto', padding: 14 }}>
-                <div style={{ background: 'white', borderRadius: 14, padding: 14, boxShadow: '0 2px 10px rgba(0,0,0,0.06)', borderLeft: '5px solid #0891b2', lineHeight: 1.55, fontSize: '0.98rem' }}>
+                <div data-copiar-zona="" style={{ background: 'white', borderRadius: 14, padding: 14, boxShadow: '0 2px 10px rgba(0,0,0,0.06)', borderLeft: '5px solid #0891b2', lineHeight: 1.55, fontSize: '0.98rem' }}>
+                    <div style={{ float: 'right' }}><CopiarEcuacion ast={eq.ast} compacto /></div>
                     <div style={{ fontSize: '0.72rem', color: '#0891b2', fontWeight: 800, marginBottom: 4 }}>Ecuación {eq.tipoEcu}</div>
-                    {eq.ast[0].v}
+                    <div data-copiable="" style={{ clear: 'right' }}>{eq.ast[0].v}</div>
                 </div>
                 <div style={{ marginTop: 14 }}>
                     {!resuelto && (

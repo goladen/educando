@@ -97,7 +97,7 @@ export default function TeacherTools({ usuario, googleToken, perfilProfesor, onO
 
     // Banco de recursos: mientras está abierto la URL es /banco (su enlace propio)
     if (herramientaActiva === 'BANCO') return (
-        <div style={{ padding: '20px 16px', maxWidth: 1000, margin: '0 auto' }}>
+        <div style={{ padding: '20px 16px', maxWidth: 1600, margin: '0 auto' }}>
             <Suspense fallback={<div style={{ padding: 40, textAlign: 'center', color: '#94a3b8' }}>Cargando…</div>}>
                 <BancoRecursos usuario={usuario} onVolver={() => { setHerramientaActiva(null); window.history.pushState({}, '', '/?panel=herramientas'); }} />
             </Suspense>
@@ -121,7 +121,7 @@ export default function TeacherTools({ usuario, googleToken, perfilProfesor, onO
     }
 
     return (
-        <div style={{ padding: '20px', maxWidth: '1000px', margin: '0 auto' }}>
+        <div style={{ padding: '20px', maxWidth: '1600px', margin: '0 auto' }}>
 
            
            

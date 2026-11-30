@@ -5,12 +5,14 @@ import React, { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'rea
 import {
     DINAMICAS, MATERIAS, BANCOS, AGRUPAMIENTOS, EQUIPOS_BASE, TIPOS_BANCO, CREDITO, CREDITO_URL,
     dinamicaDe, materiaDe, ajustesPorDefecto, contenidoDe, leerPropios, guardarPropio, bancoATexto, barajar, recursoATexto,
+    leerRecursoDin, guardarRecursoDin, retoDePregunta,
 } from './dinamicas';
 import { PROYECTORES, Confeti } from './Proyectores';
 import ImpresionDinamica, { CSS_IMPRESION } from './FichasDinamica';
 import { sonidoActivo, setSonidoActivo } from '../utils/sonidosFeedback';
 import { guardarRegistroLocal } from '../utils/registrosLocales';
 import { despertar } from './sonidos';
+import HojasRecurso, { filtrarHojas, textoHojas } from '../components/HojasRecurso';
 
 const GruposPizarras = lazy(() => import('../pizarrasVerticales/GruposPizarras'));
 const BuscadorRecursos = lazy(() => import('../MoneyBoard').then(m => ({ default: m.BuscadorRecursos })));
@@ -160,7 +162,7 @@ export default function DinamicasAula({ onExit }) {
                     <button onClick={cerrarProyector} style={btn('rgba(255,255,255,0.18)')}>← Salir</button>
                     <div style={{ flex: 1, minWidth: 200 }}>
                         <div style={{ fontWeight: 800, fontSize: 'clamp(1.1rem, 2.6vw, 1.6rem)' }}>{din.emoji} {din.nombre}</div>
-                        <div style={{ fontSize: '0.8rem', opacity: 0.8 }}>{materia.emoji} {materia.nombre} · {CREDITO}</div>
+                        <div style={{ fontSize: '0.8rem', opacity: 0.8 }}>{materia.emoji} {materia.nombre} · {din.propia ? 'Idea original de PiKT' : CREDITO}</div>
                     </div>
                     <button onClick={() => setSonido(setSonidoActivo(!sonido))} title="Sonido" style={btn('rgba(255,255,255,0.18)')}>{sonido ? '🔊' : '🔇'}</button>
                     <button onClick={() => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch { /* */ } }} title="Pantalla completa" style={btn('rgba(255,255,255,0.18)')}>⛶</button>
@@ -234,6 +236,7 @@ export default function DinamicasAula({ onExit }) {
                                         <span style={{ background: `${d.color}1f`, color: d.color, borderRadius: 999, padding: '3px 9px' }}>{AGRUPAMIENTOS[d.agrupamiento].emoji} {AGRUPAMIENTOS[d.agrupamiento].nombre}</span>
                                         <span style={{ background: '#f1f5f9', borderRadius: 999, padding: '3px 9px' }}>⏱️ {d.minutos} min</span>
                                         <span style={{ background: '#f1f5f9', borderRadius: 999, padding: '3px 9px' }}>🖨️ Fichas</span>
+                                        {d.tresD && <span style={{ background: '#fef3c7', color: '#92400e', borderRadius: 999, padding: '3px 9px' }}>🧊 3D</span>}
                                     </div>
                                 </div>
                             </button>
@@ -263,7 +266,7 @@ export default function DinamicasAula({ onExit }) {
             )}
 
             {modalPdf && din && <ModalPdf din={din} grupos={grupos} equipos={equipos} onClose={() => setModalPdf(false)} onImprimir={(o) => { setModalPdf(false); setImprimir(o); }} />}
-            {compartir && <ModalCompartir url={url} titulo={din ? `${din.emoji} ${din.nombre}` : '🎉 Dinámicas de aula'} onClose={() => setCompartir(false)} />}
+            {compartir && <ModalCompartir url={url} titulo={din ? `${din.emoji} ${din.nombre}` : '🎉 Dinámicas de aula'} credito={din?.propia ? 'idea original de PiKT' : CREDITO} onClose={() => setCompartir(false)} />}
             {impresion}
         </div>
     );
@@ -280,7 +283,22 @@ function Detalle({ din, materia, selectorMateria, cfg, setCfg, contenido, materi
     }, [clave, din.banco, materiaId]);
     const editar = (t) => { setTexto(t); guardarPropio(clave, t); onContenido(); };
     const restaurar = () => { guardarPropio(clave, null); setTexto(bancoATexto(din.banco, BANCOS[materiaId]?.[din.banco] || [])); onContenido(); };
-    const [importar, setImportar] = useState(false);
+    const [importar, setImportar] = useState(false); // false | 'texto' | 'directo'
+    // Fuente directa: las preguntas de un recurso de PiKT tal cual (con opciones, ordenar…)
+    const esRetos = din.banco === 'retos';
+    const [recDin, setRecDin] = useState(() => (esRetos ? leerRecursoDin(din.id) : null));
+    useEffect(() => { setRecDin(din.banco === 'retos' ? leerRecursoDin(din.id) : null); }, [din.id, din.banco]);
+    const [elegirHojas, setElegirHojas] = useState(null); // { r, cats }
+    const usarRecurso = (r, cats, sel = 'General') => {
+        const cs = filtrarHojas(cats, sel);
+        const retos = cs.flatMap(c => c.preguntas.map(q => retoDePregunta(q, cs.length > 1 ? c.nombre : null)));
+        setElegirHojas(null);
+        if (!retos.length) { window.alert('Ese recurso no tiene preguntas que se puedan usar aquí.'); return; }
+        const datos = { id: r.id, titulo: r.titulo || 'Recurso de PiKT', hojas: textoHojas(sel), retos };
+        guardarRecursoDin(din.id, datos); setRecDin(datos); onContenido();
+    };
+    const elegirDirecto = (r, cats) => { setImportar(false); if (cats.length > 1) setElegirHojas({ r, cats }); else usarRecurso(r, cats); };
+    const quitarRecurso = () => { guardarRecursoDin(din.id, null); setRecDin(null); onContenido(); };
     const puedeImportar = din.banco !== 'estructuras';
     const importarRecurso = (r, cats) => {
         const t = recursoATexto(din.banco, cats);
@@ -393,25 +411,55 @@ function Detalle({ din, materia, selectorMateria, cfg, setCfg, contenido, materi
                 <div style={tarjeta()}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
                         <div style={{ fontWeight: 700, flex: 1 }}>📋 Contenido · {tipo.nombre}</div>
-                        {puedeImportar && <button onClick={() => setImportar(true)} style={btn('#1e3a8a', 'white', { padding: '6px 12px', fontSize: '0.8rem' })}>{din.id === 'tablero' ? '💰 Usar un tablero de Money Board' : '📥 Importar de un recurso PiKT'}</button>}
+                        {puedeImportar && !recDin && <button onClick={() => setImportar('texto')} style={btn('#1e3a8a', 'white', { padding: '6px 12px', fontSize: '0.8rem' })}>{din.id === 'tablero' ? '💰 Usar un tablero de Money Board' : '📥 Importar de un recurso PiKT'}</button>}
                         {leerPropios()[clave] != null && materiaId !== 'propio' && <button onClick={restaurar} style={btn('#f1f5f9', TINTA, { padding: '6px 12px', fontSize: '0.8rem' })}>↺ Restaurar el de PiKT</button>}
                     </div>
                     <div style={{ fontSize: '0.8rem', color: '#6b7280', marginBottom: 6 }}>
                         {tipo.ayuda} Tus cambios se guardan en este dispositivo para «{materia.nombre}».
                         {din.id === 'tablero' && <> Escribe una línea <b>«# Categoría»</b> antes de sus retos y el tablero se verá por columnas, como en Money Board (10, 20, 30… puntos por fila).</>}
                     </div>
-                    <textarea value={texto} onChange={e => editar(e.target.value)} rows={10} spellCheck={false}
+                    {esRetos && (
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '4px 0 10px' }}>
+                            <button onClick={() => recDin && quitarRecurso()} style={chip(!recDin, '#334155')}>✍️ Mis retos escritos</button>
+                            <button onClick={() => setImportar('directo')} style={chip(!!recDin, '#1e3a8a')}>📚 Preguntas de un recurso de PiKT</button>
+                        </div>
+                    )}
+                    {recDin ? (
+                        <div style={{ background: '#eff6ff', border: '2px solid #1e3a8a', borderRadius: 14, padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                            <div style={{ fontWeight: 700, fontSize: '1.05rem' }}>📚 {recDin.titulo}</div>
+                            <div style={{ fontSize: '0.85rem', color: '#475569' }}>Hojas: {recDin.hojas} · {recDin.retos.length} preguntas. Se usan tal cual: las de opciones salen con sus botones A, B, C, D, las de ordenar con sus bloques…</div>
+                            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                                <button onClick={() => setImportar('directo')} style={btn('#1e3a8a', 'white', { padding: '6px 12px', fontSize: '0.85rem' })}>🔄 Cambiar de recurso</button>
+                                <button onClick={quitarRecurso} style={btn('#f1f5f9', TINTA, { padding: '6px 12px', fontSize: '0.85rem' })}>✍️ Volver a mis retos</button>
+                            </div>
+                            <details style={{ fontSize: '0.85rem' }}>
+                                <summary style={{ cursor: 'pointer', fontWeight: 700 }}>Ver las preguntas</summary>
+                                <ol style={{ margin: '6px 0 0', paddingLeft: 20, maxHeight: 220, overflowY: 'auto' }}>{recDin.retos.map((x, i) => <li key={i}>{x.p} <b style={{ color: '#16a34a' }}>→ {x.r}</b></li>)}</ol>
+                            </details>
+                        </div>
+                    ) : <textarea value={texto} onChange={e => editar(e.target.value)} rows={10} spellCheck={false}
                         placeholder={din.banco === 'retos' ? '¿Capital de Francia? | París\n7 × 8 | 56' : 'Una línea por elemento…'}
-                        style={{ width: '100%', boxSizing: 'border-box', borderRadius: 12, border: '1.5px solid #d1d5db', padding: 10, fontFamily: 'inherit', fontSize: '0.92rem', lineHeight: 1.45 }} />
+                        style={{ width: '100%', boxSizing: 'border-box', borderRadius: 12, border: '1.5px solid #d1d5db', padding: 10, fontFamily: 'inherit', fontSize: '0.92rem', lineHeight: 1.45 }} />}
                     <div style={{ fontSize: '0.8rem', color: avisoCantidad ? '#b45309' : '#6b7280', marginTop: 4 }}>{contenido.length} elementos. {avisoCantidad}</div>
                     {importar && (
                         <div style={{ position: 'fixed', inset: 0, zIndex: 10002 }}>
                             <Suspense fallback={<div style={{ position: 'fixed', inset: 0, background: '#0f1f4d', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Cargando…</div>}>
-                                <BuscadorRecursos minCats={1} onBack={() => setImportar(false)} onPick={importarRecurso}
-                                    ayuda={din.id === 'tablero'
+                                <BuscadorRecursos minCats={1} onBack={() => setImportar(false)} onPick={importar === 'directo' ? elegirDirecto : importarRecurso}
+                                    ayuda={importar === 'directo' ? <>Las preguntas del recurso salen <b>tal cual</b> en la dinámica (con sus opciones). Si tiene varias hojas podrás elegir cuáles.</> : din.id === 'tablero'
                                         ? <>Elige un tablero de <b>Money Board</b> o cualquier recurso: cada <b>hoja</b> será una columna del tablero sorpresa (máx. 6 columnas y 5 filas).</>
                                         : <>Las preguntas del recurso sustituirán el contenido de «{materia.nombre}». {din.banco === 'retos' ? 'La respuesta correcta queda como solución.' : din.banco === 'palabras' ? 'Se usan las respuestas correctas como palabras.' : 'Se usan los enunciados.'}</>} />
                             </Suspense>
+                        </div>
+                    )}
+                    {elegirHojas && (
+                        <div onClick={() => setElegirHojas(null)} style={{ position: 'fixed', inset: 0, zIndex: 10002, background: 'rgba(15,23,42,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+                            <div onClick={e => e.stopPropagation()} style={{ background: '#0f1f4d', color: 'white', borderRadius: 20, padding: 18, width: 'min(560px, 100%)', maxHeight: '90vh', overflowY: 'auto', boxSizing: 'border-box' }}>
+                                <div style={{ fontWeight: 700, fontSize: '1.2rem', marginBottom: 4 }}>📚 {elegirHojas.r.titulo || 'Recurso'}</div>
+                                <div style={{ fontSize: '0.85rem', opacity: 0.8, marginBottom: 10 }}>¿Qué hojas quieres usar en «{din.nombre}»?</div>
+                                <HojasRecurso recurso={elegirHojas.r} color={din.color} bajar={false} textoContinuar="▶ Usar este recurso"
+                                    onElegir={(sel) => usarRecurso(elegirHojas.r, elegirHojas.cats, sel)} />
+                                <div style={{ textAlign: 'right', marginTop: 10 }}><button onClick={() => setElegirHojas(null)} style={btn('rgba(255,255,255,0.15)')}>Cancelar</button></div>
+                            </div>
                         </div>
                     )}
                 </div>
@@ -467,12 +515,12 @@ function ModalPdf({ din, grupos, equipos, onClose, onImprimir }) {
     );
 }
 
-function ModalCompartir({ url, titulo, onClose }) {
+function ModalCompartir({ url, titulo, onClose, credito = CREDITO }) {
     const [copiado, setCopiado] = useState(false);
     const copiar = async () => {
         try { await navigator.clipboard.writeText(url); setCopiado(true); setTimeout(() => setCopiado(false), 2000); } catch { window.prompt('Copia el enlace:', url); }
     };
-    const texto = `${titulo} · Dinámica de aula en PiKT (${CREDITO}): ${url}`;
+    const texto = `${titulo} · Dinámica de aula en PiKT (${credito}): ${url}`;
     return (
         <Modal onClose={onClose} ancho={440}>
             <div style={{ textAlign: 'center' }}>

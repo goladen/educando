@@ -31,3 +31,23 @@ export function hojasTarjetas(recurso, maxOpciones = 4) {
     .filter((h) => h.preguntas.length > 0);
 }
 
+/** Pregunta cruda → { texto, correcta: 0-99, imagen, numero: true } si su respuesta es un entero de 0 a 99; si no, null. */
+export function aNumero(p) {
+  const n = normalizarPregunta(p);
+  if (!n || !['MULTIPLE', 'CORTA', 'RELLENAR'].includes(n.tipo)) return null;
+  const c = String(n.correcta).trim().replace(/\.$/, '');
+  if (!/^\d{1,2}$/.test(c)) return null;
+  const texto = n.tipo === 'RELLENAR' ? `${n.bloques[0]} ____ ${n.bloques[2]}`.trim() : n.enunciado;
+  return { texto, correcta: Number(c), imagen: p.imagenUrl || p.imagen || '', numero: true, opciones: [] };
+}
+
+/** Hojas del recurso con las preguntas que se contestan con un número de 0 a 99. */
+export function hojasNumeros(recurso) {
+  if (!recurso) return [];
+  const hojas = Array.isArray(recurso.hojas) && recurso.hojas.length
+    ? recurso.hojas
+    : [{ nombreHoja: recurso.titulo || 'Preguntas', preguntas: recurso.preguntas || [] }];
+  return hojas
+    .map((h, i) => ({ nombre: String(h.nombreHoja || h.nombre || `Hoja ${i + 1}`), preguntas: (h.preguntas || []).map(aNumero).filter(Boolean) }))
+    .filter((h) => h.preguntas.length > 0);
+}

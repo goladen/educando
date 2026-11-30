@@ -7,6 +7,7 @@ import { LanguageProvider } from './i18n/LanguageContext.jsx'
 import { instalarCapturaErrores } from './utils/reportarError.js'
 import SelectorNombresGlobal from './components/SelectorNombresGlobal.jsx'
 import CalculadoraGlobal from './calculadora/CalculadoraGlobal.jsx'
+import CopiarGlobal from './copiar/CopiarGlobal.jsx'
 
 // Registro de fallos de los usuarios (errores_web, panel 🐞 del admin)
 instalarCapturaErrores();
@@ -36,6 +37,8 @@ createRoot(document.getElementById('root')).render(
       <SelectorNombresGlobal />
       {/* 🧮 Casio fx-82MS siempre a mano en Física y en Matemáticas */}
       <CalculadoraGlobal />
+      {/* 📋 Copiar a Word, imagen o texto en Math World */}
+      <CopiarGlobal />
     </LanguageProvider>
   </StrictMode>,
 )

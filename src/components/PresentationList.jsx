@@ -123,7 +123,7 @@ export default function PresentationList({ usuario, onNew, onEdit }) {
   };
 
   return (
-    <div style={{ padding: '24px 20px', maxWidth: 960, margin: '0 auto' }}>
+    <div style={{ padding: '24px 20px', maxWidth: 1600, margin: '0 auto' }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24, flexWrap: 'wrap', gap: 12 }}>
         <div>

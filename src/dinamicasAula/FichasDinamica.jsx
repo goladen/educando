@@ -9,7 +9,7 @@ const TINTA = '#1f2937';
 const Pie = ({ din }) => (
     <div className="da-pie">
         <span>🎲 PiKT · Dinámicas de aula · {din.nombre}</span>
-        <span>✨ {CREDITO} · pikt.es</span>
+        <span>✨ {din.propia ? 'Idea original de PiKT' : CREDITO} · pikt.es</span>
     </div>
 );
 
@@ -21,7 +21,7 @@ const Cabecera = ({ din, materia, titulo, sub, color }) => (
             <div style={{ fontSize: 24, fontWeight: 800, lineHeight: 1.1 }}>{titulo}</div>
             <div style={{ fontSize: 11, opacity: 0.9 }}>«{din.original}» · {materia.emoji} {materia.nombre}</div>
         </div>
-        <div className="da-sello">{CREDITO.replace('Basado en ideas de ', 'Idea de ')}</div>
+        <div className="da-sello">{din.propia ? 'Idea PiKT' : CREDITO.replace('Basado en ideas de ', 'Idea de ')}</div>
     </div>
 );
 
@@ -231,6 +231,29 @@ function HojaEspecifica({ din, contenido, extra }) {
                 </Caja>
                 <Caja titulo="Sorpresas del tablero" emoji="✨" color="#f59e0b">
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 4 }}>{Object.values(SORPRESAS).map(s => <div key={s.nombre}><b>{s.emoji} {s.nombre}:</b> {s.texto}</div>)}</div>
+                </Caja>
+            </>
+        );
+        case 'castillo': return (
+            <>
+                <Caja titulo="Nuestro castillo: marcad cada pieza que consigáis (y tachadla si os la quitan)" emoji="🏰" color={din.color}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6 }}>
+                        {[['🚪', 'Puerta'], ['🏯', 'Torre izquierda'], ['🏯', 'Torre derecha'], ['🏰', 'Torre del homenaje'], ['🧱', 'Muralla trasera'], ['🚩', 'Bandera'], ['🗼', 'Torre trasera izq.'], ['🗼', 'Torre trasera der.'], ['🧱', 'Muralla izquierda'], ['🧱', 'Muralla derecha']].map(([e, n], i) => (
+                            <div key={i} style={{ border: `2px dashed ${din.color}`, borderRadius: 10, padding: '6px 4px', textAlign: 'center' }}>
+                                <div style={{ fontSize: 22 }}>{e}</div>
+                                <div style={{ fontSize: 10, fontWeight: 700 }}>{n}</div>
+                                <div style={{ fontSize: 9, color: '#94a3b8' }}>{i < 6 ? 'castillo de 6, 8 y 10' : i < 8 ? 'castillo de 8 y 10' : 'castillo de 10'}</div>
+                            </div>
+                        ))}
+                    </div>
+                </Caja>
+                <Caja titulo="Hoja de tiro del cañón" emoji="💣" color="#dc2626">
+                    <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', fontSize: 13, marginBottom: 6 }}>
+                        <span>Alcance: <b>R = v² · sen(2α) / g</b></span>
+                        <span>Velocidad necesaria: <b>v = √( d · g / sen(2α) )</b></span>
+                        <span><b>g = 9,8 m/s²</b> · sin rozamiento del aire</span>
+                    </div>
+                    <Tabla cols={['Turno', 'Castillo objetivo', 'Distancia d (m)', 'Ángulo α', 'Velocidad v (m/s)', '¿Impacto? ¿Corto o largo?']} anchos={['9%', '20%', '15%', '11%', '17%', '']} filas={9} alto={28} datos={Array.from({ length: 9 }, (_, i) => [i + 1])} />
                 </Caja>
             </>
         );

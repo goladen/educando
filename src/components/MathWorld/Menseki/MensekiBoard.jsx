@@ -92,9 +92,9 @@ function Rectangulo({ r, revelado, solucion }) {
 }
 
 // ─── Capa de dibujo ──────────────────────────────────────────────────────────
-const COLORES_LAPIZ = ['#2563eb', '#dc2626', '#16a34a', '#111827'];
+export const COLORES_LAPIZ = ['#2563eb', '#dc2626', '#16a34a', '#111827'];
 
-function CapaDibujo({ herramienta, color, trazosRef, version, onTrazo }) {
+export function CapaDibujo({ herramienta, color, trazosRef, version, onTrazo }) {
     const canvasRef = useRef(null);
     const actual = useRef(null);
 
@@ -173,7 +173,7 @@ function CapaDibujo({ herramienta, color, trazosRef, version, onTrazo }) {
     );
 }
 
-const btnHerr = (activo, color = '#0d9488') => ({
+export const btnHerr = (activo, color = '#0d9488') => ({
     border: `2px solid ${activo ? color : '#e2e8f0'}`, background: activo ? color : 'white', color: activo ? 'white' : '#334155',
     borderRadius: 12, padding: '8px 12px', fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.9rem',
     display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 42,

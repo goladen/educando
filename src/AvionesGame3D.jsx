@@ -322,6 +322,8 @@ function Vuelo({ config, preguntas, onFin, onSalir, mandos }) {
     const [avisos, setAvisos] = useState([[], []]);
     const [tactil, setTactil] = useState(esTactil());
     const [potencia, setPotencia] = useState([0, 0]);
+    const [vrDisponible, setVrDisponible] = useState(false);
+    const [enVR, setEnVR] = useState(false);
     const [sonido, setSonido] = useState(true);
     const sonidoRef = useRef(true); sonidoRef.current = sonido;
     const rachaRef = useRef([0, 0]); // aros seguidos sin fallar: la campanita sube de tono
@@ -347,8 +349,10 @@ function Vuelo({ config, preguntas, onFin, onSalir, mandos }) {
                 if (dentro && sonidoRef.current) sonidoAro(r[jugador] - 1);
             },
             onFin: (r) => { sonidoFinal(); onFin(r); },
+            onVR: (on) => setEnVR(on),
         });
         motorRef.current = m;
+        m.soportaVR?.().then(v => setVrDisponible(!!v)).catch(() => {});
         if (config.vista === 'cabina') for (let j = 0; j < n; j++) m.alternarCamara(j);
         return () => { m.destruir(); motorRef.current = null; };
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -499,9 +503,15 @@ function Vuelo({ config, preguntas, onFin, onSalir, mandos }) {
                     <button style={btn} title="Cámara (C)" onClick={() => { for (let j = 0; j < n; j++) m()?.alternarCamara(j); }}>🎥</button>
                     <button style={btn} title="Sonido" onClick={() => { m()?.setSonido(!sonido); setSonido(!sonido); }}>{sonido ? '🔊' : '🔇'}</button>
                     <button style={{ ...btn, background: tactil ? '#0277bd' : caja.background }} title="Mandos en pantalla" onClick={() => setTactil(t => !t)}>🕹️</button>
+                    {vrDisponible && !dos && <button style={{ ...btn, background: '#6a1b9a', fontWeight: 800 }} title="Volar con las gafas VR" onClick={() => m()?.entrarVR().catch(() => {})}>🥽 VR</button>}
                 </div>
                 {ests.some(e => e.fase === 'aterrizar' && !e.terminado) && <button style={{ ...btn, background: 'rgba(120,40,0,0.85)', fontSize: '0.78rem' }} onClick={() => m()?.rendirse()}>🏁 Terminar</button>}
             </div>
+            {enVR && <div style={{ position: 'absolute', inset: 0, zIndex: 30, background: 'rgba(0,0,0,0.75)', color: 'white', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, textAlign: 'center', padding: 20 }}>
+                <div style={{ fontSize: '3rem' }}>🥽</div><b style={{ fontSize: '1.3rem' }}>Volando con las gafas VR</b>
+                <div style={{ color: '#cfe3f7', lineHeight: 1.6 }}>Joystick = morro e inclinación · gatillo derecho = más potencia · gatillo izquierdo = menos · agarre o A = freno · B = cambiar la vista</div>
+                <button onClick={() => m()?.salirVR()} style={{ ...btn, padding: '10px 16px' }}>Salir de las gafas</button>
+            </div>}
             {/* quién pilota con micro:bit (se puede cambiar en pleno vuelo) */}
             {conMandos && Array.from({ length: n }, (_, j) => (
                 <div key={j} style={{ position: 'absolute', ...zonaDe(n, j, vertical), pointerEvents: 'none', zIndex: 10 }}>

@@ -35,6 +35,7 @@ const MoneyBoard = lazy(() => import('./MoneyBoard'));
 const EnigmicLogic = lazy(() => import('./EnigmicLogic'));
 const CanguroAlumno = lazy(() => import('./pizarrasVerticales/CanguroReto'));
 const SixSeven = lazy(() => import('./SixSeven'));
+const BingoCantor = lazy(() => import('./bingo/BingoCantor.jsx'));
 const QuizMandos = lazy(() => import('./mandos/QuizMandos.jsx'));
 const EscanerMovil = lazy(() => import('./tarjetas/EscanerMovil.jsx'));
 const CorrectorMovil = lazy(() => import('./corrector/CorrectorMovil.jsx'));
@@ -97,7 +98,7 @@ const RUTAS_RESERVADAS = new Set([
   'irregular_verbs','sistema_solar',
   'retos','conectapuntos','sudoku',
   'imperios','geografia','quienesquien','quienhistorico','pizarra','bunker','enigmic','calamar',
-  'visor3d','esculpir','comic','piktboard','moneyboard','videos','sixseven','matesmandos','labmicrobit','vanila','escaperoom','ovni','conducir','carreras','aviones','arco','mansion','invasores','manos','avatar','orientacion','dinamicas','corrector','retosemana','phishing',
+  'visor3d','esculpir','comic','piktboard','moneyboard','videos','sixseven','bingo','matesmandos','labmicrobit','vanila','escaperoom','ovni','conducir','carreras','aviones','arco','mansion','invasores','manos','avatar','orientacion','dinamicas','corrector','retosemana','phishing',
   'comunidades','comunidad','competicion','banco','pdf','imprimir',
   'fisica',
   'math_world','primaria','feria','patio',
@@ -227,7 +228,7 @@ function App() {
           || slug === 'arkade' || slug === 'imperios' || slug === 'whoknows'
           || slug === 'quienesquien' || slug === 'quienhistorico' || slug === 'pizarra' || slug === 'bunker'
           || slug === 'enigmic' || slug === 'calamar' || slug === 'visor3d' || slug === 'esculpir' || slug === 'comic' || slug === 'piktboard'
-          || slug === 'moneyboard' || slug === 'videos' || slug === 'sixseven' || slug === 'matesmandos' || slug === 'labmicrobit' || slug === 'vanila' || slug === 'escaperoom' || slug === 'ovni' || slug === 'conducir' || slug === 'carreras' || slug === 'aviones' || slug === 'arco' || slug === 'mansion' || slug === 'invasores' || slug === 'manos' || slug === 'avatar' || slug === 'orientacion' || slug === 'dinamicas' || slug === 'canguro' || slug === 'phishing' || slug.startsWith('phishing/')) {
+          || slug === 'moneyboard' || slug === 'videos' || slug === 'sixseven' || slug === 'bingo' || slug === 'matesmandos' || slug === 'labmicrobit' || slug === 'vanila' || slug === 'escaperoom' || slug === 'ovni' || slug === 'conducir' || slug === 'carreras' || slug === 'aviones' || slug === 'arco' || slug === 'mansion' || slug === 'invasores' || slug === 'manos' || slug === 'avatar' || slug === 'orientacion' || slug === 'dinamicas' || slug === 'canguro' || slug === 'phishing' || slug.startsWith('phishing/')) {
         setRutaPublica(slug.startsWith('phishing/') ? 'phishing' : slug);
         return;
       }
@@ -454,6 +455,7 @@ function App() {
     if (rutaPublica === 'invasores') return <><InvasoresArcade onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />{anotadorUI}</>;
     if (rutaPublica === 'labmicrobit') return <><LabMicrobit onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />{anotadorUI}</>;
     if (rutaPublica === 'matesmandos') return <><QuizMandos soloMates onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />{anotadorUI}</>;
+    if (rutaPublica === 'bingo') return <><BingoCantor onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />{anotadorUI}</>;
     if (rutaPublica === 'sixseven') return <><SixSeven onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />{anotadorUI}</>;
     if (rutaPublica === 'bunker') return <><BunkerDisparo onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />{anotadorUI}</>;
     if (rutaPublica === 'comic') return <><ComicCreator onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />{anotadorUI}</>;

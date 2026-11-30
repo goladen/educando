@@ -112,6 +112,20 @@ export const GAMES = [
     nivel: 'Primaria y Secundaria', materia: 'Matemáticas',
   },
   {
+    slug: 'bingo', emoji: '🎱', color: '#e11d48',
+    h1: 'Bingo para clase con cantor automático y cartones para imprimir',
+    title: 'Bingo de clase: cantor con voz, sumas, restas y tablas | PiKT',
+    desc: 'Bingo de 90 bolas con voz de sala de bingo y pausas dramáticas: clásico, sumas, restas, multiplicaciones y divisiones. Cartones para imprimir gratis.',
+    nivel: 'Primaria y Secundaria', materia: 'Matemáticas',
+  },
+  {
+    slug: 'primaria/bingo', emoji: '🎱', color: '#e11d48',
+    h1: 'Bingo de operaciones para Primaria',
+    title: 'Bingo de sumas, restas y tablas para Primaria | PiKT',
+    desc: 'Bingo para la pizarra digital: el cantor dice la operación, los alumnos calculan y marcan el resultado en su cartón. Cartones imprimibles gratis.',
+    nivel: 'Primaria', materia: 'Matemáticas',
+  },
+  {
     slug: 'sixseven', emoji: '🔢', color: '#FF007F',
     h1: 'Six Seven: cálculo mental con el 67',
     title: 'Six Seven: juego de cálculo mental con el 67 | PiKT',

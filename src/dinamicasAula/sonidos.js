@@ -60,6 +60,18 @@ export const magia = () => [784, 988, 1175, 1568, 1976].forEach((f, i) => tono(f
 export const fanfarria = () => [[523, 0], [523, 0.15], [523, 0.3], [698, 0.45], [880, 0.75], [1047, 1.0]].forEach(([f, d]) => tono(f, { dur: 0.22, tipo: 'square', vol: 0.08, delay: d }));
 export const tirarDado = () => { for (let i = 0; i < 8; i++) ruido({ dur: 0.05, vol: 0.15, delay: i * 0.07, filtro: 3000, tipoFiltro: 'bandpass' }); };
 
+// ─── Asedio al castillo ───
+export const canonazo = () => { ruido({ dur: 1.1, vol: 0.55, filtro: 500 }); ruido({ dur: 0.12, vol: 0.35, filtro: 4000 }); tono(90, { dur: 0.7, vol: 0.35, freqFin: 28 }); };
+export const silbido = (dur = 1.5) => tono(1500, { dur, tipo: 'sine', vol: 0.035, freqFin: 380 });
+export const construir = () => { tono(180, { dur: 0.18, tipo: 'square', vol: 0.12, freqFin: 70 }); ruido({ dur: 0.35, vol: 0.25, filtro: 900 }); [988, 1319, 1568].forEach((f, i) => tono(f, { dur: 0.16, vol: 0.06, delay: 0.25 + i * 0.07 })); };
+export const derrumbe = () => { ruido({ dur: 1.8, vol: 0.5, filtro: 380 }); for (let i = 0; i < 7; i++) ruido({ dur: 0.12, vol: 0.18, delay: 0.25 + i * 0.16 + Math.random() * 0.08, filtro: 1500, tipoFiltro: 'bandpass' }); tono(70, { dur: 1.2, vol: 0.3, freqFin: 25 }); };
+export const escudo = () => { [1200, 1800, 2400].forEach((f, i) => tono(f, { dur: 0.5, vol: 0.06, delay: i * 0.03, freqFin: f * 0.7 })); ruido({ dur: 0.25, vol: 0.12, filtro: 5000, tipoFiltro: 'highpass' }); };
+export const golpeSuelo = () => { ruido({ dur: 0.5, vol: 0.32, filtro: 600 }); tono(110, { dur: 0.3, vol: 0.2, freqFin: 45 }); };
+export const trompetas = () => [[392, 0, 0.2], [392, 0.22, 0.1], [523, 0.34, 0.25], [659, 0.62, 0.2], [523, 0.84, 0.12], [784, 1.0, 0.55]].forEach(([f, d, l]) => { tono(f, { dur: l, tipo: 'sawtooth', vol: 0.05, delay: d }); tono(f * 1.005, { dur: l, tipo: 'square', vol: 0.03, delay: d }); });
+export const cohete = () => tono(400, { dur: 0.6, vol: 0.04, freqFin: 1800 });
+export const petardo = () => { ruido({ dur: 0.5, vol: 0.3, filtro: 2500 }); for (let i = 0; i < 5; i++) ruido({ dur: 0.04, vol: 0.12, delay: 0.1 + Math.random() * 0.4, filtro: 6000, tipoFiltro: 'highpass' }); };
+export const elegir = () => { tono(660, { dur: 0.08, tipo: 'triangle', vol: 0.1 }); tono(990, { dur: 0.12, tipo: 'triangle', vol: 0.1, delay: 0.07 }); };
+
 // ─────────────────────────── Música para «Baila, para y habla» ───────────────────────────
 // Bucle alegre a 124 ppm: bombo, charles, bajo y arpegio pentatónico al azar.
 export function crearMusica() {

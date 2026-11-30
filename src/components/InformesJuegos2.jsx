@@ -346,7 +346,7 @@ export default function InformesJuegos({ usuario, googleToken }) {
         <div style={{ fontFamily:'Arial,sans-serif', padding:'4px 0 40px' }}>
 
             {/* ── Pestañas ──────────────────────────────────────────────── */}
-            <div style={{ display:'flex', gap:4, marginBottom:24, borderBottom:'2px solid #e0e4f0', overflowX:'auto', WebkitOverflowScrolling:'touch' }}>
+            <div style={{ display:'flex', gap:4, marginBottom:24, borderBottom:'2px solid #e0e4f0', overflowX:'auto', overflowY:'hidden', WebkitOverflowScrolling:'touch' }}>
                 {[
                     { id:'informes',     label:'📋 Informes' },
                     { id:'grupos',       label:'👥 Grupos' },

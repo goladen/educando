@@ -57,6 +57,7 @@ export const JUEGOS_REGISTRO_META = {
     BUNKER:              { nombre: 'Bunker',              emoji: '🎯', color: '#27ae60' },
     ENIGMIC:             { nombre: 'Enigmic',             emoji: '🕵️', color: '#7c3aed' },
     SIXSEVEN:            { nombre: 'Six Seven',           emoji: '🔢', color: '#FF007F' },
+    BINGO:               { nombre: 'Bingo',               emoji: '🎱', color: '#e11d48' },
     MATES_MANDOS:        { nombre: 'Mates con mandos',    emoji: '🎮', color: '#0d9488' },
     LAB_MICROBIT:        { nombre: 'Laboratorio micro:bit', emoji: '🛰️', color: '#0369a1' },
     CUERPO_HUMANO:       { nombre: 'Cuerpo humano 3D',    emoji: '🦴', color: '#38bdf8' },

@@ -3,9 +3,14 @@
 import React, { useMemo, useState } from 'react';
 import { MENSEKI_BASE } from '../../../data/mensekiData';
 import { generarVariosMenseki } from './generadorMenseki';
+import { MENSEKI_3D } from '../../../data/mensekiVolumenData';
+import { generarVarios3D } from './volumen/motor3d';
 import { descargarFichaMenseki } from './fichaMenseki';
 
 const TINTA = '#1f2937';
+// mismo orden que el selector del juego: Fácil → Medio → Difícil (retos 3D con «grado»)
+const ORDEN_GRADO = { facil: 0, medio: 1, dificil: 2 };
+const porGrado = (lista) => lista.map((r, i) => [r, i]).sort((a, b) => (ORDEN_GRADO[a[0].grado] ?? 9) - (ORDEN_GRADO[b[0].grado] ?? 9) || a[1] - b[1]).map(x => x[0]);
 const barajar = (arr) => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 const chip = (activo, color) => ({
@@ -13,7 +18,9 @@ const chip = (activo, color) => ({
     borderRadius: 10, padding: '6px 11px', fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.85rem',
 });
 
-export default function ModalPdfMenseki({ onClose, generados = [], seleccionInicial = [] }) {
+export default function ModalPdfMenseki({ onClose, modo = '2d', generados = [], seleccionInicial = [] }) {
+    const es3d = modo === '3d';
+    const BASE = es3d ? MENSEKI_3D : MENSEKI_BASE;
     const [sel, setSel] = useState(() => new Set(seleccionInicial));
     const [nuevos, setNuevos] = useState(0);
     const [nivelNuevos, setNivelNuevos] = useState('primaria');
@@ -22,15 +29,15 @@ export default function ModalPdfMenseki({ onClose, generados = [], seleccionInic
     const [conPista, setConPista] = useState(false);
     const [conSoluciones, setConSoluciones] = useState(true);
     const [azar, setAzar] = useState(false);
-    const [titulo, setTitulo] = useState('Menseki · Laberintos de áreas');
+    const [titulo, setTitulo] = useState(es3d ? 'Menseki 3D · Volúmenes con prismas' : 'Menseki · Laberintos de áreas');
     const [generando, setGenerando] = useState(false);
     const [error, setError] = useState('');
 
     const grupos = useMemo(() => [
-        { id: 'primaria', nombre: '🎒 Primaria', color: '#0d9488', retos: MENSEKI_BASE.filter(r => r.nivel === 'primaria') },
-        { id: 'secundaria', nombre: '🎓 Secundaria', color: '#4338ca', retos: MENSEKI_BASE.filter(r => r.nivel === 'secundaria') },
+        { id: 'primaria', nombre: '🎒 Primaria', color: '#0d9488', retos: porGrado(BASE.filter(r => r.nivel === 'primaria')) },
+        { id: 'secundaria', nombre: '🎓 Secundaria', color: '#4338ca', retos: porGrado(BASE.filter(r => r.nivel === 'secundaria')) },
         { id: 'generados', nombre: '🎲 Mis retos generados', color: '#c2410c', retos: generados },
-    ].filter(g => g.retos.length), [generados]);
+    ].filter(g => g.retos.length), [generados, BASE]);
 
     const toggle = (id) => setSel(prev => { const s = new Set(prev); if (s.has(id)) s.delete(id); else s.add(id); return s; });
     const marcarGrupo = (g, si) => setSel(prev => { const s = new Set(prev); g.retos.forEach(r => (si ? s.add(r.id) : s.delete(r.id))); return s; });
@@ -45,7 +52,7 @@ export default function ModalPdfMenseki({ onClose, generados = [], seleccionInic
             const todos = grupos.flatMap(g => g.retos);
             let lista = todos.filter(r => sel.has(r.id));
             const n = Math.max(0, Math.min(30, Number(nuevos) || 0));
-            if (n) lista = lista.concat(generarVariosMenseki(n, nivelNuevos, difNuevos));
+            if (n) lista = lista.concat(es3d ? generarVarios3D(n, nivelNuevos, difNuevos) : generarVariosMenseki(n, nivelNuevos, difNuevos));
             if (azar) lista = barajar(lista);
             await descargarFichaMenseki({ retos: lista, porPagina, conPista, conSoluciones, titulo: titulo.trim() || 'Menseki' });
         } catch (e) {
@@ -60,7 +67,7 @@ export default function ModalPdfMenseki({ onClose, generados = [], seleccionInic
         <div style={{ position: 'fixed', inset: 0, zIndex: 10050, background: 'rgba(15,23,42,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }} onClick={onClose}>
             <div onClick={e => e.stopPropagation()} style={{ background: 'white', borderRadius: 20, width: '100%', maxWidth: 760, maxHeight: '92vh', overflowY: 'auto', padding: 20, color: TINTA, fontFamily: "'Segoe UI', system-ui, sans-serif", boxShadow: '0 20px 50px rgba(0,0,0,0.3)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <div style={{ flex: 1, fontWeight: 900, fontSize: '1.2rem' }}>🖨️ Ficha PDF de Menseki</div>
+                    <div style={{ flex: 1, fontWeight: 900, fontSize: '1.2rem' }}>🖨️ Ficha PDF de Menseki {es3d ? '3D (volúmenes)' : '(áreas)'}</div>
                     <button onClick={onClose} aria-label="Cerrar" style={{ background: 'none', border: 'none', fontSize: '1.3rem', cursor: 'pointer', color: '#94a3b8' }}>✕</button>
                 </div>
                 <p style={{ margin: '4px 0 14px', color: '#64748b', fontSize: '0.88rem' }}>Marca los retos que quieres imprimir. Puedes añadir retos nuevos generados al azar. Al final van las soluciones explicadas.</p>

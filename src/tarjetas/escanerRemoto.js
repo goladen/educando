@@ -9,6 +9,7 @@
 //   ronda: 0 en la sala, n.º de pregunta (1…) después   (lo escribe la pizarra)
 //   nOpciones, maxTarjeta, indice, total, texto, respondidas, presentes
 //   (sin nombres de alumnos: live_games es de lectura abierta)
+//   modo: 'letras' | 'numeros'  (números: l = '47', '_7' o '4_'; '_' = cifra no leída)
 //   lecturas: { [tarjeta]: { l: 'A'…'D', r: ronda } }   (lo escribe el móvil; la pizarra
 //             lo vacía al cambiar de ronda y descarta las que no sean de la ronda actual)
 //   movil: ms del último latido del móvil

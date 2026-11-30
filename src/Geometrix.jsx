@@ -11,6 +11,7 @@ import PerimetroArea from './PerimetroArea';
 import Visor3dPoliedrosEuler from './Visor3dPoliedrosEuler';
 import SalaGeometria3D from './SalaGeometria3D';
 const CambioUnidades = lazy(() => import('./unidades/CambioUnidades'));
+const MensekiGame = lazy(() => import('./components/MathWorld/Menseki/MensekiGame'));
 import ModalCompartirReto from './components/ModalCompartirReto';
 import ModalEnviarCompeticion from './components/ModalEnviarCompeticion';
 import { leerRetoUrl, limpiarRetoUrl, textoEnvioCompeticion } from './utils/retoLink';
@@ -992,6 +993,14 @@ function GeometriaGameLocal({ usuario, onExit, onHostStart, onClientJoin }) {
         );
     }
 
+    if (herramienta === 'menseki') {
+        return (
+            <Suspense fallback={<div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: '#f8fafc', padding: 40, textAlign: 'center', fontWeight: 800, color: '#0d9488' }}>Cargando…</div>}>
+                <MensekiGame onExit={() => setHerramienta(null)} />
+            </Suspense>
+        );
+    }
+
     if (herramienta === 'sala3d') {
         return <SalaGeometria3D onExit={() => setHerramienta(null)} />;
     }
@@ -1177,6 +1186,9 @@ function GeometriaGameLocal({ usuario, onExit, onHostStart, onClientJoin }) {
                         </button>
                         <button onClick={() => setHerramienta('poliedros')} style={{ ...sLocal.btnPrimary, background: '#5E35B1' }}>
                             🔷 Poliedros 3D · Euler <span style={{ fontSize: '0.8rem', opacity: 0.85 }}>(girar y contar)</span>
+                        </button>
+                        <button onClick={() => setHerramienta('menseki')} style={{ ...sLocal.btnPrimary, background: '#0d9488' }}>
+                            📐 Menseki <span style={{ fontSize: '0.8rem', opacity: 0.85 }}>(laberintos de áreas y volúmenes 3D)</span>
                         </button>
                         <button onClick={() => setHerramienta('sala3d')} style={{ ...sLocal.btnPrimary, background: '#0D47A1' }}>
                             🥽 Sala de Geometría 3D <span style={{ fontSize: '0.8rem', opacity: 0.85 }}>(VR, regla y GeoGebra)</span>

@@ -3,7 +3,7 @@
 // empezar, corregir y pasar de pregunta, para no tener que volver al ordenador.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import CamaraTarjetas from './CamaraTarjetas.jsx';
-import { crearEstabilizador, LETRAS_TARJETA, MAX_TARJETAS } from './detectorTarjetas.js';
+import { crearEstabilizador, crearLectorNumeros, valorNumero, LETRAS_TARJETA, MAX_TARJETAS, MAX_JUGADORES_NUM } from './detectorTarjetas.js';
 import { escucharSesion, enviarLecturas, latidoMovil, ordenMovil, TIPO_ESCANER } from './escanerRemoto.js';
 
 const COLORES = ['#ef4444', '#3b82f6', '#f59e0b', '#22c55e'];
@@ -17,10 +17,15 @@ export default function EscanerMovil({ codigoInicial = '', onExit }) {
 
   const sesionRef = useRef(null);
   sesionRef.current = sesion;
-  const estabRef = useRef(crearEstabilizador(3));
+  const numeros = sesion?.modo === 'numeros';
+  const estabRef = useRef(null);
+  if (!estabRef.current) estabRef.current = crearEstabilizador(3);
+  const lectorNumRef = useRef(null);
+  if (!lectorNumRef.current) lectorNumRef.current = crearLectorNumeros();
   const pendientesRef = useRef(new Map()); // tarjeta → letra por enviar
   const enviadasRef = useRef({});
   const rondaRef = useRef(-1);
+  const claveRondaRef = useRef('');
 
   // Sesión en Firestore
   useEffect(() => {
@@ -32,13 +37,16 @@ export default function EscanerMovil({ codigoInicial = '', onExit }) {
   // Nueva ronda → se olvida lo enviado
   const ronda = sesion?.ronda ?? -1;
   useEffect(() => {
-    if (ronda === rondaRef.current) return;
+    const clave = `${ronda}${numeros ? 'n' : ''}`;
+    if (clave === claveRondaRef.current) return;
+    claveRondaRef.current = clave;
     rondaRef.current = ronda;
     enviadasRef.current = {};
     setEnviadas({});
     pendientesRef.current.clear();
     estabRef.current.reiniciar();
-  }, [ronda]);
+    lectorNumRef.current.reiniciar();
+  }, [ronda, numeros]);
 
   const fase = sesion?.fase;
   const leyendo = fase === 'lobby' || fase === 'pregunta';
@@ -86,7 +94,9 @@ export default function EscanerMovil({ codigoInicial = '', onExit }) {
     const s = sesionRef.current;
     if (!s || (s.fase !== 'lobby' && s.fase !== 'pregunta')) return;
     const nOp = s.fase === 'pregunta' ? s.nOpciones || 4 : 4;
-    const nuevas = estabRef.current.actualizar(dets).filter((l) => LETRAS_TARJETA.indexOf(l.letra) < nOp);
+    const nuevas = s.modo === 'numeros'
+      ? lectorNumRef.current.actualizar(dets.filter((d) => d.clave))
+      : estabRef.current.actualizar(dets.filter((d) => !d.clave)).filter((l) => LETRAS_TARJETA.indexOf(l.letra) < nOp);
     if (!nuevas.length) return;
     let cambia = false;
     for (const l of nuevas) {
@@ -102,6 +112,11 @@ export default function EscanerMovil({ codigoInicial = '', onExit }) {
     const s = sesionRef.current;
     // Solo el número: los nombres de los alumnos no se mandan a la sesión (es una colección abierta)
     const nombre = `#${d.tarjeta}`;
+    if (d.clave) {
+      const v = valorNumero(enviadasRef.current[d.tarjeta]);
+      if (v === null || d.dudosa) return { texto: `${nombre} · ${d.letra}?`, color: '#facc15' };
+      return { texto: s?.fase === 'pregunta' ? `${nombre} · ${v} ✓` : `${nombre} ✓`, color: '#22c55e' };
+    }
     if (s?.fase === 'pregunta' && LETRAS_TARJETA.indexOf(d.letra) >= (s.nOpciones || 4)) return { texto: `${nombre} ✗ ${d.letra}?`, color: '#f87171' };
     const ok = enviadasRef.current[d.tarjeta] === d.letra;
     return { texto: s?.fase === 'pregunta' ? `${nombre} · ${d.letra}${ok ? ' ✓' : ''}` : `${nombre}${ok ? ' ✓' : ''}`, color: ok ? '#22c55e' : '#e2e8f0' };
@@ -160,7 +175,7 @@ export default function EscanerMovil({ codigoInicial = '', onExit }) {
           <p style={st.ayuda}>Cuando abras la sala en la pizarra, aquí se encenderá la cámara para pasar lista.</p>
         </div>
       ) : leyendo ? (
-        <CamaraTarjetas activo maxTarjeta={Math.min(MAX_TARJETAS, sesion.maxTarjeta || MAX_TARJETAS)} onDetecciones={onDetecciones} etiqueta={etiqueta} alto="58vh" compacta />
+        <CamaraTarjetas activo tipo={numeros ? 'numeros' : 'letras'} maxTarjeta={Math.min(numeros ? MAX_JUGADORES_NUM : MAX_TARJETAS, sesion.maxTarjeta || MAX_TARJETAS)} onDetecciones={onDetecciones} etiqueta={etiqueta} alto="58vh" compacta />
       ) : (
         <div style={{ ...st.caja, margin: '20px auto' }}>
           <p style={{ margin: 0, fontSize: 18 }}>✅ Corregida en la pizarra.</p>
@@ -172,7 +187,7 @@ export default function EscanerMovil({ codigoInicial = '', onExit }) {
         {fase === 'lobby' && <span>🃏 {sesion.presentes || 0} tarjetas en la lista</span>}
         {fase === 'pregunta' && <span>✅ {sesion.respondidas || 0}/{total} han respondido · {nEnviadas} leídas con este móvil</span>}
       </div>
-      {fase === 'pregunta' && (
+      {fase === 'pregunta' && !numeros && (
         <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap', margin: '0 0 8px' }}>
           {LETRAS_TARJETA.slice(0, sesion.nOpciones || 4).map((l, i) => (
             <span key={l} style={{ background: COLORES[i], color: '#fff', fontWeight: 900, borderRadius: 8, padding: '2px 10px' }}>
@@ -188,7 +203,7 @@ export default function EscanerMovil({ codigoInicial = '', onExit }) {
         {fase === 'resultado' && <button onClick={() => orden('siguiente')} style={st.boton('#2563eb')}>{sesion.indice + 1 >= sesion.total ? '🏆 Ver resultados' : 'Siguiente ▶'}</button>}
       </div>
       <p style={{ ...st.ayuda, textAlign: 'center', padding: '0 12px' }}>
-        Recorre la clase despacio de un lado a otro: cada tarjeta se apunta en cuanto se lee (sale en verde) y cuenta la última letra.
+        Recorre la clase despacio de un lado a otro: cada tarjeta se apunta en cuanto se lee (sale en verde) y cuenta {numeros ? 'el último número' : 'la última letra'}.
       </p>
     </div>
   );

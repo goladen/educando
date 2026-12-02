@@ -563,6 +563,14 @@ function FichasApp({ motor, isMobile, onSalir, fichaPublicaId = null, nuevaInici
         setVista('PUBLICA');
     };
 
+    // Colección abierta desde un tema (/fichas?col=e-ecuaciones1)
+    useEffect(() => {
+        if (fichaPublicaId || soloEditor) return;
+        const col = new URLSearchParams(window.location.search).get('col');
+        const c = col && (motor.catalogo || []).find(x => x.id === col);
+        if (c) abrirCatalogo(c);
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
     // Ficha abierta desde un enlace público (?ficha=ID): no hace falta sesión.
     // Si no está en la colección común, se busca en las antiguas (motor.legacy).
     useEffect(() => {

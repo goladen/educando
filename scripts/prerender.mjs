@@ -80,7 +80,11 @@ for (const game of GAMES) {
   doc = setMeta(doc, 'property', 'og:url', url);
   doc = setMeta(doc, 'property', 'og:title', game.title);
   doc = setMeta(doc, 'property', 'og:description', game.desc);
-  doc = setMeta(doc, 'property', 'og:image', OG_IMAGE);
+  // Imagen propia (node scripts/generar-og.mjs); si aún no existe, la genérica
+  const conImagen = existsSync(resolve(DIST, 'og', `${game.slug}.jpg`));
+  const imagen = conImagen ? `${SITE}/og/${game.slug}.jpg` : OG_IMAGE;
+  doc = setMeta(doc, 'property', 'og:image', imagen);
+  doc = setMeta(doc, 'name', 'twitter:image', imagen);
   doc = setMeta(doc, 'name', 'twitter:title', game.title);
   doc = setMeta(doc, 'name', 'twitter:description', game.desc);
   // canonical (lo insertamos justo antes de </head>; el SPA no lo duplica)

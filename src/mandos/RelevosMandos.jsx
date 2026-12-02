@@ -12,6 +12,7 @@
 //   puede guardar en los informes con el código del profesor.
 // - Las placas son las de siempre (multifunción): modo V volante con v6+, F con v5.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { pausarProgreso } from '../utils/progreso';
 import { createPortal } from 'react-dom';
 import { useMandosOvni, ElegirPiloto, PilotoEnJuego } from '../ovniMandos.jsx';
 import ChipAntena from './ChipAntena.jsx';
@@ -235,6 +236,8 @@ export default function MandosEnJuego({
     const [nElegido, setNElegido] = useState(() => Math.max(1, Math.min(maxJug || 1, Number(leer(`${lsOn}_n`, 1)) || 1)));
     const nJug = maxJug ? nElegido : nJugFijo;
     const [activos, setActivos] = useState(() => !!leer(lsOn, false));
+    // Con mandos juegan varios alumnos: no se apunta en el progreso de nadie
+    useEffect(() => { pausarProgreso(activos); return () => pausarProgreso(false); }, [activos]);
     const [abierto, setAbierto] = useState(false);
     const [relevos, setRelevos] = useState(() => leer(`${lsOn}_turnos`, relevosPorDefecto));
     const [invertir, setInvertir] = useState(() => !!leer('pikt_relevos_invertir', false));

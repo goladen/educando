@@ -262,6 +262,10 @@ export default function Login({ setGoogleToken }) {
                 <div>
                     <a href="https://www.pikt.es/politica.html" target="_blank" rel="noopener noreferrer" style={{ color: 'white' }}>Política de privacidad</a>
                     <span style={{ margin: '0 8px' }}>·</span>
+                    <a href="/sobre" style={{ color: 'white' }}>Sobre PiKT</a>
+                    <span style={{ margin: '0 8px' }}>·</span>
+                    <a href="/temas" style={{ color: 'white' }}>Temas por curso</a>
+                    <span style={{ margin: '0 8px' }}>·</span>
                     PiKT © {new Date().getFullYear()}
                 </div>
             </footer>

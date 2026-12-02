@@ -92,7 +92,7 @@ function aplicarEvento(s, i, ev, pregunta) {
   const j0 = s.jugadores[i];
   if (!j0 || j0.eliminado) return s;
   const n = j0.nivel;
-  const info = pregunta ? { enunciado: pregunta.enunciado, correcta: pregunta.correcta } : {};
+  const info = pregunta ? { enunciado: pregunta.enunciado, correcta: pregunta.correcta, pregunta } : {};
   let st = s;
   let j = j0;
 

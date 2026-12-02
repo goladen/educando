@@ -5,7 +5,9 @@
 //   a/<n>       primer operando, con entonación de «sigue» («73,»)
 //   b/<op>_<n>  resto de la operación («más 3.»)
 //   f/<id>      frases del locutor
+//   v/<n>       palabra n del bingo de vocabulario (solo inglés y francés)
 // Cada trozo se graba entero: suena más natural que encadenar palabras sueltas.
+import { IDIOMAS_VOCAB, palabra } from './vocabularioBingo.js';
 
 const CIFRAS = new Set([14, 19, 23, 27, 34, 36, 39, 41, 45, 47, 52, 55, 56, 58, 63, 66, 67, 69, 72, 74, 78, 81, 83, 85, 89]);
 const dos = (n) => String(n).split('');
@@ -39,6 +41,7 @@ export const IDIOMAS_BINGO = {
         frases: {
             inicio: "Welcome, everyone, to the big class bingo! Get your cards ready… and let's play!",
             inicio_op: 'Welcome to maths bingo! Listen carefully and work it out… If the answer is on your card, mark it!',
+            inicio_vocab: 'Welcome to vocabulary bingo! Listen, look… and find the word on your card!', palabra: 'And the word is…',
             intro_1: 'And the next ball is…', intro_2: 'Listen carefully…', intro_3: 'Eyes down…', intro_4: "Let's have another one…", intro_5: 'And now…', intro_6: 'Watch out for this one…',
             resultado: 'And the answer is…', repito: "I'll say it again…",
             linea_cantada: "We have a line! Just a moment, let's check it…",
@@ -58,6 +61,7 @@ export const IDIOMAS_BINGO = {
         frases: {
             inicio: "Bienvenue à toutes et à tous au grand bingo de la classe ! Préparez vos cartons… c'est parti !",
             inicio_op: 'Bienvenue au bingo des opérations ! Écoutez bien et calculez… Si le résultat est sur votre carton, marquez-le !',
+            inicio_vocab: 'Bienvenue au bingo du vocabulaire ! Écoutez, regardez… et trouvez le mot sur votre carton !', palabra: 'Et le mot est…',
             intro_1: 'Et la boule suivante est…', intro_2: 'Attention…', intro_3: 'Écoutez bien…', intro_4: 'Encore une autre…', intro_5: 'Et maintenant…', intro_6: 'Attention à celle-ci…',
             resultado: 'Et le résultat est…', repito: 'Je répète…',
             linea_cantada: 'Nous avons une ligne ! Un instant, nous vérifions…',
@@ -111,6 +115,8 @@ export const clipsOperacion = (o, id) => [
     clip(id, `b/${o.op}_${o.b}`, `${idioma(id).ops[o.op]} ${o.b}.`),
 ];
 
+export const clipsPalabra = (n, id) => [clip(id, `v/${n}`, `${palabra(n, id).replace(/^./, l => l.toUpperCase())}.`)];
+
 /** Todos los audios de un idioma (para grabarlos). */
 export function todosLosClips(id) {
     const out = Object.keys(idioma(id).frases).flatMap(f => clipsFrase(f, id));
@@ -118,6 +124,7 @@ export function todosLosClips(id) {
         out.push(...clipsCanto(n, true, id));
         if (conFrase(n, id)) out.push(...clipsCanto(n, false, id));
     }
+    if (IDIOMAS_VOCAB.includes(id)) for (let n = 1; n <= 90; n++) out.push(...clipsPalabra(n, id));
     for (let a = 1; a <= 200; a++) out.push(clip(id, `a/${a}`, `${a},`));
     const rango = { mas: [0, 90], menos: [1, 60], por: [2, 10], entre: [2, 9] };
     for (const [op, [x, y]] of Object.entries(rango)) {

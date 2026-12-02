@@ -14,6 +14,27 @@
 
 export const GAMES = [
   {
+    slug: 'temas', emoji: '📚', color: '#6d28d9',
+    h1: 'Temas por curso',
+    title: 'Temas por curso: teoría, juegos y fichas | PiKT',
+    desc: 'Elige curso y materia y encuentra juntos la teoría, los ejercicios, el juego, la ficha en PDF y la prueba de cada tema. Gratis y sin registro.',
+    nivel: 'Primaria, ESO y Bachillerato', materia: 'Matemáticas, Lengua, idiomas y Tecnología',
+  },
+  {
+    slug: 'primerospasos', emoji: '🚀', color: '#4338ca',
+    h1: 'Primeros pasos para profesores',
+    title: 'Primeros pasos para profesores | PiKT',
+    desc: 'Consigue tu código, comparte un tema con tus alumnos y consulta qué contenidos domina cada uno. Guía rápida y gratuita para profesorado.',
+    nivel: 'Primaria, ESO y Bachillerato', materia: 'Profesorado',
+  },
+  {
+    slug: 'sobre', emoji: '👋', color: '#4338ca',
+    h1: 'Sobre PiKT',
+    title: 'Sobre PiKT: plataforma educativa gratuita',
+    desc: 'Qué es PiKT, qué puedes hacer en clase con sus juegos y herramientas y cómo cuidamos la privacidad del alumnado. Gratis y sin publicidad.',
+    nivel: 'Primaria, ESO y Bachillerato', materia: 'Todas las asignaturas',
+  },
+  {
     slug: 'pasapalabra', emoji: '🔤', color: '#0A0E45',
     h1: 'Pasapalabra educativo',
     title: 'Pasapalabra educativo para clase | PiKT',
@@ -82,6 +103,13 @@ export const GAMES = [
     title: 'Geometrix: áreas y volúmenes | PiKT',
     desc: 'Calcula áreas y volúmenes con regla virtual y figuras interactivas. Herramienta de geometría gratis y sin registro, lista para proyectar en clase.',
     nivel: 'Secundaria', materia: 'Matemáticas',
+  },
+  {
+    slug: 'trigonometria', emoji: '🔺', color: '#0284c7',
+    h1: 'Trigonometría',
+    title: 'Trigonometría: teoría y problemas | PiKT',
+    desc: 'Resolución de triángulos, teoremas del seno y del coseno, identidades, ecuaciones y problemas reales de trigonometría, con teoría y fichas PDF. Gratis y sin registro.',
+    nivel: 'ESO y Bachillerato', materia: 'Matemáticas',
   },
   {
     slug: 'calculo', emoji: '🧠', color: '#E91E63',

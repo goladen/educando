@@ -1,52 +1,26 @@
 import { validarNombre } from './utils/filtroNombres';
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { db } from './firebase';
 import { doc, getDoc, addDoc, collection } from 'firebase/firestore';
 import correctSoundFile from './assets/correct-choice-43861.mp3';
 import wrongSoundFile from './assets/negative_beeps-6008.mp3';
 import winSoundFile from './assets/applause-small-audience-97257.mp3';
 import { CompeticionCuerda } from './components/TironCuerdaEscena';
-import { useMandoPregunta, LetraMando } from './components/MandosCuerda';
-import problemasData from './data/problemasSistemas.json';
-import { guardarRegistroLocal } from './utils/registrosLocales';
+import BotonFichas from './components/BotonFichas';
+import PantallaDual, { dualDisponible } from './components/PantallaDual';
 import { leerRetoUrl, limpiarRetoUrl } from './utils/retoLink';
 import PantallaReto, { textoBotonEnvio } from './components/retos/PantallaReto';
 import ModalEnviarCompeticion from './components/ModalEnviarCompeticion';
-import CopiarEcuacion from './ecuaciones/CopiarEcuacion';
+import { CURSOS_SIS, FAMILIAS, METODO_LABEL, TIPOS_SIS, tipoSis } from './sistemas/motorSistemas.js';
+import { DEFAULT_RETO_SIS, DIFICULTADES, DIF_LABEL, MODOS_CON_DIFICULTAD, OPCIONES_DE, TIPO_LABEL, resumenSistemas } from './sistemas/configSistemas.js';
+import { rInt, suma, F } from './sistemas/nucleo.js';
+import { Llave, Mates } from './sistemas/UISistemas.jsx';
+import PanelEjercicio from './sistemas/PanelEjercicio.jsx';
+import PartidaSistemas from './sistemas/PartidaSistemas.jsx';
+import TeoriaSistemas from './sistemas/TeoriaSistemas.jsx';
 
-// Filas del sistema tal como se copian (1x → x, + -2y → − 2y)
-const filaSistema = (e) => ['x', 'y', 'z'].filter((v) => e[v]).map((v, i) => {
-  const a = Math.abs(e[v]), t = (a === 1 ? '' : a) + v;
-  return i ? ` ${e[v] < 0 ? '−' : '+'} ${t}` : (e[v] < 0 ? '−' : '') + t;
-}).join('') + ` = ${String(e.c).replace('-', '−')}`;
-const astSistema = (p, mode, esProblema) => {
-  if (esProblema) return [{ t: 'enunciado', v: p.enunciado }];
-  const filas = mode === 'visual' ? p.equationsText : mode === '2x2c' ? p.eqDisplay : [p.eq1, p.eq2, p.eq3].filter(Boolean).map(filaSistema);
-  return [{ t: 'sistema', filas }];
-};
-
-// ─── Progreso local (localStorage) del modo Problemas ─────────────────────────
-const PROG_KEY = 'pikt_sistemas_problemas_v1';
-const loadProgreso = () => {
-  try {
-    const raw = localStorage.getItem(PROG_KEY);
-    const o = raw ? JSON.parse(raw) : {};
-    return { solved: Array.isArray(o.solved) ? o.solved : [], correctCount: Number(o.correctCount) || 0 };
-  } catch {
-    return { solved: [], correctCount: 0 };
-  }
-};
-const saveProgreso = (p) => { try { localStorage.setItem(PROG_KEY, JSON.stringify(p)); } catch { /* silencioso */ } };
-
-// Adaptamos los problemas de enunciado al formato que usa SolverPanel
-const PROBLEMAS = problemasData.map((p) => ({
-  ...p,
-  type: 'problemas',
-  title: p.titulo,
-  variables: ['x', 'y'],
-  answers: p.solucion,
-  steps: p.pasos,
-}));
+// Sistemas de ecuaciones (2.º ESO – 2.º Bach). Generadores, teoría, partida y piezas de
+// interfaz en src/sistemas/; las fichas PDF (fichas/fuentes/sistemas.jsx) usan el mismo motor.
 
 // ─── Sonidos (mismos archivos que Ecuaciones / CazaBurbujas) ──────────────────
 const playSound = (type) => {
@@ -76,291 +50,9 @@ const colors = {
   warnYellow: '#ffa502',
 };
 
-// ─── Banco de problemas ──────────────────────────────────────────────────────
-const problems = {
-  visual: [
-    {
-      id: 'v1',
-      title: 'Reto Ropa Gamer 👕',
-      type: 'visual',
-      items: { x: { label: 'Camiseta Molona 👕', value: 5 }, y: { label: 'Collar Amuleto 📿', value: 3 } },
-      equationsText: ['👕 + 📿 + 👕 = 13', '📿 + 📿 + 👕 = 11'],
-      questionText: '¡Deduce el poder de cada objeto para activar el combo!',
-      variables: ['x', 'y'],
-      steps: [
-        '⚡ Paso 1: Simplificamos las ecuaciones visuales.\nFila 1: 2 Camisetas 👕 + 1 Collar 📿 = 13\nFila 2: 1 Camiseta 👕 + 2 Collares 📿 = 11',
-        '⚡ Paso 2: Despejamos la Camiseta de la segunda fila:\nCamiseta = 11 - 2 Collares.',
-        '⚡ Paso 3: Sustituimos en la primera fila:\n2 * (11 - 2 Collares) + Collar = 13\n22 - 4 Collares + Collar = 13\n22 - 3 Collares = 13',
-        '⚡ Paso 4: Despejamos el valor del Collar:\n3 Collares = 9  =>  Collar 📿 = 3.',
-        '⚡ Paso 5: ¡Calculamos la Camiseta con el valor obtenido!\nCamiseta 👕 = 11 - 2 * (3) = 5.',
-      ],
-    },
-    {
-      id: 'v2',
-      title: 'Poder Saludable 🥗',
-      type: 'visual',
-      items: { x: { label: 'Súper Ensalada 🥗', value: 6 }, y: { label: 'Mega Zanahoria 🥕', value: 4 } },
-      equationsText: ['🥗 + 🥗 + 🥗 = 18', '🥕 + 🥕 + 🥗 = 14'],
-      questionText: '¿Cuánto vale cada alimento del menú energético?',
-      variables: ['x', 'y'],
-      steps: [
-        '⚡ Paso 1: En la primera fila tienes 3 ensaladas iguales que suman 18.\nAsí que cada Ensalada 🥗 = 18 / 3 = 6.',
-        '⚡ Paso 2: Mira la segunda fila sabiendo que la ensalada vale 6:\nZanahoria + Zanahoria + 6 = 14',
-        '⚡ Paso 3: Agrupamos las zanahorias:\n2 🥕 + 6 = 14  =>  2 🥕 = 14 - 6  =>  2 🥕 = 8.',
-        '⚡ Paso 4: Dividimos para hallar una unidad:\nZanahoria 🥕 = 8 / 2 = 4.',
-      ],
-    },
-  ],
-  '2x2': [
-    {
-      id: '2x2_1',
-      title: 'Misión Crítica 2x2: Despeje Rápido',
-      type: '2x2',
-      eq1: { x: 2, y: 1, c: 7 },
-      eq2: { x: 1, y: -1, c: 2 },
-      variables: ['x', 'y'],
-      answers: { x: 3, y: 1 },
-      steps: {
-        reduccion: [
-          '🔥 Reducción Paso 1: Alineamos los sistemas:\n(1) 2x + y = 7\n(2) x - y = 2',
-          '🔥 Reducción Paso 2: ¡Fíjate en las "y"! Son totalmente opuestas (+1 y -1), así que sumamos las dos filas directamente:\n(2x + x) = 7 + 2\n3x = 9',
-          '🔥 Reducción Paso 3: Despejamos la x:\nx = 9 / 3 = 3.',
-          '🔥 Reducción Paso 4: Volvemos a la ecuación (2) y metemos el valor de x:\n3 - y = 2  =>  -y = 2 - 3  =>  y = 1.\n¡Conseguido! (x=3, y=1)',
-        ],
-        sustitucion: [
-          '💎 Sustitución Paso 1: Despejamos la x de la ecuación (2) por ser más fácil:\nx = 2 + y',
-          '💎 Sustitución Paso 2: Inyectamos este valor de x dentro de la primera ecuación:\n2 * (2 + y) + y = 7',
-          '💎 Sustitución Paso 3: Rompemos los paréntesis operando:\n4 + 2y + y = 7\n4 + 3y = 7  =>  3y = 3  =>  y = 1.',
-          '💎 Sustitución Paso 4: Hallamos x usando nuestro despeje inicial:\nx = 2 + (1) = 3.',
-        ],
-      },
-    },
-    {
-      id: '2x2_2',
-      title: 'Sistema 2x2: Doble Reducción',
-      type: '2x2',
-      eq1: { x: 3, y: 2, c: 16 },
-      eq2: { x: 2, y: -1, c: 6 },
-      variables: ['x', 'y'],
-      answers: { x: 4, y: 2 },
-      steps: {
-        reduccion: [
-          '🔥 Reducción Paso 1: Escribimos el sistema:\n(1) 3x + 2y = 16\n(2) 2x - y = 6',
-          '🔥 Reducción Paso 2: Multiplicamos la (2) por 2 para tener +2y y -2y:\n(2\') 4x - 2y = 12',
-          '🔥 Reducción Paso 3: Sumamos (1) + (2\') y desaparece la y:\n7x = 28  =>  x = 4.',
-          '🔥 Reducción Paso 4: Sustituimos en (2): 2·4 - y = 6  =>  8 - y = 6  =>  y = 2.\n¡Resuelto! (x=4, y=2)',
-        ],
-        sustitucion: [
-          '💎 Sustitución Paso 1: Despejamos la y en (2) por ser la más sencilla:\ny = 2x - 6',
-          '💎 Sustitución Paso 2: Sustituimos en (1):\n3x + 2(2x - 6) = 16',
-          '💎 Sustitución Paso 3: Operamos:\n3x + 4x - 12 = 16  =>  7x = 28  =>  x = 4.',
-          '💎 Sustitución Paso 4: y = 2·4 - 6 = 2.\n¡Resuelto! (x=4, y=2)',
-        ],
-      },
-    },
-  ],
-  // Sistemas 2x2 con denominadores (nivel complejo)
-  '2x2c': [
-    {
-      id: '2x2c_1',
-      title: 'Fracciones Nivel Pro: m.c.m.',
-      type: '2x2c',
-      eqDisplay: ['x/2 + y/3 = 4', 'x - y = 3'],
-      variables: ['x', 'y'],
-      answers: { x: 6, y: 3 },
-      steps: {
-        reduccion: [
-          '🧩 Reducción Paso 1: La (1) tiene denominadores 2 y 3. Multiplicamos TODA la ecuación por su m.c.m. = 6:\n6·(x/2) + 6·(y/3) = 6·4  =>  3x + 2y = 24.',
-          '🧩 Reducción Paso 2: Sistema equivalente ya sin fracciones:\n(1\') 3x + 2y = 24\n(2)  x - y = 3',
-          '🧩 Reducción Paso 3: Multiplicamos la (2) por 2 para igualar las "y":\n(2\') 2x - 2y = 6. Sumamos (1\') + (2\'):\n5x = 30  =>  x = 6.',
-          '🧩 Reducción Paso 4: Sustituimos en (2): 6 - y = 3  =>  y = 3.\n¡Fracciones domadas! (x=6, y=3)',
-        ],
-        sustitucion: [
-          '💎 Sustitución Paso 1: Quitamos denominadores en (1) × 6:\n3x + 2y = 24.',
-          '💎 Sustitución Paso 2: Despejamos x en la (2):\nx = y + 3.',
-          '💎 Sustitución Paso 3: Sustituimos:\n3(y + 3) + 2y = 24  =>  3y + 9 + 2y = 24  =>  5y = 15  =>  y = 3.',
-          '💎 Sustitución Paso 4: x = 3 + 3 = 6.\n¡Resuelto! (x=6, y=3)',
-        ],
-      },
-    },
-    {
-      id: '2x2c_2',
-      title: 'Fracciones Nivel Pro: Cuartos',
-      type: '2x2c',
-      eqDisplay: ['x/4 + y/2 = 4', '2x - y = 2'],
-      variables: ['x', 'y'],
-      answers: { x: 4, y: 6 },
-      steps: {
-        reduccion: [
-          '🧩 Reducción Paso 1: Multiplicamos la (1) por el m.c.m. de 4 y 2, que es 4:\n4·(x/4) + 4·(y/2) = 4·4  =>  x + 2y = 16.',
-          '🧩 Reducción Paso 2: Sistema sin fracciones:\n(1\') x + 2y = 16\n(2)  2x - y = 2',
-          '🧩 Reducción Paso 3: Multiplicamos la (2) por 2:\n(2\') 4x - 2y = 4. Sumamos (1\') + (2\'):\n5x = 20  =>  x = 4.',
-          '🧩 Reducción Paso 4: En (2): 2·4 - y = 2  =>  8 - y = 2  =>  y = 6.\n¡Resuelto! (x=4, y=6)',
-        ],
-        sustitucion: [
-          '💎 Sustitución Paso 1: Quitamos denominadores en (1) × 4:\nx + 2y = 16.',
-          '💎 Sustitución Paso 2: Despejamos y en (2):\ny = 2x - 2.',
-          '💎 Sustitución Paso 3: Sustituimos:\nx + 2(2x - 2) = 16  =>  x + 4x - 4 = 16  =>  5x = 20  =>  x = 4.',
-          '💎 Sustitución Paso 4: y = 2·4 - 2 = 6.\n¡Resuelto! (x=4, y=6)',
-        ],
-      },
-    },
-    {
-      id: '2x2c_3',
-      title: 'Fracciones Nivel Pro: Doble denominador',
-      type: '2x2c',
-      eqDisplay: ['x/4 + y/2 = 3', 'x/2 - y = 2'],
-      variables: ['x', 'y'],
-      answers: { x: 8, y: 2 },
-      steps: {
-        reduccion: [
-          '🧩 Reducción Paso 1: Quitamos denominadores en las dos ecuaciones:\n(1) × 4  =>  x + 2y = 12\n(2) × 2  =>  x - 2y = 4.',
-          '🧩 Reducción Paso 2: Sistema equivalente:\n(1\') x + 2y = 12\n(2\') x - 2y = 4',
-          '🧩 Reducción Paso 3: Sumamos (1\') + (2\') y las "y" se anulan:\n2x = 16  =>  x = 8.',
-          '🧩 Reducción Paso 4: En (1\'): 8 + 2y = 12  =>  2y = 4  =>  y = 2.\n¡Resuelto! (x=8, y=2)',
-        ],
-        sustitucion: [
-          '💎 Sustitución Paso 1: Quitamos denominadores:\n(1) × 4  =>  x + 2y = 12\n(2) × 2  =>  x - 2y = 4.',
-          '💎 Sustitución Paso 2: Despejamos x en la (2\'):\nx = 4 + 2y.',
-          '💎 Sustitución Paso 3: Sustituimos en (1\'):\n(4 + 2y) + 2y = 12  =>  4 + 4y = 12  =>  4y = 8  =>  y = 2.',
-          '💎 Sustitución Paso 4: x = 4 + 2·2 = 8.\n¡Resuelto! (x=8, y=2)',
-        ],
-      },
-    },
-  ],
-  '3x3': [
-    {
-      id: '3x3_1',
-      title: 'Nivel Épico 3x3: Algoritmo de Gauss',
-      type: '3x3',
-      eq1: { x: 1, y: 1, z: 1, c: 6 },
-      eq2: { x: 1, y: -1, z: 2, c: 5 },
-      eq3: { x: 2, y: 1, z: -1, c: 1 },
-      variables: ['x', 'y', 'z'],
-      answers: { x: 1, y: 2, z: 3 },
-      steps: [
-        '🔮 Matriz Inicial de Gauss:\n[ 1   1   1 | 6 ]\n[ 1  -1   2 | 5 ]\n[ 2   1  -1 | 1 ]',
-        '🔮 Paso 1: Hacemos ceros en la primera columna usando la Fila 1.\nFila 2 = Fila 2 - Fila 1  => [ 0  -2   1 | -1 ]\nFila 3 = Fila 3 - 2*Fila 1 => [ 0  -1  -3 | -11 ]',
-        '🔮 Paso 2: Eliminamos la variable "y" en la Fila 3 para hacer el triángulo.\nMultiplicamos Fila 3 por 2 y le restamos la Fila 2 (2*F3 - F2):\nNueva Fila 3 => [ 0   0  -7 | -21 ]',
-        '🔮 Paso 3: Reconstruimos el sistema triangular:\n1) x + y + z = 6\n2) -2y + z = -1\n3) -7z = -21',
-        '🔮 Paso 4: Despeje en cascada hacia arriba:\nDe 3) z = -21 / -7 = 3\nDe 2) -2y + 3 = -1  => -2y = -4  => y = 2\nDe 1) x + 2 + 3 = 6  => x = 1.\n🚀 ¡Sistema hackeado!',
-      ],
-    },
-  ],
-  problemas: PROBLEMAS,
-};
-
-// ─── Generador aleatorio de sistemas 2x2 ──────────────────────────────────────
-const rInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
-const rNonZero = (min, max) => { let v = 0; while (v === 0) v = rInt(min, max); return v; };
-
-// Formateadores de términos para los pasos
-const fx = (a) => (a === 1 ? 'x' : a === -1 ? '-x' : `${a}x`);
-const fy = (b) => {
-  const s = b >= 0 ? '+' : '-';
-  const ab = Math.abs(b);
-  return `${s} ${ab === 1 ? 'y' : `${ab}y`}`;
-};
-const eqStr = (a, b, c) => `${fx(a)} ${fy(b)} = ${c}`;
-
-// Configuración de dificultad del generador 2x2
-const DIF_CONFIG = {
-  facil:   { xy: [0, 3],   coef: [1, 6],    soloPos: true },   // solo positivos, soluciones 0..3
-  medio:   { xy: [-5, 5],  coef: [-9, 9] },
-  dificil: { xy: [-8, 8],  coef: [-15, 15] },
-};
-const DIFICULTADES = [
-  { id: 'facil', label: '🟢 Fácil', color: '#2ecc71' },
-  { id: 'medio', label: '🟡 Medio', color: '#f39c12' },
-  { id: 'dificil', label: '🔴 Difícil', color: '#e74c3c' },
-];
-
-const generarSistema2x2 = (dif = 'facil') => {
-  const cfg = DIF_CONFIG[dif] || DIF_CONFIG.facil;
-  const [xyMin, xyMax] = cfg.xy;
-  const [cMin, cMax] = cfg.coef;
-  const randCoef = cfg.soloPos ? () => rInt(Math.max(1, cMin), cMax) : () => rNonZero(cMin, cMax);
-
-  let x, y;
-  do { x = rInt(xyMin, xyMax); y = rInt(xyMin, xyMax); } while (x === 0 && y === 0);
-
-  let a1, b1, a2, b2;
-  // 4 coeficientes según dificultad, con solución única (determinante ≠ 0)
-  do {
-    a1 = randCoef(); b1 = randCoef();
-    a2 = randCoef(); b2 = randCoef();
-  } while (a1 * b2 - a2 * b1 === 0);
-  const c1 = a1 * x + b1 * y;
-  const c2 = a2 * x + b2 * y;
-
-  // Pasos por REDUCCIÓN (eliminando la x)
-  const r1x = a1 * a2, r1y = b1 * a2, r1c = c1 * a2; // (1) × a2
-  const r2y = b2 * a1, r2c = c2 * a1;                // (2) × a1
-  const coefY = r1y - r2y;      // (b1·a2 − b2·a1)
-  const indY = r1c - r2c;       // (c1·a2 − c2·a1)
-  const reduccion = [
-    `🔥 Reducción Paso 1: Escribimos el sistema:\n(1) ${eqStr(a1, b1, c1)}\n(2) ${eqStr(a2, b2, c2)}`,
-    `🔥 Reducción Paso 2: Para eliminar la x igualamos sus coeficientes.\nMultiplicamos (1)×${a2} y (2)×${a1}:\n(1') ${eqStr(r1x, r1y, r1c)}\n(2') ${eqStr(r1x, r2y, r2c)}`,
-    `🔥 Reducción Paso 3: Restamos (1') − (2') y la x desaparece:\n(${r1y} − ${r2y})y = ${r1c} − ${r2c}\n${coefY}y = ${indY}\ny = ${indY} / ${coefY} = ${y}`,
-    `🔥 Reducción Paso 4: Sustituimos y = ${y} en (1):\n${fx(a1)} ${fy(b1)}·(${y}) = ${c1}\n${a1}x = ${c1} − (${b1 * y}) = ${c1 - b1 * y}\nx = ${x}.\n¡Resuelto! (x=${x}, y=${y})`,
-  ];
-
-  // Pasos por SUSTITUCIÓN (despejando x en la (1))
-  const sustitucion = [
-    `💎 Sustitución Paso 1: Despejamos x en la (1):\n${a1}x = ${c1} ${fy(-b1)}\nx = (${c1} − ${b1}y) / ${a1}`,
-    `💎 Sustitución Paso 2: Sustituimos esa x en la (2):\n${a2}·(${c1} − ${b1}y)/${a1} ${fy(b2)} = ${c2}`,
-    `💎 Sustitución Paso 3: Multiplicamos todo por ${a1} y agrupamos las y:\n${a2}(${c1} − ${b1}y) + ${a1 * b2}y = ${a1 * c2}\n(${a1 * b2 - a2 * b1})y = ${a1 * c2 - a2 * c1}\ny = ${y}`,
-    `💎 Sustitución Paso 4: Con y = ${y} hallamos x = (${c1} − ${b1}·${y})/${a1} = ${x}.\n¡Resuelto! (x=${x}, y=${y})`,
-  ];
-
-  const difLabel = (DIFICULTADES.find(d => d.id === dif) || {}).label || '';
-  return {
-    id: 'gen2x2', title: `Sistema 2x2 ${difLabel} 🎲`, type: '2x2',
-    eq1: { x: a1, y: b1, c: c1 }, eq2: { x: a2, y: b2, c: c2 },
-    variables: ['x', 'y'], answers: { x, y },
-    steps: { reduccion, sustitucion },
-  };
-};
-
-// Modos que se generan al vuelo en vez de usar banco estático
-const GENERADORES = { '2x2': generarSistema2x2 };
-
-const MODES = [
-  { id: 'visual', label: '🖼️ Retos Visuales' },
-  { id: '2x2', label: '⚡ Sistemas 2x2' },
-  { id: '2x2c', label: '🧩 2x2 con Fracciones' },
-  { id: '3x3', label: '🔮 Matrices 3x3 (Gauss)' },
-  { id: 'grafico', label: '📈 Método Gráfico' },
-  { id: 'problemas', label: '📖 Problemas' },
-];
-
-// Etiquetas legibles para el informe al profesor
-const TIPO_LABEL = {
-  visual: 'Retos visuales',
-  '2x2': 'Sistemas 2x2',
-  '2x2c': 'Sistemas 2x2 con fracciones',
-  '3x3': 'Matrices 3x3 (Gauss)',
-  grafico: 'Método gráfico',
-  problemas: 'Problemas de enunciado',
-};
-const DIF_LABEL = { facil: 'Fácil', medio: 'Medio', dificil: 'Difícil' };
-
 // ─── Retos por enlace (utils/retoLink.js) ─────────────────────────────────────
 export const RUTA_SISTEMAS = '/ecuacion_sistemas';
-export const MODOS_SISTEMAS = MODES;
-export const DIFICULTADES_SISTEMAS = DIFICULTADES;
-export const MODOS_CON_DIFICULTAD = ['2x2'];
-export const MODOS_CON_METODO = ['2x2', '2x2c'];
-export const DEFAULT_RETO_SIS = { modo: '2x2', subMode: 'reduccion', dificultad: 'facil', n: 5 };
-export const resumenSistemas = (c) => {
-  const cfg = { ...DEFAULT_RETO_SIS, ...(c || {}) };
-  return [
-    MODES.find((m) => m.id === cfg.modo)?.label,
-    MODOS_CON_METODO.includes(cfg.modo) && (cfg.subMode === 'sustitucion' ? '💎 Sustitución' : '⚡ Reducción'),
-    MODOS_CON_DIFICULTAD.includes(cfg.modo) && DIFICULTADES.find((d) => d.id === cfg.dificultad)?.label,
-    `🔢 ${cfg.n} ejercicios`,
-  ].filter(Boolean);
-};
+export { resumenSistemas, DEFAULT_RETO_SIS };
 
 // ─── Estilos compartidos ──────────────────────────────────────────────────────
 const makeStyles = (isMobile, isCanvasOpen) => ({
@@ -549,377 +241,11 @@ const makeStyles = (isMobile, isCanvasOpen) => ({
   },
 });
 
-// ─── Panel resolutor reutilizable (usado en modo simple y dual) ────────────────
-// ─── Opción múltiple para los mandos micro:bit (tirón de cuerda) ──────────────
-// Solución «x = 2 · y = −1» y variaciones típicas de error: valores intercambiados,
-// signo cambiado o una unidad de más/menos.
-function opcionesSistema(p, mode) {
-  if (!p) return null;
-  let vars, vals, etiqueta;
-  if (mode === 'visual' || p.type === 'visual') {
-    if (!p.items) return null;
-    vars = Object.keys(p.items); vals = vars.map((k) => p.items[k].value); etiqueta = (k) => p.items[k].label;
-  } else if (Array.isArray(p.variables) && p.answers) {
-    vars = p.variables; vals = vars.map((v) => p.answers[v]); etiqueta = (v) => v;
-  } else return null;
-  if (vals.some((v) => typeof v !== 'number' || !isFinite(v))) return null;
-  const fmt = (n) => String(Math.round(n * 100) / 100).replace('.', ',').replace('-', '−');
-  const texto = (arr) => vars.map((v, i) => `${etiqueta(v)} = ${fmt(arr[i])}`).join('  ·  ');
-  const correcta = texto(vals);
-  const variantes = [];
-  const add = (arr) => { const t = texto(arr); if (t !== correcta && !variantes.includes(t)) variantes.push(t); };
-  if (vals.length > 1) add([...vals].reverse());
-  add(vals.map((v, i) => (i === 0 ? -v : v)));
-  add(vals.map((v, i) => (i === vals.length - 1 ? -v : v)));
-  add(vals.map((v, i) => (i === 0 ? v + 1 : v)));
-  add(vals.map((v, i) => (i === vals.length - 1 ? v - 1 : v)));
-  add(vals.map((v) => v + 2));
-  const azar = (a) => a.map((x) => [Math.random(), x]).sort((m, n) => m[0] - n[0]).map((x) => x[1]);
-  const opciones = azar([correcta, ...azar(variantes).slice(0, 3)]);
-  return { opciones, correcta: opciones.indexOf(correcta) };
-}
-
-function SolverPanel({ mode, subMode, isMobile, compact = false, panelLabel = null, panelColor = '#6c5ce7', difficulty = 'facil', reportar = null, competitivo = false, onResultado = null, bloqueado = false }) {
-  const styles = makeStyles(isMobile, false);
-  const gen = GENERADORES[mode];            // generador aleatorio (si el modo lo tiene)
-  const bank = problems[mode] || [];
-  const idxRef = useRef(0);
-  const [currentProblem, setCurrentProblem] = useState(() => (gen ? gen(difficulty) : bank[0]));
-  const [userAnswers, setUserAnswers] = useState({});
-  const [feedback, setFeedback] = useState(null);
-  const [showSteps, setShowSteps] = useState(false);
-  const [terminal, setTerminal] = useState(null); // null | 'acierto' | 'revelado' → estado final del ejercicio actual
-  const [progreso, setProgreso] = useState(loadProgreso); // { solved:[ids], correctCount }
-
-  // Informa al componente principal de un ejercicio terminado (para el informe al profesor)
-  const informar = (resultado) => {
-    if (typeof reportar === 'function') {
-      reportar({
-        modo: mode,
-        dificultad: gen ? difficulty : null,
-        resultado, // 'acierto' | 'revelado'
-        problemaId: currentProblem.id,
-      });
-    }
-  };
-
-  const siguienteProblema = () => {
-    if (gen) {
-      setCurrentProblem(gen(difficulty));
-    } else {
-      idxRef.current = (idxRef.current + 1) % bank.length;
-      setCurrentProblem(bank[idxRef.current]);
-    }
-  };
-
-  const irAProblema = (i) => {
-    idxRef.current = i;
-    setCurrentProblem(bank[i]);
-  };
-
-  // Al cambiar de problema, limpiamos respuestas, feedback, pasos y estado final
-  useEffect(() => {
-    setUserAnswers({});
-    setFeedback(null);
-    setShowSteps(false);
-    setTerminal(null);
-  }, [currentProblem]);
-
-  const esProblema = mode === 'problemas';
-
-  // Mostrar la solución bloquea la respuesta: el ejercicio cuenta como "visto sin resolver"
-  const revelarSolucion = () => {
-    if (!terminal) { setTerminal('revelado'); informar('revelado'); }
-    setShowSteps(true);
-  };
-
-  const handleCheckAnswers = () => {
-    if (terminal || bloqueado) return; // ya resuelto, solución revelada o partida terminada
-    let isCorrect = true;
-    if (currentProblem.type === 'visual') {
-      Object.keys(currentProblem.items).forEach((varKey) => {
-        if (parseInt(userAnswers[varKey]) !== currentProblem.items[varKey].value) isCorrect = false;
-      });
-    } else if (esProblema) {
-      // Los problemas pueden tener solución decimal → comparamos con tolerancia
-      currentProblem.variables.forEach((v) => {
-        const val = parseFloat((userAnswers[v] || '').toString().replace(',', '.'));
-        if (isNaN(val) || Math.abs(val - currentProblem.answers[v]) > 0.05) isCorrect = false;
-      });
-    } else {
-      currentProblem.variables.forEach((v) => {
-        if (parseInt(userAnswers[v]) !== currentProblem.answers[v]) isCorrect = false;
-      });
-    }
-    // ── Modo competición (tirón de cuerda): cada respuesta resuelve el turno y avanza ──
-    if (competitivo) {
-      if (isCorrect) { setFeedback('correct'); playSound('correct'); if (esProblema) registrarAcierto(); }
-      else { setFeedback('incorrect'); playSound('incorrect'); }
-      if (typeof onResultado === 'function') onResultado(isCorrect);
-      setTimeout(() => { setFeedback(null); siguienteProblema(); }, 700);
-      return;
-    }
-
-    if (isCorrect) {
-      setFeedback('correct');
-      playSound('correct');
-      setTerminal('acierto');
-      informar('acierto');
-      if (esProblema) registrarAcierto();
-    } else {
-      setFeedback('incorrect');
-      playSound('incorrect');
-    }
-  };
-
-  // Mandos micro:bit (solo en el tirón de cuerda): el equipo vota entre 4 soluciones
-  const mc = useMemo(() => (competitivo ? opcionesSistema(currentProblem, mode) : null), [currentProblem, competitivo, mode]);
-  const elegirMC = (i) => {
-    if (terminal || bloqueado || feedback || !mc) return;
-    const ok = i === mc.correcta;
-    if (ok) { setFeedback('correct'); playSound('correct'); if (esProblema) registrarAcierto(); }
-    else { setFeedback('incorrect'); playSound('incorrect'); }
-    if (typeof onResultado === 'function') onResultado(ok);
-    setTimeout(() => { setFeedback(null); siguienteProblema(); }, 700);
-  };
-  const { conMandos } = useMandoPregunta({ clave: currentProblem, n: mc ? mc.opciones.length : 0, correcta: mc?.correcta, elegir: elegirMC, activa: !!mc && !feedback && !bloqueado && !terminal });
-  const verMC = conMandos && !!mc;
-
-  // Guarda el progreso en el dispositivo cuando se resuelve bien un problema
-  const registrarAcierto = () => {
-    setProgreso((prev) => {
-      const yaResuelto = prev.solved.includes(currentProblem.id);
-      const solved = yaResuelto ? prev.solved : [...prev.solved, currentProblem.id];
-      const next = { solved, correctCount: prev.correctCount + 1 };
-      saveProgreso(next);
-      // La primera vez que se resuelve un problema, lo anotamos en "Mis registros"
-      if (!yaResuelto) {
-        guardarRegistroLocal('ECUACION_SISTEMAS', {
-          titulo: currentProblem.titulo || currentProblem.title,
-          aciertos: 1, intentos: 1, porcentaje: 100, via: 'problema',
-        });
-      }
-      return next;
-    });
-  };
-
-  const hasSubSteps = mode === '2x2' || mode === '2x2c';
-
-  return (
-    <div style={{ ...styles.card, ...(compact ? { padding: isMobile ? '12px' : '16px' } : {}) }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px', flexWrap: 'wrap', gap: '10px' }}>
-        <span style={{ backgroundColor: panelColor, color: 'white', padding: '6px 12px', borderRadius: '10px', fontSize: '12px', fontWeight: 'bold' }}>
-          {panelLabel ? `${panelLabel} · ${currentProblem.title}` : currentProblem.title}
-        </span>
-        <button
-          style={{ background: '#ffa502', border: 'none', padding: '8px 14px', borderRadius: '10px', color: 'white', fontWeight: 'bold', cursor: 'pointer', boxShadow: '0 3px 0 #d68902' }}
-          onClick={siguienteProblema}
-        >
-          {esProblema ? 'Siguiente Problema ➡️' : 'Siguiente Nivel ➡️'}
-        </button>
-      </div>
-
-      <p style={{ fontSize: '15px', color: '#57606f', fontWeight: '600', margin: '10px 0' }}>
-        {mode === 'visual'
-          ? currentProblem.questionText
-          : esProblema
-            ? '📖 Lee el problema, plantea el sistema y halla las dos incógnitas:'
-            : '¡Consigue resolver el sistema! Usa el bloc de notas si lo necesitas:'}
-      </p>
-
-      {/* Marcador de progreso (guardado en el dispositivo) */}
-      {esProblema && (() => {
-        const total = bank.length;
-        const resueltos = progreso.solved.length;
-        const pct = total > 0 ? Math.round((resueltos / total) * 100) : 0;
-        return (
-          <div style={{ background: '#f8f9ff', border: '2px solid #e4e7fb', borderRadius: '16px', padding: '12px 14px', margin: '4px 0 14px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
-              <span style={{ fontWeight: 800, color: '#4b3db3', fontSize: '14px' }}>
-                🏆 Resueltos: {resueltos}/{total}
-              </span>
-              <span style={{ fontSize: '12px', color: '#57606f', fontWeight: 700 }}>
-                ✅ Ejercicios hechos bien: {progreso.correctCount}
-              </span>
-            </div>
-            <div style={{ height: '10px', background: '#e4e7fb', borderRadius: '6px', overflow: 'hidden', marginBottom: '10px' }}>
-              <div style={{ height: '100%', width: `${pct}%`, background: 'linear-gradient(90deg,#6c5ce7,#a29bfe)', transition: 'width 0.3s' }} />
-            </div>
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-              {bank.map((p, i) => {
-                const done = progreso.solved.includes(p.id);
-                const actual = p.id === currentProblem.id;
-                return (
-                  <button key={p.id} onClick={() => irAProblema(i)} title={p.titulo}
-                    style={{ width: '30px', height: '30px', borderRadius: '8px', cursor: 'pointer', fontSize: '12px', fontWeight: 800,
-                      border: actual ? '3px solid #2f3542' : '2px solid transparent',
-                      background: done ? '#2ed573' : '#dfe4ea', color: done ? 'white' : '#57606f' }}>
-                    {done ? '✓' : i + 1}
-                  </button>
-                );
-              })}
-            </div>
-            {resueltos > 0 && (
-              <button
-                onClick={() => { const next = { solved: [], correctCount: 0 }; setProgreso(next); saveProgreso(next); }}
-                style={{ marginTop: '10px', background: 'transparent', border: 'none', color: '#a4b0be', fontSize: '11px', cursor: 'pointer', textDecoration: 'underline' }}>
-                Reiniciar progreso
-              </button>
-            )}
-          </div>
-        );
-      })()}
-
-      {/* Enunciado (modo problemas) o sistema de ecuaciones */}
-      <div data-copiar-zona="">
-      <div style={{ textAlign: 'right', marginTop: 8 }}><CopiarEcuacion ast={astSistema(currentProblem, mode, esProblema)} compacto soloTexto={mode === 'visual'} /></div>
-      {esProblema ? (
-        <div data-copiable="" style={{ background: '#eef2ff', border: '2px solid #c7d2fe', borderLeft: '6px solid #6c5ce7',
-          borderRadius: '16px', padding: '16px 18px', margin: '14px 0', fontSize: isMobile ? '15px' : '17px',
-          lineHeight: 1.55, color: '#2f3542', fontWeight: 600 }}>
-          {currentProblem.enunciado}
-        </div>
-      ) : (
-      <div data-copiable="" style={styles.equationBox}>
-        {mode === 'visual' && currentProblem.equationsText.map((eq, i) => (
-          <div key={i} style={{ padding: '4px 0' }}>{eq}</div>
-        ))}
-
-        {mode === '2x2c' && currentProblem.eqDisplay.map((eq, i) => (
-          <div key={i} style={{ padding: '4px 0' }}>{eq}</div>
-        ))}
-
-        {mode === '2x2' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            <div>{currentProblem.eq1.x}x {currentProblem.eq1.y >= 0 ? `+ ${currentProblem.eq1.y}` : `${currentProblem.eq1.y}`}y = {currentProblem.eq1.c}</div>
-            <div>{currentProblem.eq2.x}x {currentProblem.eq2.y >= 0 ? `+ ${currentProblem.eq2.y}` : `${currentProblem.eq2.y}`}y = {currentProblem.eq2.c}</div>
-          </div>
-        )}
-
-        {mode === '3x3' && (
-          <div style={{ fontSize: isMobile ? '16px' : '22px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            <div>{currentProblem.eq1.x}x + {currentProblem.eq1.y}y + {currentProblem.eq1.z}z = {currentProblem.eq1.c}</div>
-            <div>{currentProblem.eq2.x}x + ({currentProblem.eq2.y})y + {currentProblem.eq2.z}z = {currentProblem.eq2.c}</div>
-            <div>{currentProblem.eq3.x}x + {currentProblem.eq3.y}y + ({currentProblem.eq3.z})z = {currentProblem.eq3.c}</div>
-          </div>
-        )}
-      </div>
-      )}
-      </div>
-
-      {verMC && (
-        <div style={{ display: 'grid', gap: 8, margin: '10px 0' }}>
-          {mc.opciones.map((o, i) => (
-            <button key={i} onClick={() => elegirMC(i)} disabled={!!feedback || bloqueado}
-              style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '10px 12px', borderRadius: 12, border: `2px solid ${panelColor}66`, background: 'white', fontWeight: 800, fontSize: '1.05rem', color: '#2f3542', cursor: (feedback || bloqueado) ? 'default' : 'pointer', textAlign: 'left' }}>
-              <LetraMando i={i} />{o}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Inputs */}
-      <div style={{ ...styles.inputSection, ...(verMC ? { display: 'none' } : {}) }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '15px' }}>
-          {mode === 'visual' ? (
-            Object.keys(currentProblem.items).map((key) => (
-              <div key={key} style={styles.inputGroup}>
-                <span style={{ color: colors.textDark }}>{currentProblem.items[key].label}:</span>
-                <input type="number" style={styles.inputField} value={userAnswers[key] || ''}
-                  onChange={(e) => setUserAnswers({ ...userAnswers, [key]: e.target.value })} placeholder="?" />
-              </div>
-            ))
-          ) : (
-            currentProblem.variables.map((v) => (
-              <div key={v} style={{ ...styles.inputGroup, ...(esProblema ? { flexWrap: 'wrap' } : {}) }}>
-                <span style={{ color: colors.textDark, fontSize: esProblema ? '15px' : '18px', textTransform: esProblema ? 'none' : 'uppercase' }}>
-                  {esProblema ? `${v} = ${currentProblem.incognitas[v]}:` : `Variable ${v}:`}
-                </span>
-                <input type="number" step="any" style={styles.inputField} value={userAnswers[v] || ''}
-                  onChange={(e) => setUserAnswers({ ...userAnswers, [v]: e.target.value })} placeholder="?" />
-              </div>
-            ))
-          )}
-        </div>
-
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-          <button
-            style={{ ...styles.buttonAction((terminal || bloqueado) ? '#b2bec3' : colors.neonGreen, (terminal || bloqueado) ? '#8d99a3' : '#1b9e49'),
-              cursor: (terminal || bloqueado) ? 'not-allowed' : 'pointer' }}
-            onClick={handleCheckAnswers} disabled={!!terminal || bloqueado}>
-            ✅ {esProblema ? 'Comprobar' : 'Validar código'}
-          </button>
-          {esProblema && !terminal && !competitivo && (
-            <button style={styles.buttonAction('#6c5ce7', '#4b3db3')} onClick={revelarSolucion}>
-              💡 Ver planteamiento y solución
-            </button>
-          )}
-        </div>
-        {terminal === 'revelado' && (
-          <p style={{ margin: '10px 0 0', color: '#e67e22', fontWeight: 700, fontSize: '13px' }}>
-            🔒 Has visto la solución: este ejercicio ya no se puede responder (cuenta como visto sin resolver).
-          </p>
-        )}
-      </div>
-
-      {feedback === 'correct' && (
-        <div style={styles.feedbackBanner('correct')}>
-          🎉 ¡SÚPER! {esProblema ? '¡Problema resuelto! ¡Eres un crack!' : 'Código correcto desbloqueado. ¡Eres un crack!'}
-        </div>
-      )}
-
-      {feedback === 'incorrect' && (
-        <div>
-          <div style={styles.feedbackBanner('incorrect')}>
-            👾 ¡Ups! {competitivo ? '¡Fallo! El rival tira de la cuerda.' : 'Algún parámetro falla en la matriz. Vuelve a intentarlo.'}
-          </div>
-          {!competitivo && (
-            <button style={styles.buttonAction(colors.warnYellow, '#b37402')} onClick={revelarSolucion}>
-              🔍 Desplegar Guía de Hackeo (Paso a Paso)
-            </button>
-          )}
-        </div>
-      )}
-
-      {showSteps && (
-        <div style={styles.stepsBox}>
-          <h4 style={{ margin: '0 0 10px 0', fontSize: '16px', fontWeight: 'bold' }}>
-            {esProblema ? '📋 Planteamiento y resolución paso a paso:' : '📋 Algoritmo de resolución guiada:'}
-          </h4>
-
-          {esProblema && (
-            <div style={{ background: '#2f3542', color: '#2ed573', fontFamily: '"Courier New", monospace',
-              borderRadius: '10px', padding: '10px 14px', marginBottom: '12px', borderLeft: '5px solid #2ed573' }}>
-              <div style={{ color: '#a29bfe', fontSize: '12px', marginBottom: '4px' }}>Sistema de ecuaciones:</div>
-              {currentProblem.sistema.map((eq, i) => (
-                <div key={i} style={{ padding: '2px 0', fontSize: '16px', fontWeight: 'bold' }}>{eq}</div>
-              ))}
-            </div>
-          )}
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {(hasSubSteps ? currentProblem.steps[subMode] : currentProblem.steps).map((step, idx) => (
-              <div key={idx} style={{ whiteSpace: 'pre-line', padding: '4px 0', borderBottom: '1px dashed #fbd38d' }}>{step}</div>
-            ))}
-          </div>
-
-          {esProblema && (
-            <div style={{ marginTop: '12px', background: '#e1f7ec', border: '2px solid #2ed573',
-              borderRadius: '12px', padding: '12px 14px', color: '#1b7a45', fontWeight: 700, lineHeight: 1.5 }}>
-              ✅ {currentProblem.explicacion}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
 // ─── Modo Gráfico: tablas de valores + plano de coordenadas ───────────────────
 const G_RANGE = 7; // ejes de -7 a 7
 const G_TOL = 0.01; // tolerancia para admitir decimales
 // Formatea una ecuación en forma implícita: ax + by = c
-const fmtImplicita = (a, b, c) => `${fx(a)} ${fy(b)} = ${c}`;
+const fmtImplicita = (a, b, c) => `${suma([a, 'x'], [b, 'y'])} = ${F(c)}`;
 // Puntos con coordenadas enteras que están sobre la recta ax+by=c dentro del plano
 const puntosEnterosDe = (a, b, c) => {
   const pts = [];
@@ -1157,8 +483,8 @@ function GraficoSistema({ isMobile, compact = false, panelLabel = null, panelCol
     border: '2px solid #ced4da', fontWeight: 700, fontSize: '15px', outline: 'none' };
   const renderTabla = (linea, a, b, c, color) => (
     <div style={{ background: '#f8f9fa', border: `2px solid ${color}33`, borderRadius: '14px', padding: '10px 12px', flex: 1, minWidth: 150 }}>
-      <div style={{ fontWeight: 800, color, fontSize: '15px', marginBottom: '8px', textAlign: 'center', fontFamily: '"Courier New", monospace' }}>
-        {fmtImplicita(a, b, c)}
+      <div style={{ fontWeight: 800, color, fontSize: '15px', marginBottom: '8px', textAlign: 'center', }}>
+        <Mates v={fmtImplicita(a, b, c)} size="1.15em" />
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px', alignItems: 'center' }}>
         <div style={{ fontWeight: 700, textAlign: 'center', color: '#57606f', borderBottom: '2px solid #ced4da', paddingBottom: 4 }}>x</div>
@@ -1190,6 +516,8 @@ function GraficoSistema({ isMobile, compact = false, panelLabel = null, panelCol
       <p style={{ fontSize: '14px', color: '#57606f', fontWeight: 600, margin: '4px 0 10px' }}>
         1️⃣ Elige valores de <b>x</b> y calcula su <b>y</b> en cada tabla (mín. 2 pares por ecuación; se admiten decimales) · 2️⃣ Traza cada recta uniendo dos de sus puntos en el plano.
       </p>
+
+      <div style={{ textAlign: 'center', margin: '4px 0 14px' }}><Llave filas={[fmtImplicita(sys.a1, sys.b1, sys.c1), fmtImplicita(sys.a2, sys.b2, sys.c2)]} size={compact || isMobile ? '1.3rem' : '1.6rem'} /></div>
 
       {/* Tablas de valores */}
       <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '14px' }}>
@@ -1347,41 +675,28 @@ function NotebookCanvas({ styles }) {
 // ─── Columna independiente para el modo dual ──────────────────────────────────
 function DualColumn({ isMobile, initialMode, panelLabel, panelColor, reportar, competitivo = false, onResultado = null, bloqueado = false }) {
   const [mode, setMode] = useState(initialMode);
-  const [subMode, setSubMode] = useState('reduccion');
   const [difficulty, setDifficulty] = useState('facil');
-  const styles = makeStyles(isMobile, false);
-  const hasSubTabs = mode === '2x2' || mode === '2x2c';
-
+  const [opc, setOpc] = useState('todos');
+  const sel = { flex: 1, minWidth: 130, padding: '9px 10px', fontSize: '13px', fontWeight: 'bold', color: '#2f3542', border: `3px solid ${panelColor}`, borderRadius: '12px', backgroundColor: '#ffffff', cursor: 'pointer', outline: 'none' };
   return (
     <div style={{ flex: 1, minWidth: 0 }}>
       {/* Selector de tipo por jugador */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px', flexWrap: 'wrap' }}>
         <span style={{ fontWeight: 'bold', color: panelColor, fontSize: '14px', whiteSpace: 'nowrap' }}>{panelLabel}</span>
-        <select value={mode} onChange={(e) => setMode(e.target.value)}
-          style={{ flex: 1, padding: '9px 10px', fontSize: '13px', fontWeight: 'bold', color: '#2f3542',
-            border: `3px solid ${panelColor}`, borderRadius: '12px', backgroundColor: '#ffffff', cursor: 'pointer', outline: 'none' }}>
-          {MODES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+        <select value={mode} onChange={(e) => { setMode(e.target.value); setOpc('todos'); }} style={sel}>
+          {FAMILIAS.map((f) => <optgroup key={f.id} label={f.label}>{TIPOS_SIS.filter((t) => t.fam === f.id).map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</optgroup>)}
         </select>
+        {OPCIONES_DE[mode] && <select value={opc} onChange={(e) => setOpc(e.target.value)} style={sel}>{OPCIONES_DE[mode].map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select>}
       </div>
 
-      {GENERADORES[mode] && (
-        <DificultadSelector value={difficulty} onChange={setDifficulty} />
-      )}
-
-      {hasSubTabs && (
-        <div style={styles.subNavTabs}>
-          <button style={styles.subTabButton(subMode === 'reduccion')} onClick={() => setSubMode('reduccion')}>⚡ Reducción</button>
-          <button style={styles.subTabButton(subMode === 'sustitucion')} onClick={() => setSubMode('sustitucion')}>💎 Sustitución</button>
-        </div>
-      )}
+      {MODOS_CON_DIFICULTAD.includes(mode) && <DificultadSelector value={difficulty} onChange={setDifficulty} />}
 
       {mode === 'grafico' ? (
         <GraficoSistema key={`g-${mode}`} isMobile={isMobile} compact panelLabel={panelLabel} panelColor={panelColor}
           reportar={reportar} competitivo={competitivo} onResultado={onResultado} bloqueado={bloqueado} />
       ) : (
-        <SolverPanel key={`${mode}-${difficulty}`} mode={mode} subMode={subMode} isMobile={isMobile}
-          difficulty={difficulty} compact panelLabel={panelLabel} panelColor={panelColor} reportar={reportar}
-          competitivo={competitivo} onResultado={onResultado} bloqueado={bloqueado} />
+        <PanelEjercicio key={`${mode}-${difficulty}-${opc}`} modo={mode} opc={opc} isMobile={isMobile} dificultad={difficulty} compact
+          panelLabel={panelLabel} panelColor={panelColor} reportar={reportar} competitivo={competitivo} onResultado={onResultado} bloqueado={bloqueado} />
       )}
     </div>
   );
@@ -1533,7 +848,7 @@ function ModalEnviarProfe({ ejercicios, onClose, reto = null }) {
               )}
               {r.porDificultad.length > 0 && (
                 <div style={{ marginTop: 8, borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 8 }}>
-                  <div style={{ color: '#aaa', marginBottom: 4 }}>Dificultad (2x2):</div>
+                  <div style={{ color: '#aaa', marginBottom: 4 }}>Dificultad:</div>
                   {r.porDificultad.map((d) => (
                     <div key={d.key} style={{ display: 'flex', justifyContent: 'space-between' }}>
                       <span>{d.label}</span><span style={{ fontWeight: 700 }}>{d.aciertos}/{d.total} ✓</span>
@@ -1571,7 +886,12 @@ export default function EcuacionSistemas({ onExit }) {
   const cfgReto = reto ? { ...DEFAULT_RETO_SIS, ...(reto.config || {}) } : null;
   const esRetoCompeticion = !!(reto?.compId && reto?.catId);
   const [retoIniciado, setRetoIniciado] = useState(false);
+  const [vista, setVista] = useState('practicar'); // practicar | teoria | partida
+  const [curso, setCurso] = useState(null); // filtro de tipos por curso
+  const [fichas, setFichas] = useState(false);
+  const [tactil, setTactil] = useState(false); // dos alumnos en un monitor interactivo
   const [activeMode, setActiveMode] = useState(() => cfgReto?.modo || 'visual');
+  const [opc, setOpc] = useState(() => cfgReto?.opc || 'todos');
   const [subMode, setSubMode] = useState(() => cfgReto?.subMode || 'reduccion');
   const [isMobile, setIsMobile] = useState(false);
   const [isCanvasOpen, setIsCanvasOpen] = useState(false);
@@ -1597,7 +917,10 @@ export default function EcuacionSistemas({ onExit }) {
   useEffect(() => { if (!dualMode && competicion) setCompeticion(false); }, [dualMode, competicion]);
 
   const styles = makeStyles(isMobile, isCanvasOpen && !dualMode);
-  const hasSubTabs = activeMode === '2x2' || activeMode === '2x2c';
+  const elegirModo = (m) => { setActiveMode(m); setOpc('todos'); };
+  const metodos = tipoSis(activeMode).metodos;
+  const metodo = metodos?.includes(subMode) ? subMode : metodos?.[0];
+  const verPractica = !!reto || vista === 'practicar';
 
   // En el reto solo cuentan los N primeros ejercicios
   const ejerciciosEnvio = cfgReto ? ejercicios.slice(0, cfgReto.n) : ejercicios;
@@ -1628,8 +951,8 @@ export default function EcuacionSistemas({ onExit }) {
           style={{ position: 'absolute', top: '14px', right: '14px', background: 'linear-gradient(135deg,#f1c40f,#e67e22)', border: 'none', color: 'white', padding: '8px 14px', borderRadius: '12px', fontWeight: 'bold', cursor: 'pointer', fontSize: '13px', boxShadow: '0 3px 8px rgba(230,126,34,0.35)' }}>
           {reto ? textoBotonEnvio(reto) : `📤 Enviar al profesor${ejercicios.length > 0 ? ` (${ejercicios.length})` : ''}`}
         </button>}
-        <h1 style={styles.title}>🚀 Gamemath: Sistema de Ecuaciones</h1>
-        <p style={styles.subtitle}>Supera los niveles deduciendo y calculando incógnitas</p>
+        <h1 style={{ ...styles.title, paddingTop: isMobile ? 34 : 0 }}>🚀 Sistemas de ecuaciones</h1>
+        <p style={styles.subtitle}>Teoría, ejercicios, problemas y fichas en PDF, de 2.º de ESO a Bachillerato</p>
       </div>
 
       {mostrarEnvio && esRetoCompeticion && (
@@ -1652,59 +975,102 @@ export default function EcuacionSistemas({ onExit }) {
         </div>
       )}
 
-      {/* Selector de modo (oculto en dual: cada jugador elige el suyo) */}
-      {!dualMode && !reto && (
+      {/* Secciones */}
+      {!reto && (
         <div style={styles.navTabs}>
-          {MODES.map((m) => (
-            <button key={m.id} style={styles.tabButton(activeMode === m.id)} onClick={() => setActiveMode(m.id)}>
-              {m.label}
-            </button>
+          {[['practicar', '✏️ Practicar'], ['teoria', '📚 Teoría'], ['partida', '🎯 Partida'], ['fichas', '🖨️ Fichas PDF']].map(([id, l]) => (
+            <button key={id} style={styles.tabButton(vista === id)} onClick={() => (id === 'fichas' ? setFichas(true) : (setVista(id), setDualMode(false)))}>{l}</button>
           ))}
+        </div>
+      )}
+      {fichas && <BotonFichas abiertoInicial tema="sistemas" onCerrar={() => setFichas(false)} />}
+      {tactil && (
+        <PantallaDual onSalir={() => setTactil(false)} render={(lado, { salir, pantallaCompleta }) => (
+          <div style={{ background: '#f1f2f6', minHeight: '100%', padding: 14, boxSizing: 'border-box', fontFamily: '"Comfortaa", "Nunito", "Segoe UI", sans-serif' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginBottom: 8 }}>
+              <button onClick={pantallaCompleta} style={{ padding: '6px 12px', borderRadius: 10, border: 'none', background: '#dfe4ea', color: '#2f3542', fontWeight: 800, cursor: 'pointer' }}>⛶ Completa</button>
+              <button onClick={salir} style={{ padding: '6px 12px', borderRadius: 10, border: 'none', background: '#dfe4ea', color: '#2f3542', fontWeight: 800, cursor: 'pointer' }}>⇤ Salir</button>
+            </div>
+            <DualColumn isMobile={false} initialMode="2x2" panelLabel={lado} panelColor={lado === 'Izquierda' ? '#8e44ad' : '#2980b9'} reportar={reportarEjercicio} />
+          </div>
+        )} />
+      )}
+
+      {!reto && vista === 'teoria' && (
+        <TeoriaSistemas isMobile={isMobile} onFichas={() => setFichas(true)}
+          onPracticar={(modo, m) => { elegirModo(modo); if (m) setSubMode(m); setVista('practicar'); }} />
+      )}
+      {!reto && vista === 'partida' && <PartidaSistemas isMobile={isMobile} reportar={reportarEjercicio} />}
+
+      {/* Tipos de sistemas por familias (en dual cada jugador elige el suyo) */}
+      {!reto && vista === 'practicar' && !dualMode && (
+        <div style={{ background: 'white', borderRadius: 20, border: '2px solid #e4e7eb', padding: isMobile ? 12 : 16, marginBottom: 16 }}>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center', marginBottom: 12 }}>
+            {[[null, 'Todos los cursos'], ...CURSOS_SIS].map(([id, l]) => (
+              <button key={l} onClick={() => setCurso(id)} style={{ padding: '6px 12px', borderRadius: 20, border: 'none', cursor: 'pointer', fontWeight: 800, fontSize: 13, fontFamily: 'inherit', background: curso === id ? '#2f3542' : '#f1f2f6', color: curso === id ? 'white' : '#57606f' }}>{l}</button>
+            ))}
+          </div>
+          {FAMILIAS.map((f) => {
+            const ts = TIPOS_SIS.filter((t) => t.fam === f.id && (!curso || t.cursos.includes(curso)));
+            if (!ts.length) return null;
+            return (
+              <div key={f.id} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 8 }}>
+                <span style={{ flex: isMobile ? '1 1 100%' : '0 0 215px', fontWeight: 800, color: f.color, fontSize: 14 }}>{f.label}</span>
+                {ts.map((t) => (
+                  <button key={t.id} onClick={() => elegirModo(t.id)} style={{ padding: '8px 14px', borderRadius: 12, border: `2px solid ${f.color}`, cursor: 'pointer', fontWeight: 800, fontSize: 14, fontFamily: 'inherit', background: activeMode === t.id ? f.color : 'white', color: activeMode === t.id ? 'white' : f.color }}>{t.label}</button>
+                ))}
+              </div>
+            );
+          })}
+          {OPCIONES_DE[activeMode] && (
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center', marginTop: 12, paddingTop: 12, borderTop: '2px dashed #e4e7eb' }}>
+              {OPCIONES_DE[activeMode].map((o) => (
+                <button key={o.id} onClick={() => setOpc(o.id)} style={{ padding: '6px 12px', borderRadius: 20, border: 'none', cursor: 'pointer', fontWeight: 800, fontSize: 13, fontFamily: 'inherit', background: opc === o.id ? '#00806a' : '#e6f5f1', color: opc === o.id ? 'white' : '#00664f' }}>{o.label}</button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
       {/* Toggles modo dual y competición (solo escritorio) */}
-      {!isMobile && !reto && (
+      {!isMobile && !reto && vista === 'practicar' && (
         <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', marginBottom: '18px', flexWrap: 'wrap' }}>
           <button
             onClick={() => setDualMode((d) => !d)}
             style={{ padding: '10px 18px', fontSize: '14px', fontWeight: 'bold', cursor: 'pointer',
               backgroundColor: dualMode ? '#27ae60' : colors.white, color: dualMode ? colors.white : '#27ae60',
-              border: '3px solid #27ae60', borderRadius: '14px', display: 'flex', alignItems: 'center', gap: '8px',
-              boxShadow: dualMode ? '0 4px 10px rgba(39,174,96,0.3)' : '0 2px 4px rgba(0,0,0,0.05)' }}>
-            👥 {dualMode ? 'Modo Dual activado (2 jugadores)' : 'Activar Modo Dual (2 jugadores)'}
+              border: '3px solid #27ae60', borderRadius: '14px', fontFamily: 'inherit' }}>
+            👥 {dualMode ? 'Modo dual activado (2 jugadores)' : 'Modo dual (2 jugadores)'}
           </button>
+          {dualDisponible() && !dualMode && (
+            <button onClick={() => setTactil(true)} title="Dos alumnos a la vez en un monitor interactivo, cada uno con su teclado"
+              style={{ padding: '10px 18px', fontSize: '14px', fontWeight: 'bold', cursor: 'pointer', backgroundColor: colors.white, color: '#8e44ad', border: '3px solid #8e44ad', borderRadius: '14px', fontFamily: 'inherit' }}>
+              ◧◨ Pantalla dual táctil
+            </button>
+          )}
           {dualMode && (
             <button
               onClick={() => setCompeticion((c) => !c)}
               style={{ padding: '10px 18px', fontSize: '14px', fontWeight: 'bold', cursor: 'pointer',
-                backgroundColor: competicion ? '#f5576c' : colors.white, color: competicion ? colors.white : '#f5576c',
-                border: '3px solid #f5576c', borderRadius: '14px', display: 'flex', alignItems: 'center', gap: '8px',
-                boxShadow: competicion ? '0 4px 10px rgba(245,87,108,0.3)' : '0 2px 4px rgba(0,0,0,0.05)' }}>
-              🪢 {competicion ? 'Competición activada' : 'Modo Competición (tirón de cuerda)'}
+                backgroundColor: competicion ? '#f5576c' : colors.white, color: competicion ? colors.white : '#d63031',
+                border: '3px solid #f5576c', borderRadius: '14px', fontFamily: 'inherit' }}>
+              🪢 {competicion ? 'Competición activada' : 'Modo competición (tirón de cuerda)'}
             </button>
           )}
         </div>
       )}
 
-      {/* Selector de dificultad para modos aleatorios (modo simple) */}
-      {!dualMode && !reto && GENERADORES[activeMode] && (
+      {/* Dificultad y método (modo simple) */}
+      {!dualMode && !reto && vista === 'practicar' && MODOS_CON_DIFICULTAD.includes(activeMode) && opc !== 'clasicos' && (
         <DificultadSelector value={difficulty} onChange={setDifficulty} />
       )}
-
-      {/* Submodo para 2x2 y 2x2c (modo simple) */}
-      {!dualMode && !reto && hasSubTabs && (
+      {!dualMode && !reto && vista === 'practicar' && metodos && (
         <div style={styles.subNavTabs}>
-          <button style={styles.subTabButton(subMode === 'reduccion')} onClick={() => setSubMode('reduccion')}>
-            ⚡ Reducción
-          </button>
-          <button style={styles.subTabButton(subMode === 'sustitucion')} onClick={() => setSubMode('sustitucion')}>
-            💎 Sustitución
-          </button>
+          {metodos.map((m) => <button key={m} style={styles.subTabButton(metodo === m)} onClick={() => setSubMode(m)}>{METODO_LABEL[m]}</button>)}
         </div>
       )}
 
-      {dualMode && competicion ? (
+      {!verPractica ? null : dualMode && competicion ? (
         /* ── MODO COMPETICIÓN: tirón de cuerda ── */
         <CompeticionDual isMobile={isMobile} onSalir={() => setCompeticion(false)} />
       ) : dualMode ? (
@@ -1720,7 +1086,7 @@ export default function EcuacionSistemas({ onExit }) {
           {activeMode === 'grafico' ? (
             <GraficoSistema key="solo-grafico" isMobile={isMobile} reportar={reportarEjercicio} />
           ) : (
-            <SolverPanel key={`solo-${activeMode}-${difficulty}`} mode={activeMode} subMode={subMode} isMobile={isMobile} difficulty={difficulty} reportar={reportarEjercicio} />
+            <PanelEjercicio key={`solo-${activeMode}-${difficulty}-${opc}-${metodo}`} modo={activeMode} mezcla={cfgReto?.mezcla} opc={activeMode === 'mezcla' ? null : opc} metodo={metodo} isMobile={isMobile} dificultad={difficulty} reportar={reportarEjercicio} />
           )}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             {!isCanvasOpen && (

@@ -11,6 +11,8 @@
 // de otras materias y recursos del profesor (utils/normalizarPreguntas.js).
 import { preguntasDeRecurso, esRespuestaCorrecta, limpiar, barajar, distractoresSinAzar, opcionesSinAzar } from '../utils/normalizarPreguntas';
 
+import { contenidoDeRecurso } from '../utils/progreso';
+
 let contador = 0;
 const nuevoId = () => `p${++contador}`;
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -103,11 +105,13 @@ function operacionRapida(op, nivel) {
 export function generarRapidas({ operaciones, nivel }, n) {
   const ops = operaciones?.length ? operaciones : ['suma'];
   return Array.from({ length: n }, () => {
-    const { enunciado, r } = operacionRapida(ops[rnd(0, ops.length - 1)], nivel);
+    const op = ops[rnd(0, ops.length - 1)];
+    const { enunciado, r } = operacionRapida(op, nivel);
     const correcta = fmtNum(r);
     return {
       id: nuevoId(), enunciado, respuesta: 'numero', correcta,
       opciones: barajar([correcta, ...distractoresNumericos(r)]), tema: 'Cálculo', emoji: '🧠',
+      contenido: { clave: `m:calculo.${op}`, nombre: `Cálculo: ${OPERACIONES_RAPIDAS.find((o) => o.id === op)?.nombre || op}` },
     };
   });
 }
@@ -116,7 +120,7 @@ export function generarRapidas({ operaciones, nivel }, n) {
 export function desdeMates(lista) {
   return (lista || []).map((p) => {
     const base = {
-      id: nuevoId(), Enunciado: p.Enunciado, ap: p.ap,
+      id: nuevoId(), Enunciado: p.Enunciado, ap: p.ap, contenido: p.contenido,
       // Texto plano para el informe (el enunciado visual lo pinta el componente Enunciado)
       enunciado: p.texto || [p.tema, p.instruccion, p.etiqueta].filter(Boolean).join(' · '),
       tema: p.tema, emoji: p.emoji, instruccion: p.instruccion, etiqueta: p.etiqueta,
@@ -145,12 +149,13 @@ export function desdeRecurso(recurso, hojas = null) {
   const elegido = Array.isArray(hojas) && hojas.length && Array.isArray(recurso?.hojas)
     ? { ...recurso, hojas: recurso.hojas.filter((_, i) => hojas.includes(i)) }
     : recurso;
+  const contenido = contenidoDeRecurso(recurso, hojas?.length === 1 ? recurso?.hojas?.[hojas[0]]?.nombreHoja : '');
   return preguntasDeRecurso(elegido).map((q) => {
     if (q.tipo === 'ORDENAR') return null;
     const enunciado = q.tipo === 'RELLENAR'
       ? `${q.enunciado}: ${q.bloques[0]} ____ ${q.bloques[2]}`.trim()
       : q.enunciado;
-    const base = { id: nuevoId(), enunciado, correcta: q.correcta, orig: q, tema: recurso?.titulo || '' };
+    const base = { id: nuevoId(), enunciado, correcta: q.correcta, orig: q, tema: recurso?.titulo || '', contenido };
     if (q.tipo === 'MULTIPLE') {
       return { ...base, respuesta: esNumerica(q.correcta) ? 'numero' : 'opciones', opciones: q.opciones };
     }
@@ -251,7 +256,7 @@ export function desdeBanco(clave) {
   const b = BANCOS[clave];
   if (!b) return [];
   return b.preguntas.map(([enunciado, ok, mal]) => ({
-    id: nuevoId(), enunciado, correcta: ok, tema: b.nombre, emoji: b.emoji,
+    id: nuevoId(), enunciado, correcta: ok, tema: b.nombre, emoji: b.emoji, contenido: { clave: `r:${b.nombre}`, nombre: b.nombre },
     respuesta: /^\d+$/.test(ok) ? 'numero' : 'opciones',
     opciones: barajar([ok, ...mal]),
   }));

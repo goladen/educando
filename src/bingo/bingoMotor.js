@@ -18,6 +18,7 @@ export const MODOS_BINGO = [
     { id: 'RESTAS', nombre: 'Restas', emoji: '➖', color: '#2563eb', desc: 'Sale una resta: marca el resultado.' },
     { id: 'MULTI', nombre: 'Multiplicaciones y divisiones', emoji: '✖️', color: '#9333ea', desc: 'Tablas de multiplicar y, cuando no se puede, una división exacta.' },
     { id: 'DIVISIONES', nombre: 'Divisiones', emoji: '➗', color: '#ea580c', desc: 'Divisiones exactas: el cociente está en el cartón.' },
+    { id: 'VOCAB', nombre: 'Vocabulario', emoji: '🖼️', color: '#0d9488', desc: '90 palabras en inglés o francés: se dicen o sale su imagen. Cartones grandes con palabras o dibujos.' },
     { id: 'MEZCLA', nombre: 'Mezcla', emoji: '🎲', color: '#0891b2', desc: 'Sumas, restas, multiplicaciones y divisiones mezcladas.' },
 ];
 
@@ -76,8 +77,8 @@ export function operacionPara(r, modo, rnd = Math.random, dificil = false) {
 export const textoOperacion = (o) => (o ? `${o.a} ${SIGNOS[o.op]} ${o.b}` : '');
 
 /** Bombo barajado: [{ n, op }] con las 90 bolas. */
-export function prepararBombo(modo, dificil = false, rnd = Math.random) {
-    const bolas = Array.from({ length: 90 }, (_, i) => i + 1);
+export function prepararBombo(modo, dificil = false, rnd = Math.random, numeros = null) {
+    const bolas = numeros ? [...numeros] : Array.from({ length: 90 }, (_, i) => i + 1);
     for (let i = bolas.length - 1; i > 0; i--) {
         const j = Math.floor(rnd() * (i + 1));
         [bolas[i], bolas[j]] = [bolas[j], bolas[i]];

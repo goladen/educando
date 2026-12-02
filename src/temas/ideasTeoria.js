@@ -1,0 +1,21 @@
+// Ideas clave por fuente de Matemáticas. Los ejemplos resueltos se generan con el motor de fichas.
+export const IDEAS = {
+    calculo: ['Jerarquía: primero paréntesis, después multiplicaciones y divisiones, y al final sumas y restas.', 'Entre operaciones del mismo nivel se va de izquierda a derecha.', 'Con enteros: al multiplicar o dividir, signos iguales dan + y signos distintos dan −.'],
+    numeros: ['El valor de una cifra depende de su posición: en 352, el 5 vale 50.', 'Para redondear, mira la cifra siguiente: si es 5 o más, se sube una unidad.'],
+    fracciones: ['Para sumar o restar hace falta el mismo denominador (usa el m.c.m.).', 'Para multiplicar: numerador por numerador y denominador por denominador.', 'Para dividir: multiplica por la inversa de la segunda fracción.', 'Simplifica siempre el resultado.'],
+    dinero: ['El 15 % de una cantidad es multiplicarla por 0,15.', 'Subir un 15 % es multiplicar por 1,15; rebajar un 15 %, por 0,85.', 'Los porcentajes seguidos no se suman: se multiplican sus índices.'],
+    divisibilidad: ['Un número primo solo tiene dos divisores: 1 y él mismo.', 'm.c.d.: factores comunes con el menor exponente.', 'm.c.m.: factores comunes y no comunes con el mayor exponente.'],
+    potencias: ['Misma base: al multiplicar se suman los exponentes y al dividir se restan.', 'Potencia de una potencia: se multiplican los exponentes.', 'Un número (distinto de 0) elevado a 0 es 1.', 'Una raíz es una potencia de exponente fraccionario.'],
+    medidas: ['En longitud, masa y capacidad cada salto es ×10 o ÷10.', 'Hacia una unidad más pequeña se multiplica; hacia una más grande se divide.', 'En el tiempo los saltos son de 60.'],
+    unidades: ['Longitud, masa y capacidad: saltos de 10. Superficie: de 100. Volumen: de 1000.', '1 dm³ = 1 litro.', 'Con unidades compuestas usa factores de conversión: la unidad que sobra debe cancelarse.'],
+    geometria: ['Perímetro es el contorno; área, la superficie; volumen, el espacio que ocupa.', 'Pitágoras: en un triángulo rectángulo, hipotenusa² = cateto² + cateto².', 'Pon todas las medidas en la misma unidad antes de calcular.'],
+    trigonometria: ['sen = cateto opuesto / hipotenusa · cos = cateto contiguo / hipotenusa · tan = opuesto / contiguo.', 'Los tres ángulos de un triángulo suman 180°.', 'Si no es rectángulo: teorema del seno o del coseno.'],
+    estadistica: ['Media: suma de los datos entre cuántos hay.', 'Mediana: el dato central una vez ordenados.', 'Moda: el dato que más se repite.'],
+    probabilidad: ['Regla de Laplace: casos favorables entre casos posibles, si todos son igual de probables.', 'La probabilidad siempre está entre 0 y 1.'],
+    ecuaciones: ['Lo que se hace en un miembro se hace también en el otro.', 'Orden: quita denominadores (m.c.m.), quita paréntesis, agrupa y despeja.', 'Segundo grado: x = (−b ± √(b² − 4ac)) / 2a.', 'Comprueba la solución en la ecuación original.'],
+    sistemas: ['La solución cumple todas las ecuaciones a la vez.', 'Sustitución: despeja una incógnita y cámbiala en la otra ecuación.', 'Igualación: despeja la misma incógnita en las dos e iguala.', 'Reducción: multiplica para que una incógnita se anule al sumar.'],
+    expresiones: ['Una letra representa un número que no conocemos.', 'Solo se suman o restan monomios semejantes (misma parte literal).', 'Valor numérico: cambia cada letra por su número, entre paréntesis si es negativo.'],
+    polinomios: ['Al multiplicar, cada término del primero por cada término del segundo.', '(a + b)² = a² + 2ab + b² · (a − b)² = a² − 2ab + b² · (a + b)(a − b) = a² − b².', 'Para factorizar: primero factor común, después identidades o Ruffini.'],
+    funciones: ['A cada x le corresponde como mucho una y.', 'Recta y = mx + n: m es la pendiente y n el corte con el eje Y.', 'Parábola: el vértice está en x = −b / 2a.'],
+    geoAnalitica: ['Vector AB = coordenadas de B menos coordenadas de A.', 'Distancia entre dos puntos: el módulo del vector que los une.', 'Punto medio: la media de las coordenadas.'],
+};

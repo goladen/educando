@@ -8,7 +8,8 @@ import {
     MODOS_BINGO, modoBingo, prepararBombo, textoOperacion, generarCarton,
     comprobarCarton, nuevaSerie, limpiarSerie,
 } from './bingoMotor.js';
-import { IDIOMAS_BINGO, clipsFrase, clipsCanto, clipsOperacion, moteDe, textoCanto } from './idiomasBingo.js';
+import { TEMAS_VOCAB, IDIOMAS_VOCAB, MIN_TEMAS, vocab, palabra, bolasDeTemas, serieConTemas, temasDeSerie, generarCartonVocab } from './vocabularioBingo.js';
+import { IDIOMAS_BINGO, clipsPalabra, clipsFrase, clipsCanto, clipsOperacion, moteDe, textoCanto } from './idiomasBingo.js';
 import { decir, callar, despertarVoz, precargar, sonidoBombo, sonidoBolaSale, sonidoPremio, setVolumenVoz } from './vozBingo.js';
 import { imprimirCartones, COLORES_CARTON } from './cartonesBingo.js';
 import { guardarRegistroLocal } from '../utils/registrosLocales.js';
@@ -23,6 +24,7 @@ const colorBola = (n) => COLOR_DECENA[Math.min(8, Math.floor((n === 90 ? 89 : n)
 const CFG_DEFECTO = {
     idioma: 'es', modo: 'CLASICO', dificil: false, velocidad: 6, velocidadOp: 12, frases: true,
     decirResultado: true, repetirOp: true, voz: true, volumen: 1, serie: '',
+    temas: TEMAS_VOCAB.map(t => t.id), vocLlamada: 'VOZ', vocCarton: 'PALABRA', vocMostrar: false, serieVocab: '',
 };
 
 function leerCfg(primaria) {
@@ -54,7 +56,7 @@ const CSS = `
 `;
 
 // ─── Bola ────────────────────────────────────────────────────────────────────
-function Bola({ n, tam = 190, oculta = false, clave }) {
+function Bola({ n, tam = 190, oculta = false, clave, emoji = null }) {
     const color = n && !oculta ? colorBola(n) : '#64748b';   // oculta: gris, el color daría pista
     return (
         <div key={clave} style={{
@@ -65,16 +67,17 @@ function Bola({ n, tam = 190, oculta = false, clave }) {
             animation: clave ? 'bingoSale .55s cubic-bezier(.2,1.4,.4,1)' : 'none',
         }}>
             <div style={{
-                width: '58%', height: '58%', borderRadius: '50%', background: '#fff',
+                width: emoji ? '78%' : '58%', height: emoji ? '78%' : '58%', borderRadius: '50%', background: '#fff',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontWeight: 900, fontSize: tam * 0.3, color: '#111', boxShadow: 'inset 0 -3px 6px rgba(0,0,0,.15)',
-            }}>{oculta || !n ? '?' : n}</div>
+                fontWeight: 900, fontSize: tam * (emoji ? 0.42 : 0.3), color: '#111', boxShadow: 'inset 0 -3px 6px rgba(0,0,0,.15)',
+            }}>{emoji || (oculta || !n ? '?' : n)}</div>
         </div>
     );
 }
 
 // ─── Cartón (vista en pantalla) ─────────────────────────────────────────────
-function CartonVista({ carton, salidas, color = '#e11d48', lineaResaltada = [] }) {
+// voc = { idioma, contenido } en el bingo de vocabulario
+function CartonVista({ carton, salidas, color = '#e11d48', lineaResaltada = [], voc = null }) {
     return (
         <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 4, tableLayout: 'fixed' }}>
             <tbody>
@@ -84,10 +87,13 @@ function CartonVista({ carton, salidas, color = '#e11d48', lineaResaltada = [] }
                             const marcado = v != null && salidas?.has(v);
                             return (
                                 <td key={c} style={{
-                                    height: 42, borderRadius: 8, textAlign: 'center', fontWeight: 900, fontSize: '1.25rem',
+                                    height: voc ? 74 : 42, borderRadius: 8, textAlign: 'center', fontWeight: 900, fontSize: voc ? '.9rem' : '1.25rem', padding: voc ? 2 : undefined, overflowWrap: 'anywhere',
                                     background: v == null ? 'repeating-linear-gradient(45deg,#f1f5f9,#f1f5f9 6px,#fff 6px,#fff 12px)' : marcado ? color : '#fff',
                                     color: marcado ? '#fff' : '#111', border: `2px solid ${color}`,
-                                }}>{v ?? ''}</td>
+                                }}>{voc ? <>
+                                    {voc.contenido !== 'PALABRA' && <div style={{ fontSize: '1.9rem', lineHeight: 1.15 }}>{vocab(v).emoji}</div>}
+                                    {voc.contenido !== 'IMAGEN' && <div lang={voc.idioma}>{palabra(v, voc.idioma)}</div>}
+                                </> : v ?? ''}</td>
                             );
                         })}
                     </tr>
@@ -98,23 +104,24 @@ function CartonVista({ carton, salidas, color = '#e11d48', lineaResaltada = [] }
 }
 
 // ─── Pantalla de impresión de cartones ──────────────────────────────────────
-function ImprimirCartones({ serieInicial, onSerie, onVolver }) {
-    const [serie, setSerie] = useState(serieInicial || nuevaSerie());
+function ImprimirCartones({ serieInicial, onSerie, onVolver, voc = null, setCfg }) {
+    const [serie, setSerie] = useState(() => (voc ? (serieInicial ? serieInicial.slice(0, -3) : '') : serieInicial) || nuevaSerie());
     const [cantidad, setCantidad] = useState(25);
     const [desde, setDesde] = useState(1);
-    const [porPagina, setPorPagina] = useState(3);
+    const [porPagina, setPorPagina] = useState(voc ? 2 : 3);
     const [titulo, setTitulo] = useState('BINGO');
     const [colorId, setColorId] = useState('rojo');
     const [nombre, setNombre] = useState(true);
     const col = COLORES_CARTON.find(x => x.id === colorId) || COLORES_CARTON[0];
-    const s = limpiarSerie(serie) || 'PIKT';
-    const muestra = generarCarton(s, desde);
+    const base = limpiarSerie(serie) || 'PIKT';
+    const s = voc ? serieConTemas(base.slice(0, 5), voc.temas) : base;
+    const muestra = voc ? generarCartonVocab(s, desde) : generarCarton(s, desde);
     const campo = { padding: '10px 12px', borderRadius: 10, border: '2px solid #e5e7eb', fontSize: '1rem', fontWeight: 700, width: '100%', boxSizing: 'border-box', fontFamily: 'inherit' };
     const etiqueta = { fontWeight: 800, color: '#374151', fontSize: '.9rem', display: 'block', marginBottom: 6 };
 
     const imprimir = () => {
         onSerie(s);
-        imprimirCartones({ serie: s, desde, cantidad, porPagina, titulo: titulo.trim() || 'BINGO', colorId, nombre });
+        imprimirCartones({ serie: s, desde, cantidad, porPagina, titulo: titulo.trim() || 'BINGO', colorId, nombre, ...(voc ? { idioma: voc.idioma, contenido: voc.contenido } : {}) });
     };
 
     return (
@@ -122,17 +129,27 @@ function ImprimirCartones({ serieInicial, onSerie, onVolver }) {
             <button className="bingo-btn" onClick={onVolver} style={{ background: '#f3f4f6', color: '#111', padding: '8px 14px', marginBottom: 14 }}>← Volver</button>
             <h2 style={{ margin: '0 0 6px', fontSize: '1.8rem' }}>🖨️ Imprimir cartones</h2>
             <p style={{ margin: '0 0 18px', color: '#4b5563' }}>
-                Los mismos cartones sirven para <b>todos los modos</b> (clásico y operaciones). Apunta la <b>serie</b>: con ella y el número de cada cartón el cantor comprueba las líneas y los bingos.
+                {voc ? <>Cartones de vocabulario en <b>{IDIOMAS_BINGO[voc.idioma].nombre}</b> con los {voc.temas.length} temas elegidos (12 casillas grandes). </> : <>Los mismos cartones sirven para el <b>clásico y todos los de operaciones</b>. </>}Apunta la <b>serie</b>: con ella y el número de cada cartón el cantor comprueba las líneas y los bingos.
             </p>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 22 }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                     <div>
                         <label style={etiqueta}>Serie de los cartones</label>
                         <div style={{ display: 'flex', gap: 8 }}>
-                            <input value={serie} onChange={e => setSerie(limpiarSerie(e.target.value))} style={{ ...campo, letterSpacing: '.15em', textTransform: 'uppercase' }} />
+                            <input value={serie} onChange={e => setSerie(limpiarSerie(e.target.value).slice(0, voc ? 5 : 8))} style={{ ...campo, letterSpacing: '.15em', textTransform: 'uppercase' }} />
                             <button className="bingo-btn" onClick={() => setSerie(nuevaSerie())} title="Serie nueva" style={{ background: '#fef3c7', color: '#92400e' }}>🎲</button>
                         </div>
                     </div>
+                    {voc && (
+                        <div>
+                            <label style={etiqueta}>En las casillas</label>
+                            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                                {[['PALABRA', '🔤 Palabra'], ['IMAGEN', '🖼️ Imagen'], ['AMBAS', 'Las dos']].map(([id, t]) => (
+                                    <button key={id} className="bingo-btn" onClick={() => setCfg({ vocCarton: id })} style={{ flex: 1, padding: '10px 8px', background: voc.contenido === id ? '#111827' : '#f3f4f6', color: voc.contenido === id ? '#fff' : '#111' }}>{t}</button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                         <div>
                             <label style={etiqueta}>Cuántos cartones</label>
@@ -146,9 +163,9 @@ function ImprimirCartones({ serieInicial, onSerie, onVolver }) {
                     <div>
                         <label style={etiqueta}>Por página (A4)</label>
                         <div style={{ display: 'flex', gap: 8 }}>
-                            {[3, 6].map(p => (
+                            {(voc ? [1, 2] : [3, 6]).map(p => (
                                 <button key={p} className="bingo-btn" onClick={() => setPorPagina(p)} style={{ flex: 1, background: porPagina === p ? '#111827' : '#f3f4f6', color: porPagina === p ? '#fff' : '#111' }}>
-                                    {p === 3 ? '3 grandes' : '6 pequeños'}
+                                    {{ 1: '1 gigante', 2: '2 grandes', 3: '3 grandes', 6: '6 pequeños' }[p]}
                                 </button>
                             ))}
                         </div>
@@ -176,7 +193,7 @@ function ImprimirCartones({ serieInicial, onSerie, onVolver }) {
                             <b style={{ letterSpacing: '.08em' }}>{titulo || 'BINGO'}</b>
                             <span style={{ fontSize: '.85rem' }}>Serie <b>{s}</b> · Nº <b>{String(desde).padStart(3, '0')}</b></span>
                         </div>
-                        <CartonVista carton={muestra} color={col.c} />
+                        <CartonVista carton={muestra} color={col.c} voc={voc} />
                     </div>
                     <p style={{ color: '#6b7280', fontSize: '.85rem', marginTop: 10 }}>
                         Se imprimen los cartones del {desde} al {desde + cantidad - 1} ({Math.ceil(cantidad / porPagina)} página{Math.ceil(cantidad / porPagina) === 1 ? '' : 's'}). En el diálogo de imprimir puedes elegir «Guardar como PDF».
@@ -189,7 +206,8 @@ function ImprimirCartones({ serieInicial, onSerie, onVolver }) {
 }
 
 // ─── Modal de comprobar línea / bingo ───────────────────────────────────────
-function ModalComprobar({ tipo, serieInicial, salidas, onVeredicto, onCerrar }) {
+function ModalComprobar({ tipo, serieInicial, salidas, onVeredicto, onCerrar, voc = null }) {
+    const [aviso, setAviso] = useState('');
     const [serie, setSerie] = useState(serieInicial || '');
     const [num, setNum] = useState('');
     const [res, setRes] = useState(null);   // { carton, lineas, bingo, faltan, valido }
@@ -200,7 +218,11 @@ function ModalComprobar({ tipo, serieInicial, salidas, onVeredicto, onCerrar }) 
         const s = limpiarSerie(serie);
         const n = parseInt(num, 10);
         if (!s || !n) return;
-        const carton = generarCarton(s, n);
+        const carton = voc ? generarCartonVocab(s, n) : generarCarton(s, n);
+        if (!carton) { setAviso('Esa serie no es de un cartón de vocabulario. Cópiala entera, tal como sale en el cartón.'); return; }
+        const t = voc && temasDeSerie(s).join();
+        if (voc && t !== [...voc.temas].sort((a, b) => a - b).join()) { setAviso('Ese cartón se imprimió con otros temas: no sirve para esta partida.'); return; }
+        setAviso('');
         const r = comprobarCarton(carton, salidas);
         const valido = esBingo ? r.bingo : r.lineas.length > 0;
         setRes({ ...r, carton, valido, s, n });
@@ -221,13 +243,14 @@ function ModalComprobar({ tipo, serieInicial, salidas, onVeredicto, onCerrar }) 
                         style={{ flex: '1 1 110px', padding: '12px', borderRadius: 10, border: '2px solid #e5e7eb', fontWeight: 800, fontSize: '1.1rem' }} />
                     <button className="bingo-btn" onClick={comprobar} disabled={!limpiarSerie(serie) || !num} style={{ background: '#111827', color: '#fff' }}>🔍 Comprobar</button>
                 </div>
+                {aviso && <div role="alert" style={{ marginBottom: 12, color: '#b91c1c', fontWeight: 700 }}>{aviso}</div>}
                 {res && !res.manual && (
                     <div style={{ marginBottom: 12 }}>
-                        <div style={{ fontWeight: 800, marginBottom: 6 }}>Cartón {res.s} · Nº {String(res.n).padStart(3, '0')} — {res.aciertos}/15 marcados</div>
-                        <CartonVista carton={res.carton} salidas={salidas} color={res.valido ? '#16a34a' : '#64748b'} lineaResaltada={res.lineas} />
+                        <div style={{ fontWeight: 800, marginBottom: 6 }}>Cartón {res.s} · Nº {String(res.n).padStart(3, '0')} — {res.aciertos}/{voc ? 12 : 15} marcados</div>
+                        <CartonVista carton={res.carton} salidas={salidas} color={res.valido ? '#16a34a' : '#64748b'} lineaResaltada={res.lineas} voc={voc && { ...voc, contenido: voc.mostrar ? 'AMBAS' : 'IMAGEN' }} />
                         {!res.valido && res.faltan.length > 0 && (
                             <div style={{ marginTop: 8, color: '#b91c1c', fontWeight: 700 }}>
-                                {esBingo ? `Faltan: ${res.faltan.join(', ')}` : 'Ninguna fila está completa todavía.'}
+                                {esBingo ? `Faltan: ${res.faltan.map(n => (!voc ? n : voc.mostrar ? palabra(n, voc.idioma) : vocab(n).emoji)).join(', ')}` : 'Ninguna fila está completa todavía.'}
                             </div>
                         )}
                     </div>
@@ -253,9 +276,16 @@ function ModalComprobar({ tipo, serieInicial, salidas, onVeredicto, onCerrar }) 
 }
 
 // ─── Componente principal ────────────────────────────────────────────────────
-export default function BingoCantor({ onExit, primaria = false }) {
+export default function BingoCantor({ onExit, primaria = false, modoInicial = null, idiomaInicial = null }) {
     const [pantalla, setPantalla] = useState('CONFIG');   // CONFIG | JUEGO | IMPRIMIR
-    const [cfg, setCfgEstado] = useState(() => leerCfg(primaria));
+    const [cfg, setCfgEstado] = useState(() => {
+        const c = leerCfg(primaria);
+        // 'MATES': el último modo usado, pero nunca el de vocabulario
+        if (modoInicial === 'MATES') { if (c.modo === 'VOCAB') c.modo = 'CLASICO'; } else if (modoInicial) c.modo = modoInicial;
+        if (idiomaInicial) c.idioma = idiomaInicial;
+        if (c.modo === 'VOCAB' && !IDIOMAS_VOCAB.includes(c.idioma)) c.idioma = 'en';
+        return c;
+    });
     const setCfg = (cambios) => setCfgEstado(prev => { const c = { ...prev, ...cambios }; guardarCfg(c); return c; });
 
     // estado de la partida
@@ -290,7 +320,14 @@ export default function BingoCantor({ onExit, primaria = false }) {
     const opClips = (o) => clipsOperacion(o, idi());
 
     const modo = modoBingo(cfg.modo);
-    const esOp = cfg.modo !== 'CLASICO';
+    const esOp = cfg.modo !== 'CLASICO';   // hay tiempo para pensar antes de revelar (también en vocabulario)
+    const esVoc = cfg.modo === 'VOCAB';
+    const voc = esVoc ? { idioma: cfg.idioma, contenido: cfg.vocCarton, temas: cfg.temas, mostrar: cfg.vocMostrar } : null;
+    // sin voz no se puede jugar de oído: sale la imagen
+    const vocImagen = cfg.vocLlamada !== 'VOZ' || !cfg.voz;
+    // palabra escrita en pantalla solo si el profe lo ha marcado (si no, se descubre por la imagen o la voz)
+    const verVoc = (n) => (cfg.vocMostrar ? `${vocab(n).emoji} ${palabra(n, cfg.idioma)}` : vocab(n).emoji);
+    const elegirModo = (id) => setCfg({ modo: id, ...(id === 'VOCAB' && !IDIOMAS_VOCAB.includes(cfg.idioma) ? { idioma: 'en' } : {}) });
 
     useEffect(() => { setVolumenVoz(cfg.voz ? cfg.volumen : 0); }, [cfg.voz, cfg.volumen]);
     useEffect(() => {
@@ -318,6 +355,7 @@ export default function BingoCantor({ onExit, primaria = false }) {
         if (conBarra) setProgreso(0);
         return true;
     };
+    const llamarPalabra = (n) => (cfgRef.current.vocLlamada === 'IMAGEN' ? [] : clipsPalabra(n, idi()));
 
     const terminarPartida = (datosGanador) => {
         finRef.current = true;
@@ -330,7 +368,7 @@ export default function BingoCantor({ onExit, primaria = false }) {
             const n = idxRef.current;
             guardarRegistroLocal('BINGO', {
                 titulo: `Bingo · ${modoBingo(cfgRef.current.modo).nombre}`,
-                aciertos: n, intentos: 90, porcentaje: Math.round((n / 90) * 100),
+                aciertos: n, intentos: bomboRef.current.length, porcentaje: Math.round((n / (bomboRef.current.length || 90)) * 100),
                 nombre: datosGanador?.num ? `Ganador: cartón ${datosGanador.serie}-${datosGanador.num}` : '',
                 via: 'bingo',
             });
@@ -345,7 +383,9 @@ export default function BingoCantor({ onExit, primaria = false }) {
         const c = cfgRef.current;
         setFase('cantando');
         if (c.decirResultado) {
-            await habla([...frase('resultado'), { pausa: 450 }, ...cantoClip(a.n, true)]);
+            await habla(c.modo === 'VOCAB'
+                ? [...frase('palabra'), { pausa: 350 }, ...clipsPalabra(a.n, idi())]
+                : [...frase('resultado'), { pausa: 450 }, ...cantoClip(a.n, true)]);
             if (p !== partidaRef.current) return;
         }
         const r = { ...a, revelada: true };
@@ -376,12 +416,12 @@ export default function BingoCantor({ onExit, primaria = false }) {
         const op = c.modo !== 'CLASICO';
 
         // precarga de esta bola y la siguiente
-        const clipsDe = (b) => (b ? [...cantoClip(b.n, op || c.frases), ...(b.op ? opClips(b.op) : [])].map(x => x.clip).filter(Boolean) : []);
+        const clipsDe = (b) => (!b ? [] : c.modo === 'VOCAB' ? clipsPalabra(b.n, idi()).map(x => x.clip) : [...cantoClip(b.n, op || c.frases), ...(b.op ? opClips(b.op) : [])].map(x => x.clip).filter(Boolean));
         if (c.voz) precargar([...clipsDe(bola), ...clipsDe(siguiente)]);
 
         // frases de emoción
-        if (idxRef.current === 45) await habla([...frase('emocion_1'), { pausa: 300 }]);
-        if (idxRef.current === 80) await habla([...frase('emocion_2'), { pausa: 300 }]);
+        if (idxRef.current === Math.floor(bomboRef.current.length / 2)) await habla([...frase('emocion_1'), { pausa: 300 }]);
+        if (idxRef.current === bomboRef.current.length - Math.min(10, Math.floor(bomboRef.current.length / 4))) await habla([...frase('emocion_2'), { pausa: 300 }]);
 
         if (p !== partidaRef.current) return;
         // el bombo gira… y pausa dramática
@@ -410,8 +450,8 @@ export default function BingoCantor({ onExit, primaria = false }) {
             if (p !== partidaRef.current) return;
             setFase('esperando');
         } else {
-            const seq = opClips(bola.op);
-            if (c.repetirOp) await habla([...seq, { pausa: 1100 }, ...seq]);
+            const seq = c.modo === 'VOCAB' ? llamarPalabra(bola.n) : opClips(bola.op);
+            if (c.repetirOp && seq.length) await habla([...seq, { pausa: 1100 }, ...seq]);
             else await habla(seq);
             if (p !== partidaRef.current) return;
             setFase('pensando');
@@ -457,7 +497,7 @@ export default function BingoCantor({ onExit, primaria = false }) {
         const p = ++partidaRef.current;
         autoRef.current = false;
         setAuto(false);
-        bomboRef.current = prepararBombo(cfg.modo, cfg.dificil);
+        bomboRef.current = prepararBombo(cfg.modo, cfg.dificil, Math.random, esVoc ? bolasDeTemas(cfg.temas) : null);
         idxRef.current = 0;
         actualRef.current = null;
         finRef.current = false;
@@ -469,7 +509,7 @@ export default function BingoCantor({ onExit, primaria = false }) {
         precargar([...[...INTROS, 'resultado', 'repito', 'linea_cantada', 'bingo_cantado', 'linea_ok', 'bingo_ok', 'no_ok'].flatMap(frase).map(x => x.clip)]);
         ocupadoRef.current = true;
         setFase('cantando');
-        await habla([...frase(cfg.modo === 'CLASICO' ? 'inicio' : 'inicio_op'), { pausa: 600 }]);
+        await habla([...frase(esVoc ? 'inicio_vocab' : cfg.modo === 'CLASICO' ? 'inicio' : 'inicio_op'), { pausa: 600 }]);
         if (p !== partidaRef.current) return;
         ocupadoRef.current = false;
         setFase('listo');
@@ -482,7 +522,8 @@ export default function BingoCantor({ onExit, primaria = false }) {
         const p = partidaRef.current;
         ocupadoRef.current = true;
         const c = cfgRef.current;
-        if (a.op && !a.revelada) await habla([...frase('repito'), { pausa: 200 }, ...opClips(a.op)]);
+        if (c.modo === 'VOCAB') await habla([...frase('repito'), { pausa: 200 }, ...(a.revelada ? clipsPalabra(a.n, idi()) : llamarPalabra(a.n))]);
+        else if (a.op && !a.revelada) await habla([...frase('repito'), { pausa: 200 }, ...opClips(a.op)]);
         else await habla([...frase('repito'), { pausa: 200 }, ...cantoClip(a.n, c.frases || !!a.op)]);
         if (p !== partidaRef.current) return;
         ocupadoRef.current = false;
@@ -567,7 +608,7 @@ export default function BingoCantor({ onExit, primaria = false }) {
                 <div style={{ maxWidth: 1100, margin: '0 auto', padding: 'clamp(14px,3vw,28px) 16px 40px' }}>
                     {cabecera}
                     {pantalla === 'IMPRIMIR' ? (
-                        <ImprimirCartones serieInicial={cfg.serie} onSerie={(s) => setCfg({ serie: s })} onVolver={() => setPantalla('CONFIG')} />
+                        <ImprimirCartones voc={voc} setCfg={setCfg} serieInicial={esVoc ? cfg.serieVocab : cfg.serie} onSerie={(s) => setCfg(esVoc ? { serieVocab: s } : { serie: s })} onVolver={() => setPantalla('CONFIG')} />
                     ) : (
                         <>
                             <p style={{ margin: '0 0 18px', fontSize: '1.1rem', color: '#e9d5ff' }}>
@@ -575,7 +616,7 @@ export default function BingoCantor({ onExit, primaria = false }) {
                             </p>
                             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 18 }}>
                                 <b>🗣️ Idioma del locutor:</b>
-                                {Object.entries(IDIOMAS_BINGO).map(([id, i]) => (
+                                {Object.entries(IDIOMAS_BINGO).filter(([id]) => !esVoc || IDIOMAS_VOCAB.includes(id)).map(([id, i]) => (
                                     <button key={id} className="bingo-btn" lang={id} aria-pressed={cfg.idioma === id} onClick={() => setCfg({ idioma: id })} style={{ padding: '9px 14px', background: cfg.idioma === id ? ORO : 'rgba(255,255,255,.12)', color: cfg.idioma === id ? '#3b0764' : '#fff' }}>{i.nombre}</button>
                                 ))}
                             </div>
@@ -583,7 +624,7 @@ export default function BingoCantor({ onExit, primaria = false }) {
                                 {MODOS_BINGO.map(m => {
                                     const sel = cfg.modo === m.id;
                                     return (
-                                        <button key={m.id} onClick={() => setCfg({ modo: m.id })} style={{
+                                        <button key={m.id} onClick={() => elegirModo(m.id)} style={{
                                             textAlign: 'left', cursor: 'pointer', borderRadius: 18, padding: '16px 16px 14px', fontFamily: 'inherit',
                                             background: sel ? m.color : 'rgba(255,255,255,.07)', color: '#fff',
                                             border: sel ? `3px solid ${ORO}` : '3px solid rgba(255,255,255,.12)',
@@ -604,7 +645,29 @@ export default function BingoCantor({ onExit, primaria = false }) {
                                         onChange={e => setCfg(esOp ? { velocidadOp: Number(e.target.value) } : { velocidad: Number(e.target.value) })}
                                         style={{ width: '100%', accentColor: ORO }} />
                                 </div>
-                                {esOp && (
+                                {esVoc && (
+                                    <div>
+                                        <div style={{ fontWeight: 800, marginBottom: 8 }}>📣 Qué hace el bingo con cada palabra</div>
+                                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                                            {[['VOZ', '🔊 La dice'], ['IMAGEN', '🖼️ Saca la imagen'], ['AMBAS', 'Las dos cosas']].map(([id, t]) => (
+                                                <button key={id} className="bingo-btn" onClick={() => setCfg({ vocLlamada: id })} style={{ flex: '1 1 110px', padding: '10px 8px', background: cfg.vocLlamada === id ? ORO : 'rgba(255,255,255,.12)', color: cfg.vocLlamada === id ? '#3b0764' : '#fff' }}>{t}</button>
+                                            ))}
+                                        </div>
+                                        {!cfg.voz && cfg.vocLlamada === 'VOZ' && <div style={{ marginTop: 6, color: ORO, fontWeight: 700 }}>La voz está apagada: saldrá la imagen.</div>}
+                                    </div>
+                                )}
+                                {esVoc && (
+                                    <div style={{ gridColumn: '1 / -1' }}>
+                                        <div style={{ fontWeight: 800, marginBottom: 8 }}>📚 Temas ({cfg.temas.length * 10} palabras; mínimo {MIN_TEMAS} temas). Imprime los cartones con los mismos temas.</div>
+                                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                                            {TEMAS_VOCAB.map(t => {
+                                                const on = cfg.temas.includes(t.id);
+                                                return <button key={t.id} className="bingo-btn" aria-pressed={on} disabled={on && cfg.temas.length <= MIN_TEMAS} onClick={() => setCfg({ temas: on ? cfg.temas.filter(x => x !== t.id) : [...cfg.temas, t.id], serieVocab: '' })} style={{ padding: '8px 12px', fontSize: '.95rem', background: on ? ORO : 'rgba(255,255,255,.12)', color: on ? '#3b0764' : '#fff' }}>{t.nombre}</button>;
+                                            })}
+                                        </div>
+                                    </div>
+                                )}
+                                {esOp && !esVoc && (
                                     <div>
                                         <div style={{ fontWeight: 800, marginBottom: 8 }}>📶 Nivel</div>
                                         <div style={{ display: 'flex', gap: 8 }}>
@@ -621,15 +684,21 @@ export default function BingoCantor({ onExit, primaria = false }) {
                                             Frases de bingo («{textoCanto(22, cfg.idioma)}», «{textoCanto(56, cfg.idioma)}»)
                                         </label>
                                     )}
+                                    {esVoc && (
+                                        <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 700, cursor: 'pointer' }}>
+                                            <input type="checkbox" checked={cfg.vocMostrar} onChange={e => setCfg({ vocMostrar: e.target.checked })} />
+                                            Mostrar la palabra escrita en la pantalla
+                                        </label>
+                                    )}
                                     {esOp && (
                                         <>
                                             <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 700, cursor: 'pointer' }}>
                                                 <input type="checkbox" checked={cfg.decirResultado} onChange={e => setCfg({ decirResultado: e.target.checked })} />
-                                                Decir el resultado al acabar el tiempo
+                                                {esVoc ? 'Decir la palabra al acabar el tiempo' : 'Decir el resultado al acabar el tiempo'}
                                             </label>
                                             <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 700, cursor: 'pointer' }}>
                                                 <input type="checkbox" checked={cfg.repetirOp} onChange={e => setCfg({ repetirOp: e.target.checked })} />
-                                                Decir la operación dos veces
+                                                {esVoc ? 'Decir la palabra dos veces al salir' : 'Decir la operación dos veces'}
                                             </label>
                                         </>
                                     )}
@@ -639,7 +708,7 @@ export default function BingoCantor({ onExit, primaria = false }) {
                                 </div>
                                 <div>
                                     <div style={{ fontWeight: 800, marginBottom: 8 }}>🎫 Serie de tus cartones <span style={{ fontWeight: 600, opacity: .75, fontSize: '.85rem' }}>(para comprobar)</span></div>
-                                    <input value={cfg.serie} onChange={e => setCfg({ serie: limpiarSerie(e.target.value) })} placeholder="Ej. K7Q2"
+                                    <input value={esVoc ? cfg.serieVocab : cfg.serie} onChange={e => setCfg({ [esVoc ? 'serieVocab' : 'serie']: limpiarSerie(e.target.value) })} placeholder={esVoc ? 'Ej. K7Q21FF' : 'Ej. K7Q2'}
                                         style={{ width: '100%', boxSizing: 'border-box', padding: '10px 12px', borderRadius: 10, border: '2px solid rgba(255,255,255,.25)', background: 'rgba(0,0,0,.25)', color: '#fff', fontWeight: 800, fontSize: '1.05rem', letterSpacing: '.15em', textTransform: 'uppercase', fontFamily: 'inherit' }} />
                                 </div>
                             </div>
@@ -661,7 +730,7 @@ export default function BingoCantor({ onExit, primaria = false }) {
     const ultimas = salidas.slice(-6, -1).reverse();
     const textoFase = {
         listo: 'Preparados…', girando: 'Girando el bombo…', suspense: '…', cantando: '', esperando: auto ? 'Siguiente bola en camino…' : 'En pausa',
-        pensando: '¡Calcula!', fin: 'Fin de la partida',
+        pensando: esVoc ? (vocImagen ? '¿Cómo se dice? ¡Búscala!' : '¿Qué palabra es? ¡Búscala!') : '¡Calcula!', fin: 'Fin de la partida',
     }[fase];
 
     return (
@@ -684,7 +753,7 @@ export default function BingoCantor({ onExit, primaria = false }) {
                                     {[17, 42, 8, 63, 85, 29, 51].map((n, i) => <Bola key={i} n={n} tam={44} oculta />)}
                                 </div>
                             ) : actual ? (
-                                <Bola n={actual.n} tam={210} oculta={pendiente} clave={actual.id} />
+                                <Bola n={actual.n} tam={210} oculta={pendiente} clave={actual.id} emoji={esVoc ? (pendiente && !vocImagen ? '🔊' : vocab(actual.n).emoji) : null} />
                             ) : (
                                 <Bola n={null} tam={210} />
                             )}
@@ -695,14 +764,17 @@ export default function BingoCantor({ onExit, primaria = false }) {
                                 {textoOperacion(actual.op)} {actual.revelada ? <span style={{ color: colorBola(actual.n) }}>= {actual.n}</span> : <span style={{ opacity: .35 }}>= ?</span>}
                             </div>
                         )}
-                        {!actual?.op && actual && !girando && cfg.frases && moteDe(actual.n, cfg.idioma) && (
+                        {esVoc && cfg.vocMostrar && actual?.revelada && !girando && (
+                            <div lang={cfg.idioma} style={{ fontSize: 'clamp(1.8rem, 4vw, 2.8rem)', fontWeight: 900, textAlign: 'center', background: '#fff', color: '#3b0764', borderRadius: 18, padding: '6px 22px', boxShadow: `0 0 0 4px ${ORO}` }}>{palabra(actual.n, cfg.idioma)}</div>
+                        )}
+                        {!esVoc && !actual?.op && actual && !girando && cfg.frases && moteDe(actual.n, cfg.idioma) && (
                             <div style={{ fontSize: '1.5rem', fontWeight: 900, color: ORO, textAlign: 'center' }}>{cfg.idioma === 'es' ? '¡' : ''}{moteDe(actual.n, cfg.idioma).replace(/^./, l => l.toUpperCase())}!</div>
                         )}
                         <div style={{ minHeight: 26, fontWeight: 800, color: '#e9d5ff', fontSize: '1.1rem', animation: fase === 'pensando' ? 'bingoBrillo 1s infinite' : 'none' }}>{textoFase}</div>
                         <div style={{ width: '100%', height: 8, background: 'rgba(255,255,255,.12)', borderRadius: 99, overflow: 'hidden' }}>
                             <div style={{ width: `${Math.round(progreso * 100)}%`, height: '100%', background: fase === 'pensando' ? '#f472b6' : ORO, transition: 'width .1s linear' }} />
                         </div>
-                        <div style={{ fontWeight: 900, fontSize: '1.05rem' }}>Bolas: <span style={{ color: ORO }}>{salidas.length}</span> / 90</div>
+                        <div style={{ fontWeight: 900, fontSize: '1.05rem' }}>Bolas: <span style={{ color: ORO }}>{salidas.length}</span> / {bomboRef.current.length}</div>
 
                         {/* Controles */}
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, width: '100%' }}>
@@ -725,7 +797,7 @@ export default function BingoCantor({ onExit, primaria = false }) {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                         <div style={tarjeta}>
                             <div className="bingo-panel">
-                                {Array.from({ length: 90 }, (_, i) => i + 1).map(n => {
+                                {(esVoc ? bolasDeTemas(cfg.temas) : Array.from({ length: 90 }, (_, i) => i + 1)).map(n => {
                                     const on = reveladas.has(n);
                                     const es = n === ultima;
                                     return (
@@ -733,11 +805,11 @@ export default function BingoCantor({ onExit, primaria = false }) {
                                             aspectRatio: '1.25', borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center',
                                             fontWeight: 900, fontSize: 'clamp(.85rem, 1.9vw, 1.6rem)',
                                             background: on ? colorBola(n) : 'rgba(255,255,255,.06)',
-                                            color: on ? '#fff' : 'rgba(255,255,255,.28)',
+                                            color: on || esVoc ? '#fff' : 'rgba(255,255,255,.28)',
                                             border: es ? `3px solid ${ORO}` : '1px solid rgba(255,255,255,.08)',
                                             animation: es ? 'bingoLatido 1.2s infinite' : 'none',
                                             textShadow: on ? '0 2px 0 rgba(0,0,0,.25)' : 'none', transition: 'background .3s',
-                                        }}>{n}</div>
+                                        }} title={esVoc && on && cfg.vocMostrar ? palabra(n, cfg.idioma) : undefined}>{esVoc ? <span style={{ opacity: on ? 1 : .6, filter: on ? 'none' : 'grayscale(1)', fontSize: '1.2em' }}>{vocab(n).emoji}</span> : n}</div>
                                     );
                                 })}
                             </div>
@@ -745,7 +817,7 @@ export default function BingoCantor({ onExit, primaria = false }) {
                         <div style={tarjeta}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10, flexWrap: 'wrap' }}>
                                 <b style={{ fontSize: '1.1rem' }}>📜 Han salido</b>
-                                {ultimas.length > 0 && <span style={{ color: '#e9d5ff', fontSize: '.9rem' }}>Anteriores: {ultimas.map(b => b.revelada ? b.n : '?').join(' · ')}</span>}
+                                {ultimas.length > 0 && <span style={{ color: '#e9d5ff', fontSize: '.9rem' }}>Anteriores: {ultimas.map(b => !b.revelada ? '?' : esVoc ? verVoc(b.n) : b.n).join(' · ')}</span>}
                             </div>
                             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, maxHeight: 190, overflowY: 'auto' }}>
                                 {salidas.length === 0 && <span style={{ opacity: .6 }}>Todavía no ha salido ninguna bola.</span>}
@@ -755,7 +827,7 @@ export default function BingoCantor({ onExit, primaria = false }) {
                                         background: b.revelada ? colorBola(b.n) : 'rgba(255,255,255,.15)', fontWeight: 800, fontSize: '.95rem',
                                     }}>
                                         <span style={{ opacity: .7, fontSize: '.75rem' }}>{i + 1}.</span>
-                                        {b.op ? `${textoOperacion(b.op)} = ${b.revelada ? b.n : '?'}` : b.n}
+                                        {esVoc ? (b.revelada ? verVoc(b.n) : '?') : b.op ? `${textoOperacion(b.op)} = ${b.revelada ? b.n : '?'}` : b.n}
                                     </span>
                                 ))}
                             </div>
@@ -765,7 +837,7 @@ export default function BingoCantor({ onExit, primaria = false }) {
             </div>
 
             {modal && (
-                <ModalComprobar tipo={modal} serieInicial={cfg.serie} salidas={reveladas}
+                <ModalComprobar voc={voc} tipo={modal} serieInicial={esVoc ? cfg.serieVocab : cfg.serie} salidas={reveladas}
                     onVeredicto={veredicto} onCerrar={cerrarModal} />
             )}
 

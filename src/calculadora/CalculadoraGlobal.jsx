@@ -9,7 +9,7 @@ const BotonCalculadora = lazy(() => import('./BotonCalculadora'));
 
 // Rutas (sin la barra inicial) donde tiene que estar la calculadora
 const RUTAS_FISICA = /^(fisica(\/.*)?|fyq|fisica-y-quimica)$/;
-const RUTAS_MATES = /^(math_world|mates|matematicas|primaria(\/.*)?|fichas(\/.*)?|calculo|fracciones|geometrix|ecuaciones|funciones|álgebra|algebra|polinomios|estadística|estadistica|probabilidad|potencias(_raices)?|ecuacion_sistemas|sistemas|dinero|geometría_analítica|geometria_analitica|pizarras_?verticales|feria|unidades)$/;
+const RUTAS_MATES = /^(math_world|mates|matematicas|primaria(\/.*)?|fichas(\/.*)?|calculo|fracciones|geometrix|trigonometr[ií]a|ecuaciones|funciones|álgebra|algebra|polinomios|estadística|estadistica|probabilidad|potencias(_raices)?|ecuacion_sistemas|sistemas|dinero|geometría_analítica|geometria_analitica|pizarras_?verticales|feria|unidades)$/;
 
 export const zonaDe = (path) => (RUTAS_FISICA.test(path) ? 'fisica' : RUTAS_MATES.test(path) ? 'mates' : null);
 export const rutaActual = () => {

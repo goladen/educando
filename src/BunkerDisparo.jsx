@@ -12,6 +12,7 @@ import { conRecursosPikt } from './bancoPreguntas/recursosPikt';
 import { elegirEncaje } from './components/ConAvisoEncaje';
 import { letraAjustada } from './utils/encajeTexto';
 import { guardarRegistroLocal } from './utils/registrosLocales';
+import { contenidoDeRecurso, registrarRespuesta } from './utils/progreso';
 import { collection, query, where, getDocs, addDoc, orderBy, limit, doc, getDoc } from 'firebase/firestore';
 import { leerCompeticionUrl, soloPrimitivos } from './utils/retoLink';
 import ModalEnviarCompeticion from './components/ModalEnviarCompeticion';
@@ -188,7 +189,7 @@ function useVRSoportado() {
 //  MOTOR DEL SHOOTER (Three.js) — se monta cuando gameState === 'PLAYING'
 //  Devuelve una función de limpieza.
 // =====================================================================
-function montarMotor({ root, preguntasInput, onEnd, onScore, xrSession = null, ordenFijo = false }) {
+function montarMotor({ root, preguntasInput, onRespuesta, onEnd, onScore, xrSession = null, ordenFijo = false }) {
     const VEL_ENEMIGO = 0.9;
     const CASTIGO_CORRECTA = 25; // vida que pierdes al disparar a la respuesta correcta
     const CASTIGO_PUNTOS = 10;   // puntos que se restan por lo mismo (una baja suma 10)
@@ -796,6 +797,7 @@ function montarMotor({ root, preguntasInput, onEnd, onScore, xrSession = null, o
         if (Math.random() < 0.15 && packs.length < 2) spawnPack();
         if (wrongLeft() === 0 && running) {
             if (falloEnPregunta) falladas++; else acertadas++;
+            onRespuesta?.(preguntaActual, !falloEnPregunta);
             enemies.forEach(c => { c.flashable.forEach(m => { m.emissive.setHex(0x7fffb0); m.emissiveIntensity = 1.2; }); c.leaving = true; });
             toast('¡CORRECTO: ' + preguntaActual.ok.toUpperCase() + '!');
             setTimeout(() => {
@@ -1623,6 +1625,7 @@ function BunkerDisparoJuego({ recurso = null, onExit, usuario, autoStart = false
             ordenFijo: ordenFijoRef.current,
             xrSession: xrSesionRef.current,
             onScore: (s) => setScore(s),
+            onRespuesta: (p, ok) => registrarRespuesta({ pregunta: p.q, correcta: p.ok, incorrectas: p.mal, ok, contenido: contenidoDeRecurso({ titulo: ultimoInicioRef.current?.titulo || fuente.titulo }, ultimoInicioRef.current?.categoria) }),
             onEnd: ({ win, score: sc, alcanzada, total, acertadas, falladas }) => {
                 mandosApi?.current?.finPartida([sc], { aciertos: [acertadas || 0], intentos: [(acertadas || 0) + (falladas || 0)] });
                 setScore(sc);

@@ -1,5 +1,6 @@
-import React, { useState, useRef, useCallback } from 'react';
-import { callGeminiProxy, extractText } from '../geminiProxy.js';
+// Foto → Recurso con la IA del propio profesor: copia el prompt, adjunta la foto/PDF en su IA y pega la respuesta.
+import React, { useState } from 'react';
+import { interpretarFoto } from '../utils/fotoRecurso';
 import { db } from '../firebase';
 import { collection, addDoc, getDocs, query, where, doc, updateDoc, arrayUnion } from 'firebase/firestore';
 
@@ -51,8 +52,6 @@ const JUEGOS = [
         ejemplo: '[{"tipo":"MULTIPLE","pregunta":"...","correcta":"...","incorrectas":["...","...","..."]}]',
     },
 ];
-
-const MODELOS_GEMINI = ['gemini-2.0-flash', 'gemini-2.5-flash'];
 
 // Instrucciones comunes a todos los prompts
 const INSTRUCCIONES_COMUNES = `
@@ -141,8 +140,8 @@ QUESTION TYPES AND THEIR EXACT JSON FORMAT:
    Use between 3 and 6 bloques. Set numBloques to match the length of bloques.
 
 4. RELLENAR — Fill in the blank (use for sentences with a key term missing, vocabulary, formulas):
-   {"tipo":"RELLENAR","pregunta":"Complete sentence with ___ where the blank goes","respuesta":"Word that fills the blank","tiempo":25,"puntosMax":100,"puntosMin":10}
-   IMPORTANT: use exactly three underscores ___ to mark the blank in the sentence. The sentence must be self-contained.
+   {"tipo":"RELLENAR","enunciado":"Complete the sentence (in the document language)","pregunta":"Sentence with ___ where the blank goes","respuesta":"Word that fills the blank","tiempo":25,"puntosMax":100,"puntosMin":10}
+   IMPORTANT: use exactly three underscores ___ to mark the blank, only ONE blank per sentence. The sentence must be self-contained.
 
 5. DIBUJO — Drawing prompt (use ONLY when the document explicitly asks to draw, sketch or diagram something):
    {"tipo":"DIBUJO","pregunta":"Draw / Sketch / Label the diagram of...","tiempo":120,"puntosMax":100,"puntosMin":10}
@@ -156,38 +155,18 @@ If no usable educational content is found, respond exactly: {"error":"No se pudo
 const generarCodigo = () =>
     Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
 
-const fileToBase64 = (file) =>
-    new Promise((res, rej) => {
-        const r = new FileReader();
-        r.onload = () => res(r.result.split(',')[1]);
-        r.onerror = rej;
-        r.readAsDataURL(file);
-    });
-
-const validarPreguntas = (json, tipoJuego) => {
-    if (!Array.isArray(json) || json.length === 0) return false;
-    const item = json[0];
-    if (tipoJuego === 'PASAPALABRA') return item.letra && item.pregunta && item.respuesta;
-    if (tipoJuego === 'CAZABURBUJAS' || tipoJuego === 'THINKHOOT') return item.pregunta && item.correcta;
-    if (tipoJuego === 'APAREJADOS') return item.terminoA && item.terminoB;
-    if (tipoJuego === 'PILIVE_PRO') return item.tipo && item.pregunta;
-    return false;
-};
-
 // ─── Componente principal ──────────────────────────────────────────────────────
 export default function FotoARecurso({ usuario, perfilProfesor }) {
     const [paso, setPaso] = useState(1); // 1=juego, 2=foto, 3=resultado
     const [juegoSel, setJuegoSel] = useState(null);
-    const [imagen, setImagen] = useState(null);      // { file, dataUrl }
-    const [procesando, setProcesando] = useState(false);
-    const [progreso, setProgreso] = useState('');
+    const [pegada, setPegada] = useState('');
+    const [copiado, setCopiado] = useState(false);
+    const [descartadas, setDescartadas] = useState(0);
     const [preguntas, setPreguntas] = useState(null);
     const [error, setError] = useState('');
     const [tituloRecurso, setTituloRecurso] = useState('');
     const [guardando, setGuardando] = useState(false);
     const [guardadoOk, setGuardadoOk] = useState(false);
-    const [arrastrando, setArrastrando] = useState(false);
-    const inputRef = useRef(null);
     const [modalDestino, setModalDestino] = useState(false);
     const [destino, setDestino]           = useState('NUEVO'); // 'NUEVO' | 'HOJA_NUEVA' | 'HOJA_EXIST'
     const [recursosExist, setRecursosExist] = useState([]);
@@ -196,103 +175,29 @@ export default function FotoARecurso({ usuario, perfilProfesor }) {
     const [nombreHojaNueva, setNombreHojaNueva] = useState('Desde foto');
 
     const juego = JUEGOS.find(j => j.id === juegoSel);
+    // Pi Live Pro se guarda como un Pi-Live de tipo PRO (así aparece en el panel y en el juego)
+    const tipoJuego = juegoSel === 'PILIVE_PRO' ? 'THINKHOOT' : juegoSel;
 
-    // ── Subida de imagen ──────────────────────────────────────────────────────
-    const procesarArchivo = (file) => {
-        if (!file) return;
-        const esImagen = file.type.startsWith('image/');
-        const esPDF    = file.type === 'application/pdf';
-        if (!esImagen && !esPDF) {
-            setError('Por favor sube una imagen (JPG, PNG, WEBP...) o un PDF');
-            return;
-        }
-        if (file.size > 20 * 1024 * 1024) {
-            setError('El archivo es demasiado grande (máx 20MB)');
-            return;
-        }
-        setError('');
-        if (esImagen) {
-            const reader = new FileReader();
-            reader.onload = (e) => setImagen({ file, dataUrl: e.target.result, esPDF: false });
-            reader.readAsDataURL(file);
-        } else {
-            // PDF: mostrar icono en lugar de preview de imagen
-            setImagen({ file, dataUrl: null, esPDF: true });
-        }
+    const copiarPrompt = async () => {
+        const prompt = 'Te adjunto una foto o PDF (puede tener varias páginas).\n\n' + PROMPTS[juegoSel]
+            + '\n\nSi hay fórmulas, escríbelas en LaTeX entre $ y con las barras escapadas (\\\\frac). Copia el resultado completo en un solo bloque.';
+        try { await navigator.clipboard.writeText(prompt); } catch { window.prompt('Copia el prompt (Ctrl+C):', prompt); }
+        setCopiado(true); setTimeout(() => setCopiado(false), 2500);
     };
 
-    const handleDrop = useCallback((e) => {
-        e.preventDefault();
-        setArrastrando(false);
-        procesarArchivo(e.dataTransfer.files[0]);
-    }, []);
-
-    // ── Llamar a Gemini con visión ────────────────────────────────────────────
-    const procesarConGemini = async () => {
-
-        if (!imagen) { setError('Sube una imagen primero'); return; }
-
-        setProcesando(true);
+    const leerRespuesta = () => {
         setError('');
-        setPreguntas(null);
-
-        const base64 = await fileToBase64(imagen.file);
-        const mimeType = imagen.esPDF ? 'application/pdf' : imagen.file.type;
-        let errorFinal = null;
-
-        for (const modelo of MODELOS_GEMINI) {
-            try {
-                setProgreso(`🔍 Analizando imagen con ${modelo}...`);
-                const data = await callGeminiProxy({
-                    model: modelo,
-                    contents: [{ parts: [
-                        { text: PROMPTS[juegoSel] },
-                        { inline_data: { mime_type: mimeType, data: base64 } },
-                    ]}],
-                });
-
-                const texto = extractText(data).replace(/```json/g, '').replace(/```/g, '').trim();
-
-                // Detectar error explícito de Gemini
-                if (texto.includes('"error"')) {
-                    setError('No se encontró contenido educativo en la imagen. Prueba con otra foto más clara.');
-                    setProcesando(false);
-                    return;
-                }
-
-                const parsed = JSON.parse(texto);
-
-                if (!validarPreguntas(parsed, juegoSel)) {
-                    setError('La IA generó datos en formato incorrecto. Prueba con otra imagen.');
-                    setProcesando(false);
-                    return;
-                }
-
-                setProgreso(`✅ ¡Extraídas ${parsed.length} preguntas!`);
-                setPreguntas(parsed);
-                setTituloRecurso(`Recurso desde foto · ${juego.label}`);
-                setPaso(3);
-                setProcesando(false);
-                return;
-
-            } catch (e) {
-                console.warn(`❌ ${modelo}:`, e.message);
-                if (e.message?.includes('429')) {
-                    setError('⏳ La IA está saturada (Error 429). Espera 1 minuto y vuelve a intentarlo.');
-                    setProcesando(false);
-                    return;
-                }
-                errorFinal = e;
-            }
-        }
-
-        setError(`No se pudo procesar la imagen. ${errorFinal?.message || ''}`);
-        setProcesando(false);
+        try {
+            const r = interpretarFoto(juegoSel, pegada);
+            setPreguntas(r.preguntas);
+            setDescartadas(r.descartadas);
+            setTituloRecurso(`Recurso desde foto · ${juego.label}`);
+            setPaso(3);
+        } catch (e) { setError(e.message); }
     };
 
     // ── Construir hoja a partir de las preguntas ─────────────────────────────
     const construirHoja = (nombre) => {
-        if (juegoSel === 'APAREJADOS') return { nombreHoja: nombre, parejas: preguntas };
         return { nombreHoja: nombre, preguntas };
     };
 
@@ -304,9 +209,11 @@ export default function FotoARecurso({ usuario, perfilProfesor }) {
         setError('');
         // Cargar recursos del profesor del mismo tipo para poder añadir a uno existente
         try {
-            const q = query(collection(db,'resources'), where('profesorUid','==',usuario.uid), where('tipoJuego','==',juegoSel));
+            const q = query(collection(db,'resources'), where('profesorUid','==',usuario.uid), where('tipoJuego','==',tipoJuego));
             const snap = await getDocs(q);
-            setRecursosExist(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+            // PRO y clásico usan formatos de pregunta distintos: no se mezclan
+            setRecursosExist(snap.docs.map(d => ({ id: d.id, ...d.data() }))
+                .filter(r => (juegoSel === 'PILIVE_PRO') === String(r.tipo || '').startsWith('PRO')));
         } catch(e) { console.warn(e); }
         setModalDestino(true);
     };
@@ -319,7 +226,7 @@ export default function FotoARecurso({ usuario, perfilProfesor }) {
                 if (!tituloRecurso.trim()) { setError('Ponle un título al recurso'); setGuardando(false); return; }
                 await addDoc(collection(db,'resources'), {
                     titulo: tituloRecurso.trim(), temas: 'Generado desde foto/PDF',
-                    tipoJuego: juegoSel, profesorUid: usuario.uid,
+                    tipoJuego, profesorUid: usuario.uid,
                     profesorNombre: perfilProfesor?.nombre || usuario.displayName || '',
                     pais: perfilProfesor?.pais || '', region: perfilProfesor?.region || '',
                     poblacion: perfilProfesor?.poblacion || '',
@@ -342,8 +249,9 @@ export default function FotoARecurso({ usuario, perfilProfesor }) {
                 if (!hoja) { setError('Hoja no encontrada'); setGuardando(false); return; }
                 const nuevasHojas = recurso.hojas.map((h, i) => {
                     if (i !== hojaDestIdx) return h;
-                    if (juegoSel === 'APAREJADOS') return { ...h, parejas: [...(h.parejas||[]), ...preguntas] };
-                    return { ...h, preguntas: [...(h.preguntas||[]), ...preguntas] };
+                    // Hojas antiguas de AparejaDOS creadas desde foto: pasan a `preguntas`, que es lo que lee el juego
+                    const { parejas, ...resto } = h;
+                    return { ...resto, preguntas: [...(h.preguntas||[]), ...(parejas||[]), ...preguntas] };
                 });
                 await updateDoc(doc(db,'resources',recursoDestId), { hojas: nuevasHojas });
             }
@@ -356,8 +264,8 @@ export default function FotoARecurso({ usuario, perfilProfesor }) {
     };
 
     const reiniciar = () => {
-        setPaso(1); setJuegoSel(null); setImagen(null);
-        setPreguntas(null); setError(''); setProgreso('');
+        setPaso(1); setJuegoSel(null); setPegada(''); setDescartadas(0);
+        setPreguntas(null); setError(''); setRecursoDestId('');
         setGuardadoOk(false); setTituloRecurso('');
     };
 
@@ -372,13 +280,13 @@ export default function FotoARecurso({ usuario, perfilProfesor }) {
                     Foto → Recurso
                 </h2>
                 <p style={{ margin: '6px 0 0', color: '#7f8c8d', fontSize: '0.9rem' }}>
-                    Fotografía cualquier documento con preguntas y la IA lo convierte automáticamente
+                    Convierte una foto o PDF con preguntas en un juego usando tu propia IA (Gemini, ChatGPT, Copilot, Claude…)
                 </p>
             </div>
 
             {/* Stepper */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0, marginBottom: 28 }}>
-                {['Elige juego', 'Añade foto', 'Revisa y guarda'].map((label, i) => {
+                {['Elige juego', 'Usa tu IA', 'Revisa y guarda'].map((label, i) => {
                     const num = i + 1;
                     const activo = paso === num;
                     const hecho = paso > num;
@@ -451,83 +359,39 @@ export default function FotoARecurso({ usuario, perfilProfesor }) {
                         <div style={{ background: juego.colorLight, borderRadius: 10, padding: '6px 12px', color: juego.color, fontWeight: 700, fontSize: '0.88rem' }}>
                             {juego.emoji} {juego.label}
                         </div>
-                        <button onClick={() => { setPaso(1); setImagen(null); setError(''); }} style={{ marginLeft: 'auto', padding: '5px 10px', borderRadius: 8, border: '1px solid #dde', background: 'white', cursor: 'pointer', fontSize: '0.78rem', color: '#7f8c8d' }}>
+                        <button onClick={() => { setPaso(1); setPegada(''); setRecursoDestId(''); setError(''); }} style={{ marginLeft: 'auto', padding: '5px 10px', borderRadius: 8, border: '1px solid #dde', background: 'white', cursor: 'pointer', fontSize: '0.78rem', color: '#7f8c8d' }}>
                             ← Cambiar
                         </button>
                     </div>
 
-                    {/* Zona de drag & drop */}
-                    <div
-                        onDragOver={e => { e.preventDefault(); setArrastrando(true); }}
-                        onDragLeave={() => setArrastrando(false)}
-                        onDrop={handleDrop}
-                        onClick={() => inputRef.current?.click()}
-                        style={{
-                            border: `2.5px dashed ${arrastrando ? juego.color : (imagen ? '#27ae60' : '#c8d6e5')}`,
-                            borderRadius: 16, padding: imagen ? 12 : '32px 24px',
-                            textAlign: 'center', cursor: 'pointer', transition: 'all 0.2s',
-                            background: arrastrando ? juego.colorLight : (imagen ? '#f0fdf4' : '#fafbfc'),
-                            position: 'relative', overflow: 'hidden',
-                        }}
-                    >
-                        <input ref={inputRef} type="file" accept="image/*,application/pdf" style={{ display: 'none' }}
-                            onChange={e => procesarArchivo(e.target.files[0])} />
-
-                        {imagen ? (
-                            <div>
-                                {imagen.esPDF ? (
-                                    <div style={{ fontSize: '4rem', marginBottom: 8 }}>📄</div>
-                                ) : (
-                                    <img src={imagen.dataUrl} alt="preview"
-                                        style={{ maxWidth: '100%', maxHeight: 300, borderRadius: 10, objectFit: 'contain', display: 'block', margin: '0 auto' }} />
-                                )}
-                                <p style={{ margin: '10px 0 0', fontSize: '0.8rem', color: '#27ae60', fontWeight: 600 }}>
-                                    ✅ {imagen.file.name} ({(imagen.file.size / 1024).toFixed(0)} KB) · Haz clic para cambiar
-                                </p>
-                            </div>
-                        ) : (
-                            <>
-                                <div style={{ fontSize: '2.5rem', marginBottom: 8 }}>📷</div>
-                                <div style={{ fontWeight: 700, color: '#2c3e50', marginBottom: 4 }}>
-                                    {arrastrando ? '¡Suelta la imagen!' : 'Arrastra tu foto aquí'}
-                                </div>
-                                <div style={{ color: '#aaa', fontSize: '0.82rem' }}>o haz clic para seleccionar · JPG, PNG, WEBP, PDF · Máx 20MB</div>
-                            </>
-                        )}
-                    </div>
-
-                    {/* Consejos */}
-                    <div style={{ marginTop: 14, background: '#f8f9fa', borderRadius: 10, padding: '10px 14px', fontSize: '0.78rem', color: '#5d6d7e' }}>
-                        <strong>💡 Consejos para mejores resultados:</strong>
-                        <ul style={{ margin: '4px 0 0', paddingLeft: 18, lineHeight: 1.7 }}>
-                            <li>Foto bien iluminada y sin sombras</li>
-                            <li>El texto debe ser legible (no girado ni borroso)</li>
-                            <li>Cuantas más preguntas tenga el documento, mejor</li>
-                        </ul>
-                    </div>
-
-                    {error && <p style={{ color: '#e74c3c', fontSize: '0.82rem', marginTop: 10, textAlign: 'center' }}>⚠ {error}</p>}
-
-                    {procesando ? (
-                        <div style={{ marginTop: 16, textAlign: 'center' }}>
-                            <div style={{ display: 'inline-block', width: 36, height: 36, border: `4px solid ${juego.color}33`, borderTopColor: juego.color, borderRadius: '50%', animation: 'spin 0.9s linear infinite' }} />
-                            <p style={{ color: juego.color, fontWeight: 600, marginTop: 8, fontSize: '0.9rem' }}>{progreso}</p>
-                        </div>
-                    ) : (
-                        <button
-                            onClick={procesarConGemini}
-                            disabled={!imagen}
-                            style={{
-                                marginTop: 16, width: '100%', padding: '13px', borderRadius: 12, border: 'none',
-                                background: imagen ? `linear-gradient(135deg, ${juego.color}, ${juego.color}cc)` : '#ecf0f1',
-                                color: imagen ? 'white' : '#aaa', fontWeight: 700, fontSize: '0.95rem',
-                                cursor: imagen ? 'pointer' : 'default', fontFamily: 'inherit', transition: 'all 0.2s',
-                                boxShadow: imagen ? `0 4px 16px ${juego.color}44` : 'none',
-                            }}
-                        >
-                            🤖 Analizar con IA
+                    <PasoIA n="1" color={juego.color} titulo="Copia el prompt">
+                        <button onClick={copiarPrompt} style={{ padding: '10px 18px', borderRadius: 10, border: 'none', background: copiado ? '#27ae60' : juego.color, color: 'white', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
+                            {copiado ? '✓ Prompt copiado' : '📋 Copiar prompt'}
                         </button>
-                    )}
+                    </PasoIA>
+
+                    <PasoIA n="2" color={juego.color} titulo="Pégalo en tu IA junto con la foto o el PDF">
+                        <div style={{ fontSize: '0.84rem', color: '#5d6d7e', lineHeight: 1.7 }}>
+                            Abre{' '}
+                            {[['Gemini', 'https://gemini.google.com/app'], ['ChatGPT', 'https://chatgpt.com/'], ['Copilot', 'https://copilot.microsoft.com/'], ['Claude', 'https://claude.ai/new']].map(([n, u], i) => (
+                                <React.Fragment key={n}>{i > 0 && ' · '}<a href={u} target="_blank" rel="noopener noreferrer" style={{ color: juego.color, fontWeight: 700 }}>{n}</a></React.Fragment>
+                            ))}
+                            , pega el prompt y adjunta la ficha. Usa una foto nítida y sin sombras.
+                            <div style={{ marginTop: 8, background: '#fff8e1', borderRadius: 10, padding: '8px 12px', color: '#8a6d1b' }}>
+                                🔒 Tapa los nombres y datos de alumnos antes de subirla a una IA.
+                            </div>
+                        </div>
+                    </PasoIA>
+
+                    <PasoIA n="3" color={juego.color} titulo="Pega aquí su respuesta">
+                        <textarea value={pegada} onChange={e => { setPegada(e.target.value); setError(''); }} placeholder={juego.ejemplo} aria-label="Respuesta de la IA"
+                            style={{ width: '100%', minHeight: 130, padding: 10, borderRadius: 10, border: '1.5px solid #dde', fontFamily: 'monospace', fontSize: 12, resize: 'vertical', boxSizing: 'border-box' }} />
+                        {error && <p style={{ color: '#e74c3c', fontSize: '0.82rem', margin: '8px 0 0' }}>⚠ {error}</p>}
+                        <button onClick={leerRespuesta} disabled={!pegada.trim()}
+                            style={{ marginTop: 10, width: '100%', padding: '13px', borderRadius: 12, border: 'none', background: pegada.trim() ? juego.color : '#ecf0f1', color: pegada.trim() ? 'white' : '#aaa', fontWeight: 700, fontSize: '0.95rem', cursor: pegada.trim() ? 'pointer' : 'default', fontFamily: 'inherit' }}>
+                            Revisar preguntas →
+                        </button>
+                    </PasoIA>
                 </div>
             )}
 
@@ -548,6 +412,11 @@ export default function FotoARecurso({ usuario, perfilProfesor }) {
                         </div>
                     ) : (
                         <>
+                            {descartadas > 0 && (
+                                <p style={{ margin: '0 0 10px', fontSize: '0.8rem', color: '#b45309' }}>
+                                    ⚠ Preguntas descartadas por estar repetidas o incompletas: {descartadas}
+                                </p>
+                            )}
                             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
                                 <div style={{ background: '#e8f5e9', borderRadius: 10, padding: '6px 12px', color: '#27ae60', fontWeight: 700, fontSize: '0.88rem' }}>
                                     ✅ {preguntas.length} preguntas extraídas · {juego.emoji} {juego.label}
@@ -683,6 +552,18 @@ export default function FotoARecurso({ usuario, perfilProfesor }) {
     );
 }
 
+function PasoIA({ n, color, titulo, children }) {
+    return (
+        <div style={{ marginTop: 18 }}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
+                <span style={{ width: 24, height: 24, borderRadius: '50%', background: color, color: 'white', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 12, flexShrink: 0 }}>{n}</span>
+                <b style={{ color: '#2c3e50', fontSize: '0.92rem' }}>{titulo}</b>
+            </div>
+            {children}
+        </div>
+    );
+}
+
 // ─── Tarjeta de vista previa por tipo ─────────────────────────────────────────
 function PreguntaCard({ pregunta: p, juego, juegoDef, index }) {
     const st = {
@@ -755,7 +636,7 @@ function PreguntaCard({ pregunta: p, juego, juegoDef, index }) {
                             ))}
                         </div>
                     )}
-                    {p.tipo === 'RELLENAR' && <div style={st.ok}>→ {p.respuesta}</div>}
+                    {p.tipo === 'RELLENAR' && <div style={{ color: '#2c3e50' }}>{p.bloques[0]} <span style={st.ok}>[{p.bloques[1]}]</span> {p.bloques[2]}</div>}
                     {p.tipo === 'DIBUJO' && <div style={{ color: '#BF360C', fontSize: '0.75rem' }}>🎨 Pregunta de dibujo libre</div>}
                 </div>
             </div>

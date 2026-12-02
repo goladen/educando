@@ -138,59 +138,8 @@ export const ECUACIONES = {
     },
 };
 
-// ═════════════════════════════════════════════════════════════════════════════
-//  SISTEMAS DE ECUACIONES
-// ═════════════════════════════════════════════════════════════════════════════
-const ecu = (a, b, c) => `${termino(a, 'x', true)}${termino(b, 'y')} = ${N(c)}`;
-export const SISTEMAS = {
-    id: 'sistemas', nombre: 'Sistemas de ecuaciones', emoji: '🔗', color: '#16a085', etapas: ['eso'],
-    desc: 'Sistemas 2×2 por cualquier método y problemas de sistemas',
-    tipos: {
-        sistema2x2: {
-            label: 'Sistemas 2×2', titulo: 'Resuelve los siguientes sistemas por el método que prefieras.', cols: 2, alto: 170,
-            gen: (nv) => {
-                const x = R(-5, 8), y = R(-5, 8);
-                let a, b, c, d;
-                do {
-                    a = nv === 1 ? pick([1, 1, 2, 3]) : noCero(-6, 6); b = nv === 1 ? pick([1, -1, 2]) : noCero(-6, 6);
-                    c = nv === 1 ? pick([1, 2, -1]) : noCero(-6, 6); d = nv === 1 ? pick([1, -1, -2, 3]) : noCero(-6, 6);
-                } while (a * d - b * c === 0);
-                const e = a * x + b * y, f = c * x + d * y, det = a * d - b * c;
-                return { e: `${ecu(a, b, e)}\n${ecu(c, d, f)}`, s: `x = ${N(x)},  y = ${N(y)}`,
-                    r: [{ etiqueta: 'x =', tipo: 'num', v: x }, { etiqueta: 'y =', tipo: 'num', v: y }],
-                    pasos: [`Reducción: multiplica la 1.ª por ${P(d)} y la 2.ª por ${P(b)} y resta`, `(${N(a * d)} − ${P(b * c)})x = ${N(e * d)} − ${P(b * f)} → ${det}x = ${N(e * d - b * f)} → x = ${N(x)}`, `Sustituye x = ${N(x)} en la 1.ª: ${N(a * x)}${termino(b, 'y')} = ${N(e)} → y = ${N(y)}`] };
-            },
-        },
-        problemas: {
-            label: '📖 Problemas', titulo: 'Plantea un sistema y resuelve los siguientes problemas.', cols: 1, alto: 180, max: 8,
-            gen: () => {
-                const t = R(0, 3);
-                if (t === 0) {
-                    const g = R(5, 30), c = R(4, 25);
-                    return { largo: true, e: `En una granja hay gallinas y conejos. En total hay ${g + c} cabezas y ${2 * g + 4 * c} patas. ¿Cuántas gallinas y cuántos conejos hay?`,
-                        s: `${g} gallinas y ${c} conejos`, r: [{ etiqueta: 'Gallinas:', tipo: 'num', v: g }, { etiqueta: 'Conejos:', tipo: 'num', v: c }],
-                        pasos: [`x + y = ${g + c}`, `2x + 4y = ${2 * g + 4 * c}`, `x = ${g}, y = ${c}`] };
-                }
-                if (t === 1) {
-                    const pc = R(12, 25) / 10, pb = R(30, 60) / 10, a = R(2, 4), b = R(1, 3), c = R(1, 3), d = R(2, 4);
-                    if (a * d === b * c) return null;
-                    return { largo: true, e: `${a} cafés y ${b} bocadillos cuestan ${N(a * pc + b * pb)} €; ${c} cafés y ${d} bocadillos cuestan ${N(c * pc + d * pb)} €. ¿Cuánto cuesta un café? ¿Y un bocadillo?`,
-                        s: `Café: ${N(pc)} €, bocadillo: ${N(pb)} €`, r: [{ etiqueta: 'Café:', tipo: 'num', v: pc, unidad: '€' }, { etiqueta: 'Bocadillo:', tipo: 'num', v: pb, unidad: '€' }],
-                        pasos: [`${a}x + ${b}y = ${N(a * pc + b * pb)}`, `${c}x + ${d}y = ${N(c * pc + d * pb)}`, `x = ${N(pc)}, y = ${N(pb)}`] };
-                }
-                if (t === 2) {
-                    const x = R(20, 80), y = R(5, x - 1);
-                    return { largo: true, e: `La suma de dos números es ${x + y} y su diferencia es ${x - y}. ¿Qué números son?`, s: `${x} y ${y}`,
-                        r: [{ etiqueta: 'El mayor:', tipo: 'num', v: x }, { etiqueta: 'El menor:', tipo: 'num', v: y }], pasos: [`x + y = ${x + y}`, `x − y = ${x - y}`, `2x = ${2 * x} → x = ${x}, y = ${y}`] };
-                }
-                const h = R(5, 15), k = pick([2, 3, 4]), p = h * k;
-                return { largo: true, e: `La edad de una madre es ${k === 2 ? 'el doble' : k === 3 ? 'el triple' : 'el cuádruple'} que la de su hijo y entre los dos suman ${p + h} años. ¿Qué edad tiene cada uno?`,
-                    s: `Madre: ${p} años, hijo: ${h} años`, r: [{ etiqueta: 'Hijo:', tipo: 'num', v: h, unidad: 'años' }, { etiqueta: 'Madre:', tipo: 'num', v: p, unidad: 'años' }],
-                    pasos: [`x = ${k}y`, `x + y = ${p + h}`, `${k + 1}y = ${p + h} → y = ${h}, x = ${p}`] };
-            },
-        },
-    },
-};
+// Sistemas de ecuaciones: en fuentes/sistemas.jsx (mismos generadores que la app)
+export { SISTEMAS } from './sistemas.jsx';
 
 // ═════════════════════════════════════════════════════════════════════════════
 //  POLINOMIOS

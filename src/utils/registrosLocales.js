@@ -1,9 +1,10 @@
-// Historial local de partidas en el dispositivo.
-// Cada vez que un alumno envía resultados al profesor o guarda en el ranking,
-// se almacena además una copia local aquí (localStorage), para que pueda
-// consultar "Mis registros" desde LandingGames3 sin depender de Firestore.
+// Historial de partidas («Mis registros»).
+// Cada vez que un alumno envía resultados al profesor o guarda en el ranking se guarda
+// además una copia aquí. Va dentro del perfil de quien usa el dispositivo (utils/progreso.js),
+// junto a su progreso por contenidos: se borra con él y, con cuenta de alumno, va a la nube.
 
-const KEY = 'misRegistrosJuegos';
+import { guardarRegistrosDePerfil, registrosDePerfil } from './progreso';
+
 const MAX_POR_JUEGO = 100; // tope defensivo para no llenar localStorage
 
 // Metadatos de presentación por tipo de juego (icono + nombre + color).
@@ -28,6 +29,7 @@ export const JUEGOS_REGISTRO_META = {
     ECUACION_SISTEMAS:   { nombre: 'Sistemas de Ecuaciones', emoji: '🧮', color: '#6c5ce7' },
     FUNCIONES:           { nombre: 'Funciones',           emoji: '📈', color: '#2c3e50' },
     FUNCIONES_ANALISIS:  { nombre: 'Análisis Funciones',  emoji: '📉', color: '#34495e' },
+    TRIGONOMETRIA:       { nombre: 'Trigonometría',       emoji: '🔺', color: '#0284c7' },
     GEOMETRIX_COMPUESTO: { nombre: 'Geometrix',           emoji: '📐', color: '#d35400' },
     PERIMETRO_AREA:      { nombre: 'Perímetro y Área',    emoji: '📏', color: '#16a085' },
     ETIQUETAS:           { nombre: 'EtiquetaMe',          emoji: '🏷️', color: '#e74c3c' },
@@ -87,27 +89,18 @@ export const JUEGOS_REGISTRO_META = {
     CORRECTOR:           { nombre: 'Corrector de exámenes', emoji: '📝', color: '#0f766e' },
     RETO_SEMANA:         { nombre: 'Reto de la semana',   emoji: '🔥', color: '#ee5a24' },
     MBOT_RETOS:          { nombre: 'Retos del mBot2',     emoji: '🚗', color: '#0284c7' },
+    TEMAS:               { nombre: 'Temas',               emoji: '📚', color: '#6d28d9' },
     EMPRESA_SOLAR:       { nombre: 'Mi empresa solar',    emoji: '☀️', color: '#d97706' },
 };
 
 export const metaDe = (tipo) => JUEGOS_REGISTRO_META[tipo] || { nombre: tipo, emoji: '🎮', color: '#718093' };
 
 function leerTodo() {
-    try {
-        const raw = localStorage.getItem(KEY);
-        const obj = raw ? JSON.parse(raw) : {};
-        return obj && typeof obj === 'object' ? obj : {};
-    } catch {
-        return {};
-    }
+    try { return registrosDePerfil(); } catch { return {}; }
 }
 
 function guardarTodo(obj) {
-    try {
-        localStorage.setItem(KEY, JSON.stringify(obj));
-    } catch {
-        // Silencioso: nunca debe romper el flujo de juego.
-    }
+    try { guardarRegistrosDePerfil(obj); } catch { /* Silencioso: nunca debe romper el flujo de juego. */ }
 }
 
 /**
@@ -179,7 +172,7 @@ export function borrarTipo(tipo) {
     }
 }
 
-/** Borra TODOS los registros de TODOS los juegos. */
+/** Borra TODOS los registros de TODOS los juegos (de quien usa el dispositivo). */
 export function borrarTodo() {
-    try { localStorage.removeItem(KEY); } catch { /* silencioso */ }
+    guardarTodo({});
 }

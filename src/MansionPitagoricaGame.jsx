@@ -1,5 +1,5 @@
 // La Mansión Pitagórica — escape room 3D (three.js) con preguntas.
-// Antes era un build de Unity de 103 MB (public/build nuevo); ahora el motor está en
+// Antes era un build de Unity de 103 MB; ahora el motor está en
 // src/mansion/ y pesa solo su código. Funciona en ordenador, móvil y gafas VR (WebXR).
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { db } from './firebase';

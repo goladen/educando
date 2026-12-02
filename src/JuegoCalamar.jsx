@@ -12,6 +12,7 @@ import {
     collection, query, where, getDocs, doc, getDoc, setDoc, updateDoc, addDoc, onSnapshot, serverTimestamp,
 } from 'firebase/firestore';
 import { guardarRegistroLocal } from './utils/registrosLocales';
+import { contenidoDeRecurso, registrarRespuesta } from './utils/progreso';
 import QRSalaBoton from './components/QRSalaBoton';
 import { leerCompeticionUrl, soloPrimitivos } from './utils/retoLink';
 import ModalEnviarCompeticion from './components/ModalEnviarCompeticion';
@@ -882,6 +883,7 @@ function PartidaSolo({ preguntas, titulo, meta, dificultad, nombre, usuario, onS
             correcta: pregunta.tipo === 'ORDENAR' ? pregunta.bloques.join(' ') : pregunta.correcta,
             dada: String(dada),
         };
+        registrarRespuesta({ pregunta: pregunta.enunciado, correcta: registro.correcta, incorrectas: (pregunta.opciones || []).filter(o => o !== pregunta.correcta), ok, repasable: pregunta.tipo === 'MULTIPLE' || pregunta.tipo === 'SIMPLE', contenido: contenidoDeRecurso({ titulo }, '') });
         const nuevoPaso = ok ? paso + 1 : Math.max(0, paso - 1);
         if (ok) {
             setAcertadas(a => [...a, registro]);

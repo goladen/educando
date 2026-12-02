@@ -698,7 +698,10 @@ function AlgebraPanel({ onExit, usuario, embebido = false, lado = '', onDual = n
     const [retoIniciado, setRetoIniciado] = useState(false);
     const [showComp, setShowComp] = useState(false);
     const [modIdx, setModIdx] = useState(() => {
-        const i = cfgReto ? MODULES.findIndex(m => cfgReto.modulos.includes(m.id)) : 0;
+        // ?modulo=<id> (enlace desde /temas): abre ese apartado
+        let pedido = null;
+        if (!cfgReto && !embebido) { try { pedido = new URLSearchParams(window.location.search).get('modulo'); } catch { /* sin URL */ } }
+        const i = cfgReto ? MODULES.findIndex(m => cfgReto.modulos.includes(m.id)) : MODULES.findIndex(m => m.id === pedido);
         return i >= 0 ? i : 0;
     });
     const [totals, setTotals] = useState(Array(MODULES.length).fill(null).map(()=>({ok:0,total:0})));

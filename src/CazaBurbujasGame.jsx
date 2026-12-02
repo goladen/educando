@@ -5,6 +5,7 @@ import { doc, getDoc, setDoc, addDoc, collection, query, where, getDocs, orderBy
 import confetti from 'canvas-confetti';
 import ReactionAvatar from './components/ReactionAvatar';
 import { guardarRegistroLocal } from './utils/registrosLocales';
+import { contenidoDeRecurso, registrarRespuesta } from './utils/progreso';
 import { factorLetra, letraAjustada } from './utils/encajeTexto';
 
 // --- IMPORTACIÓN DE AUDIOS ---
@@ -893,6 +894,11 @@ function EngineBurbujas({ recurso, modo, hoja, setPuntuacionTotal, onFinish, onE
         }, 1000);
     };
 
+    // Progreso por contenidos (las operaciones aleatorias del recurso no tienen enunciado repasable)
+    const anotarProgreso = (d, ok) => {
+        if (d && !d.esEspecial) registrarRespuesta({ pregunta: d.pregunta || d.q, correcta: d.correcta || d.respuesta, incorrectas: d.incorrectas, ok, contenido: contenidoDeRecurso(recurso, hoja) });
+    };
+
     const clickBurbuja = (e, ok, el) => {
         e.preventDefault();
         e.stopPropagation();
@@ -904,6 +910,7 @@ function EngineBurbujas({ recurso, modo, hoja, setPuntuacionTotal, onFinish, onE
         const esEspecial = datosActuales.esEspecial;
 
         if (bloqueoRef.current && !esEspecial) return;
+        anotarProgreso(datosActuales, ok);
         if (e.piktMira != null) onMando?.(e.piktMira, ok); // clic hecho con la mira de un mando micro:bit
 
         if (ok) {
@@ -961,6 +968,7 @@ function EngineBurbujas({ recurso, modo, hoja, setPuntuacionTotal, onFinish, onE
         clearInterval(timerRef.current);
         setIndiceFeedback(i);
         bloqueoRef.current = true;
+        anotarProgreso(preguntaActualRef.current, op.ok);
 
         if (op.ok) {
             playSound('CORRECT');

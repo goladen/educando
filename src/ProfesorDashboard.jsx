@@ -1233,6 +1233,8 @@ function ProfesorDashboardInterno({ usuario, googleToken, abrirEnlaceJuego = fal
                     <li style={styles.menuItem} onClick={() => navegar('CLASICO')}>Recursos Clásicos</li>
                     <li style={styles.menuItem} onClick={() => navegar('PRO')}>Recursos PRO</li>
                     <li style={styles.menuItem} onClick={() => navegar('LIVE')}>Recursos Live</li>   {/* ← NUEVO */}
+                    <li style={styles.menuItem} onClick={() => window.location.assign('/temas')}>📚 Temas por curso</li>
+                    <li style={styles.menuItem} onClick={() => window.location.assign('/primerospasos')}>🚀 Primeros pasos</li>
                     <li style={styles.menuItem} onClick={() => navegar('BUSCADOR_GLOBAL')}>Buscador de Recursos</li>
                     <li style={styles.menuItem} onClick={() => navegar('HERRAMIENTAS')}>Herramientas del Profesor</li>
                     {/* 📊 Presentaciones → ahora dentro de "Herramientas del Profesor" */}

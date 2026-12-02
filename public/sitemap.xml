@@ -21,6 +21,10 @@
   <url><loc>https://www.pikt.es/sintaxis</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
 
   <url><loc>https://www.pikt.es/mathle</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.pikt.es/temas</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.pikt.es/primerospasos</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.pikt.es/sobre</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.pikt.es/trigonometria</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://www.pikt.es/geometrix</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://www.pikt.es/calculo</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://www.pikt.es/ecuaciones</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>

@@ -4,6 +4,7 @@ import { db } from './firebase';
 import { conRecursosPikt } from './bancoPreguntas/recursosPikt';
 import { MATERIAS_PLATAFORMAS as MATERIAS } from './bancoPreguntas/datos/plataformas';
 import { guardarRegistroLocal } from './utils/registrosLocales';
+import { contenidoDeRecurso, registrarRespuesta } from './utils/progreso';
 import { ValoracionRecurso, OrdenRecursos, ordenarRecursos } from './components/ValoracionRecurso';
 import { contarJugada } from './utils/valoracionRecursos';
 import { collection, getDocs, query, where, limit, addDoc, doc, getDoc } from 'firebase/firestore';
@@ -1461,6 +1462,11 @@ function QuizPlataformasJuego({ onExit, recursoInicial = null, hojaInicial = nul
           ref.stations[si].answered=true;
           ref.ansBlocks.forEach(b=>{ if(b.stIdx===si){b.hit=true;b.shakeT=12;} });
           ref.answered++;
+          {
+            const del = ref.ansBlocks.filter(b => b.stIdx === si);
+            registrarRespuesta({ pregunta: ref.stations[si].qText, correcta: del.find(b => b.isCorrect)?.text, incorrectas: del.filter(b => !b.isCorrect).map(b => b.text), ok: !!blk.isCorrect,
+              contenido: contenidoDeRecurso(recursoActivo || { titulo: 'Plataformas' }, '') });
+          }
           const bx=blk.x+blk.w/2, by=blk.y+blk.h/2;
           if (blk.isCorrect) {
             snd('correct');

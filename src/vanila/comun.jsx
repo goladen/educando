@@ -60,7 +60,9 @@ const TEXTOS = {
         sinPalabras: 'Aún no hay palabras', enviar: '✔ Enviar', tilde: '´ Tilde', idioma: 'Idioma de juego',
         probarWordle: '¿Y un Wordle?', wordleDesc: 'Adivina la palabra secreta en 6 intentos, con el mismo diccionario.',
         pocoComun: 'poco común', masPalabras: 'palabras', fallos: 'fallos de tilde',
-        m: { corta: 'Mínimo 3 letras', repetida: 'Esa ya la tienes', noexiste: 'No está en el diccionario', faltatilde: '¡Le falta la tilde! Toca la letra para ponérsela', tildemal: 'La tilde no va ahí' },
+        reto: "Reto", retoDesc: "Ordena las letras y encuentra la palabra. Empiezas con 4 letras y cada acierto suma una más. ¿Llegarás a 10?", partidaReto: "Reto: de 4 a 10 letras", tiempoReto: "Tiempo por palabra", puntuacionReto: "Puntos: 10 por letra + los segundos que te sobren",
+        retoLetras: n => `Palabra de ${n} letras`, retoGanado: "¡Reto superado!", laPalabraEra: "La palabra era", retoNiveles: (a, t) => `${a} de ${t} niveles superados`, otraVez: "🔁 Otra vez",
+        m: { todas: "Tienes que usar todas las letras", corta: 'Mínimo 3 letras', repetida: 'Esa ya la tienes', noexiste: 'No está en el diccionario', faltatilde: '¡Le falta la tilde! Toca la letra para ponérsela', tildemal: 'La tilde no va ahí' },
         modal: { titulo: '📤 Enviar al profesor', nombre: 'Nombre y apellido', nombreP: 'Tu nombre completo', curso: 'Curso', cursoP: 'Ej: 2º ESO B', codigo: 'Código del profesor', cancelar: 'Cancelar', enviar: '📤 Enviar', enviando: 'Enviando…', enviado: '¡Informe enviado!', cerrar: 'Cerrar', errNombre: 'Escribe tu nombre.', errCodigo: 'Escribe el código del profesor.', noCodigo: 'Código no encontrado.' },
     },
     ca: {
@@ -84,7 +86,9 @@ const TEXTOS = {
         sinPalabras: 'Encara no hi ha paraules', enviar: '✔ Enviar', tilde: '´ Accent', idioma: 'Idioma de joc',
         probarWordle: 'I un Wordle?', wordleDesc: 'Endevina la paraula secreta en 6 intents, amb el mateix diccionari.',
         pocoComun: 'poc comuna', masPalabras: 'paraules', fallos: 'errors d\'accent',
-        m: { corta: 'Mínim 3 lletres', repetida: 'Aquesta ja la tens', noexiste: 'No és al diccionari', faltatilde: 'Hi falta l\'accent (o la ç / l·l)! Toca la lletra', tildemal: 'L\'accent no va aquí' },
+        reto: "Repte", retoDesc: "Ordena les lletres i troba la paraula. Comences amb 4 lletres i cada encert en suma una. Arribaràs a 10?", partidaReto: "Repte: de 4 a 10 lletres", tiempoReto: "Temps per paraula", puntuacionReto: "Punts: 10 per lletra + els segons que et sobrin",
+        retoLetras: n => `Paraula de ${n} lletres`, retoGanado: "Repte superat!", laPalabraEra: "La paraula era", retoNiveles: (a, t) => `${a} de ${t} nivells superats`, otraVez: "🔁 Torna-hi",
+        m: { todas: "Has de fer servir totes les lletres", corta: 'Mínim 3 lletres', repetida: 'Aquesta ja la tens', noexiste: 'No és al diccionari', faltatilde: 'Hi falta l\'accent (o la ç / l·l)! Toca la lletra', tildemal: 'L\'accent no va aquí' },
         modal: { titulo: '📤 Enviar al professor', nombre: 'Nom i cognom', nombreP: 'El teu nom complet', curso: 'Curs', cursoP: 'Ex: 2n ESO B', codigo: 'Codi del professor', cancelar: 'Cancel·lar', enviar: '📤 Enviar', enviando: 'Enviant…', enviado: 'Informe enviat!', cerrar: 'Tancar', errNombre: 'Escriu el teu nom.', errCodigo: 'Escriu el codi del professor.', noCodigo: 'Codi no trobat.' },
     },
     en: {
@@ -108,7 +112,9 @@ const TEXTOS = {
         sinPalabras: 'No words yet', enviar: '✔ Submit', tilde: '´', idioma: 'Game language',
         probarWordle: 'Fancy a Wordle?', wordleDesc: 'Guess the secret word in 6 tries, same dictionary.',
         pocoComun: 'rare', masPalabras: 'words', fallos: 'spelling slips',
-        m: { corta: 'At least 3 letters', repetida: 'You already have it', noexiste: 'Not in the dictionary', faltatilde: 'Check the spelling', tildemal: 'Check the spelling' },
+        reto: "Challenge", retoDesc: "Unscramble the letters to find the word. Start with 4 letters and get one more each time. Can you reach 10?", partidaReto: "Challenge: 4 to 10 letters", tiempoReto: "Time per word", puntuacionReto: "Points: 10 per letter + the seconds you have left",
+        retoLetras: n => `${n}-letter word`, retoGanado: "Challenge complete!", laPalabraEra: "The word was", retoNiveles: (a, t) => `${a} of ${t} levels cleared`, otraVez: "🔁 Play again",
+        m: { todas: "You must use all the letters", corta: 'At least 3 letters', repetida: 'You already have it', noexiste: 'Not in the dictionary', faltatilde: 'Check the spelling', tildemal: 'Check the spelling' },
         modal: { titulo: '📤 Send to teacher', nombre: 'Full name', nombreP: 'Your full name', curso: 'Class', cursoP: 'e.g. Year 8 B', codigo: 'Teacher code', cancelar: 'Cancel', enviar: '📤 Send', enviando: 'Sending…', enviado: 'Report sent!', cerrar: 'Close', errNombre: 'Write your name.', errCodigo: 'Write the teacher code.', noCodigo: 'Code not found.' },
     },
     fr: {
@@ -132,7 +138,9 @@ const TEXTOS = {
         sinPalabras: 'Pas encore de mots', enviar: '✔ Valider', tilde: '´ Accent', idioma: 'Langue du jeu',
         probarWordle: 'Et un Wordle ?', wordleDesc: 'Devine le mot secret en 6 essais, avec le même dictionnaire.',
         pocoComun: 'rare', masPalabras: 'mots', fallos: 'fautes d\'accent',
-        m: { corta: '3 lettres minimum', repetida: 'Tu l\'as déjà', noexiste: 'Pas dans le dictionnaire', faltatilde: 'Il manque un accent ! Touche la lettre', tildemal: 'Mauvais accent' },
+        reto: "Défi", retoDesc: "Remets les lettres en ordre pour trouver le mot. Tu commences avec 4 lettres, puis une de plus à chaque fois. Iras-tu jusqu'à 10 ?", partidaReto: "Défi : de 4 à 10 lettres", tiempoReto: "Temps par mot", puntuacionReto: "Points : 10 par lettre + les secondes restantes",
+        retoLetras: n => `Mot de ${n} lettres`, retoGanado: "Défi réussi !", laPalabraEra: "Le mot était", retoNiveles: (a, t) => `${a} niveaux réussis sur ${t}`, otraVez: "🔁 Rejouer",
+        m: { todas: "Utilise toutes les lettres", corta: '3 lettres minimum', repetida: 'Tu l\'as déjà', noexiste: 'Pas dans le dictionnaire', faltatilde: 'Il manque un accent ! Touche la lettre', tildemal: 'Mauvais accent' },
         modal: { titulo: '📤 Envoyer au prof', nombre: 'Nom et prénom', nombreP: 'Ton nom complet', curso: 'Classe', cursoP: 'Ex : 4e B', codigo: 'Code du professeur', cancelar: 'Annuler', enviar: '📤 Envoyer', enviando: 'Envoi…', enviado: 'Rapport envoyé !', cerrar: 'Fermer', errNombre: 'Écris ton nom.', errCodigo: 'Écris le code du professeur.', noCodigo: 'Code introuvable.' },
     },
 };

@@ -7,6 +7,7 @@ export const APPS_CALCULADORA = {
     FRACCIONES: { nombre: 'Fracciones', emoji: '🍰', ruta: '/fracciones', bloques: ['fracciones'] },
     CALCULO: { nombre: 'Cálculo Mental', emoji: '🧠', ruta: '/calculo', bloques: ['combinadas', 'memoria'] },
     GEOMETRIX: { nombre: 'Geometrix', emoji: '📐', ruta: '/geometrix', bloques: ['trigonometria', 'constantes', 'sexagesimal'] },
+    TRIGONOMETRIA: { nombre: 'Trigonometría', emoji: '🔺', ruta: '/trigonometria', bloques: ['trigonometria', 'sexagesimal'] },
     POLINOMIOS: { nombre: 'Álgebra', emoji: '✖️', ruta: '/polinomios', bloques: ['polinomios'] },
     FUNCIONES: { nombre: 'Funciones', emoji: '📈', ruta: '/funciones', bloques: ['logaritmos', 'constantes'] },
     'GEOMETRÍA_ANALÍTICA': { nombre: 'Geometría analítica', emoji: '♐', ruta: '/geometria_analitica', bloques: ['trigonometria'] },

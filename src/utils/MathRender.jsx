@@ -12,7 +12,8 @@ export const rad = (n, x) => (n === 2 ? `SQRT(${x})` : `ROOT(${n},${x})`);
 export const potStr = (a, m) => (m === 1 ? `${a}` : `${a}^{${m}}`);
 
 const findMatch = (s, openIdx) => { let d = 0; for (let i = openIdx; i < s.length; i++) { const c = s[i]; if (c === '(') d++; else if (c === ')') { d--; if (d === 0) return i; } } return -1; };
-const splitTopComma = (s) => { let d = 0; for (let i = 0; i < s.length; i++) { const c = s[i]; if (c === '(') d++; else if (c === ')') d--; else if (c === ',' && d === 0) return [s.slice(0, i), s.slice(i + 1)]; } return [s, '']; };
+// «¦» separa numerador y denominador cuando dentro hay decimales con coma: FRAC(2,5¦4)
+const splitTopComma = (s) => { const sep = s.includes('¦') ? '¦' : ','; let d = 0; for (let i = 0; i < s.length; i++) { const c = s[i]; if (c === '(') d++; else if (c === ')') d--; else if (c === sep && d === 0) return [s.slice(0, i), s.slice(i + 1)]; } return [s, '']; };
 
 const findBrace = (s, openIdx) => { let d = 0; for (let i = openIdx; i < s.length; i++) { if (s[i] === '{') d++; else if (s[i] === '}') { d--; if (d === 0) return i; } } return s.length - 1; };
 

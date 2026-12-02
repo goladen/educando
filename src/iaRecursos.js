@@ -286,7 +286,7 @@ export function validarRosco(crudo) {
     return preguntas.sort((a, b) => a.letra.localeCompare(b.letra));
 }
 
-function validarOpcionMultiple(crudo) {
+export function validarOpcionMultiple(crudo) {
     const vistas = new Set();
     const preguntas = [];
     for (const q of crudo) {
@@ -328,7 +328,7 @@ export function validarProblemasFQ(crudo) {
     }).filter(Boolean);
 }
 
-function validarParejas(crudo) {
+export function validarParejas(crudo) {
     const vistosA = new Set();
     const vistosB = new Set();
     const parejas = [];

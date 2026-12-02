@@ -2,6 +2,7 @@ import React from 'react';
 import { leerNumeroEs } from '../generadorProblemasNumeros';
 import { renderMath } from '../utils/MathRender';
 import { leerNumero } from '../unidades/magnitudes.js';
+import { Llave, Paso as PasoSistema } from '../sistemas/UISistemas.jsx';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  FUENTES DE TEXTO para las fichas de Math World
@@ -17,6 +18,8 @@ import { leerNumero } from '../unidades/magnitudes.js';
 //      sm?: solución en notación matemática; un paso puede ser { m: '…' },
 //      r?: [{ etiqueta?, tipo: 'num'|'frac'|'texto'|'opcion'|'lista', v, unidad?, opciones?, tol? }] }
 //      ('lista': varios números en cualquier orden, separados por «;», v = [números])
+//      sis?: [filas] → sistema de ecuaciones con su llave (pre?: pregunta encima); un paso puede ser
+//      { t, m: [..], sis: [..], mat } (ver src/sistemas/) y r.tipo 'pares' son varias soluciones (x ; y)
 //  Un tipo puede tener categorias: [[k, label]] → selector extra por ejercicio
 //  (ej.catProb), que llega como 2.º argumento: gen(nivel, catProb).
 //  def.Visual({ ap, size, solucion }): dibujo; si ap.v.enSolucion también sale en la solución.
@@ -90,6 +93,16 @@ export const comprobador = (q) => (valor) => {
         const ok = unicos.length === esperado.length && esperado.every(e => unicos.some(v => Math.abs(v - e) <= tol));
         return { ok, nota: ok ? null : `Son ${esperado.length} raíces distintas` };
     }
+    // Varias soluciones de un sistema: «(3 ; 1) (−2 ; 4)» en cualquier orden
+    if (q.tipo === 'pares') {
+        const grupos = [...String(valor || '').matchAll(/\(([^()]*)\)/g)].map(m => m[1]);
+        const pares = grupos.map(t => (t.includes(';') ? t.split(';') : /,\s/.test(t) ? t.split(/,\s+/) : t.split(',')).map(leerFrac));
+        if (!pares.length || pares.some(p => p.some(Number.isNaN))) return null;
+        const mismo = (a, b) => a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) <= (q.tol ?? 0.01));
+        const unicos = pares.filter((p, i) => pares.findIndex(o => mismo(o, p)) === i);
+        const ok = unicos.length === q.v.length && q.v.every(s => unicos.some(p => mismo(p, s)));
+        return { ok, nota: ok ? null : q.v.length === 1 ? 'Hay 1 solución' : `Son ${q.v.length} soluciones: (x ; y) (x ; y)…` };
+    }
     if (q.tipo === 'texto') {
         const t = normalizar(valor);
         if (!t) return null;
@@ -106,8 +119,10 @@ export const comprobador = (q) => (valor) => {
 
 // ── Fuente a partir de la definición ─────────────────────────────────────────
 // Paso de la solución: texto o { m } en notación matemática
-const Paso = ({ p, size }) => (p && typeof p === 'object' ? renderMath(p.m, false, size) : <>{p}</>);
-const PasosLinea = ({ pasos, size }) => pasos.map((p, i) => <React.Fragment key={i}>{i > 0 && ' · '}<Paso p={p} size={size} /></React.Fragment>);
+const esPasoSistema = (p) => p && typeof p === 'object' && (p.t || p.sis || p.mat || Array.isArray(p.m));
+const Paso = ({ p, size }) => (esPasoSistema(p) ? <PasoSistema p={p} size={size} /> : p && typeof p === 'object' ? renderMath(p.m, false, size) : <>{p}</>);
+const PasosLinea = ({ pasos, size }) => (pasos.some(esPasoSistema) ? pasos.map((p, i) => <div key={i} style={{ marginTop: 2 }}><Paso p={p} size={size} /></div>) : <PasosSeguidos pasos={pasos} size={size} />);
+const PasosSeguidos = ({ pasos, size }) => pasos.map((p, i) => <React.Fragment key={i}>{i > 0 && ' · '}<Paso p={p} size={size} /></React.Fragment>);
 
 export const crearFuente = (def) => {
     const tipoDe = (x) => def.tipos[x.tipo] || Object.values(def.tipos)[0];
@@ -131,7 +146,9 @@ export const crearFuente = (def) => {
     // ap.img: imagen (misma web o con CORS, para que salga en el PDF) · def.Visual: dibujo propio del tema
     const Visual = def.Visual;
     const Enunciado = ({ ap, size = '1.4rem' }) => {
-        const texto = ap.m
+        const texto = ap.sis
+            ? <div style={{ color: '#2c3e50', fontWeight: 600 }}>{ap.pre && <div style={{ fontSize: `calc(${size} * 0.62)`, marginBottom: 4 }}>{ap.pre}</div>}<Llave filas={ap.sis} size={`calc(${size} * 0.92)`} /></div>
+            : ap.m
             ? <span style={{ color: '#2c3e50', fontWeight: 600 }}>{renderMath(ap.m, false, `calc(${size} * 0.95)`)}</span>
             : ap.largo
             ? <p style={{ margin: 0, fontSize: `calc(${size} * 0.62)`, lineHeight: 1.5, color: '#2c3e50', fontWeight: 600, whiteSpace: 'pre-line' }}>{ap.e}</p>
@@ -143,7 +160,7 @@ export const crearFuente = (def) => {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-start' }}>
                 {ap.img && <img src={ap.img} alt="" crossOrigin="anonymous" style={{ height: `calc(${size} * ${ap.imgAlto || 3.2})`, maxWidth: '100%', objectFit: 'contain', borderRadius: 8, border: '1px solid #eee', background: 'white' }} />}
                 {conVisual && <Visual ap={ap} size={size} />}
-                {(ap.e || ap.m) && texto}
+                {(ap.e || ap.m || ap.sis) && !ap.v?.oculto && texto}
             </div>
         );
     };

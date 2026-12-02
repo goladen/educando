@@ -7,6 +7,8 @@ import {
     borrarTodo,
     metaDe,
 } from '../utils/registrosLocales';
+import { cambiarPerfil, perfilActual, perfilDeCuenta, perfiles } from '../utils/progreso';
+import { validarNombre } from '../utils/filtroNombres';
 import useAvatarLocal from '../hooks/useAvatarLocal';
 import { borrarAvatarLocal } from '../utils/avatarLocal';
 import AvatarSVG from './avatar/AvatarSVG';
@@ -140,6 +142,48 @@ function TarjetaAvatar({ avatar, onEditar }) {
     );
 }
 
+// ─── Quién juega: las partidas son de cada nombre (igual que «Mi progreso») ─
+function QuienJuega({ onCambio }) {
+    const [abierto, setAbierto] = useState(false);
+    const [nombre, setNombre] = useState('');
+    const [error, setError] = useState('');
+    const actual = perfilActual();
+    const cuenta = perfilDeCuenta();
+    const enCuenta = !!actual && actual === cuenta;
+    const elegir = (n) => {
+        const limpio = String(n || '').trim();
+        if (limpio.length < 2) { setError('Escribe tu nombre.'); return; }
+        const v = validarNombre(limpio);
+        if (!v.ok) { setError(v.mensaje); return; }
+        cambiarPerfil(limpio); setAbierto(false); setNombre(''); setError(''); onCambio();
+    };
+    const pill = { background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.18)', color: 'white', borderRadius: 20, padding: '5px 12px', cursor: 'pointer', fontSize: '0.82rem', fontFamily: 'inherit' };
+    return (
+        <div style={{ marginBottom: 14 }}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                <span style={{ fontWeight: 700 }}>👤 {actual || 'Sin nombre'}</span>
+                {enCuenta ? <span style={{ color: '#7dd3fc', fontSize: '0.82rem' }}>☁️ en tu cuenta</span>
+                    : <button onClick={() => setAbierto(a => !a)} style={pill}>{abierto ? 'Cancelar' : actual ? 'Cambiar' : '¿Quién eres?'}</button>}
+                <button onClick={() => window.location.assign('/temas/progreso')} style={{ ...pill, background: 'rgba(241,196,15,0.15)', borderColor: 'rgba(241,196,15,0.4)', color: '#f1c40f' }}>📈 Mi progreso</button>
+            </div>
+            {abierto && (
+                <div style={{ marginTop: 10, background: 'rgba(255,255,255,0.05)', borderRadius: 12, padding: 10 }}>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+                        {perfiles().filter(p => p !== cuenta).map(p => <button key={p} onClick={() => elegir(p)} style={{ ...pill, background: p === actual ? '#f1c40f' : pill.background, color: p === actual ? '#1e272e' : 'white' }}>{p}</button>)}
+                    </div>
+                    <form onSubmit={e => { e.preventDefault(); elegir(nombre); }} style={{ display: 'flex', gap: 6 }}>
+                        <input autoFocus value={nombre} maxLength={40} onChange={e => { setNombre(e.target.value); setError(''); }} placeholder="Tu nombre" aria-label="Tu nombre"
+                            style={{ flex: 1, minWidth: 0, padding: '8px 10px', borderRadius: 9, border: '1px solid rgba(255,255,255,0.25)', background: 'rgba(0,0,0,0.25)', color: 'white', fontFamily: 'inherit' }} />
+                        <button type="submit" style={{ ...pill, background: '#f1c40f', color: '#1e272e', fontWeight: 800 }}>Soy yo</button>
+                    </form>
+                    {error && <div style={{ color: '#fca5a5', marginTop: 6, fontSize: '0.85rem' }}>⚠ {error}</div>}
+                </div>
+            )}
+            {!actual && !abierto && <div style={{ color: '#8c97a1', fontSize: '0.8rem', marginTop: 6 }}>Si compartís el ordenador, que cada uno ponga su nombre: así cada uno ve solo sus partidas.</div>}
+        </div>
+    );
+}
+
 // ─── Componente principal ────────────────────────────────────────────────────
 export default function MisRegistros({ onClose, tipoInicial = null }) {
     const [resumen, setResumen] = useState(() => getResumenRegistros());
@@ -148,8 +192,12 @@ export default function MisRegistros({ onClose, tipoInicial = null }) {
     const [avatar, setAvatar] = useAvatarLocal();
     const [editandoAvatar, setEditandoAvatar] = useState(false);
 
-    // Refrescar el resumen tras cualquier borrado.
+    // Refrescar el resumen tras cualquier borrado o cambio de nombre.
     const refrescar = () => setResumen(getResumenRegistros());
+    useEffect(() => {
+        window.addEventListener('pikt-progreso', refrescar);
+        return () => window.removeEventListener('pikt-progreso', refrescar);
+    }, []);
 
     useEffect(() => {
         if (resumen.length === 0) setTipoActivo(null);
@@ -163,8 +211,10 @@ export default function MisRegistros({ onClose, tipoInicial = null }) {
 
     return (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.78)', zIndex: 10001, display: 'flex', justifyContent: 'center', alignItems: 'center', padding: 16 }} onClick={onClose}>
-            <div onClick={(e) => e.stopPropagation()} style={{ background: '#1e272e', border: '1px solid rgba(255,255,255,0.15)', borderRadius: 20, width: '100%', maxWidth: 480, padding: '24px 26px', color: 'white', fontFamily: "'Segoe UI',sans-serif", boxShadow: '0 20px 60px rgba(0,0,0,0.6)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
+            <div onClick={(e) => e.stopPropagation()} style={{ background: '#1e272e', border: '1px solid rgba(255,255,255,0.15)', borderRadius: 20, width: '100%', maxWidth: 480, padding: '0 26px 24px', color: 'white', fontFamily: "'Segoe UI',sans-serif", boxShadow: '0 20px 60px rgba(0,0,0,0.6)',
+                // Con muchos juegos el panel no cabe: scroll dentro (cabecera fija)
+                boxSizing: 'border-box', maxHeight: 'calc(100vh - 32px)', overflowY: 'auto', overscrollBehavior: 'contain' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18, position: 'sticky', top: 0, zIndex: 1, background: '#1e272e', padding: '24px 0 10px' }}>
                     <h3 style={{ margin: 0, fontSize: '1.1rem', color: '#f1c40f' }}>{editandoAvatar ? '🎭 Mi avatar' : '📋 Mis registros'}</h3>
                     <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#aaa', fontSize: '1.3rem' }}>✕</button>
                 </div>
@@ -176,6 +226,7 @@ export default function MisRegistros({ onClose, tipoInicial = null }) {
                         onCancelar={() => setEditandoAvatar(false)}
                     />
                 ) : <>
+                {!tipoActivo && <QuienJuega onCambio={refrescar} />}
                 {!tipoActivo && <TarjetaAvatar avatar={avatar} onEditar={() => setEditandoAvatar(true)} />}
                 {resumen.length === 0 ? (
                     <div style={{ textAlign: 'center', padding: '34px 0', color: '#8c97a1' }}>
@@ -206,7 +257,7 @@ export default function MisRegistros({ onClose, tipoInicial = null }) {
                             <div style={{ marginTop: 18, background: 'rgba(231,76,60,0.15)', border: '1px solid rgba(231,76,60,0.4)', borderRadius: 12, padding: '14px 15px' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, marginBottom: 6 }}>⚠️ Atención</div>
                                 <div style={{ fontSize: '0.86rem', color: '#e9eef2', marginBottom: 12 }}>
-                                    Se borrarán <b>todos</b> los registros de <b>todos</b> los juegos de este dispositivo. Esta acción no se puede deshacer.
+                                    Se borrarán <b>todos</b> los registros de <b>todos</b> los juegos {perfilActual() ? <>de <b>{perfilActual()}</b></> : 'de este dispositivo'}. Esta acción no se puede deshacer.
                                 </div>
                                 <div style={{ display: 'flex', gap: 9, justifyContent: 'flex-end' }}>
                                     <button onClick={() => setConfirmarTodo(false)} style={{ padding: '8px 14px', borderRadius: 9, border: '1px solid rgba(255,255,255,0.3)', background: 'transparent', color: 'white', cursor: 'pointer' }}>Cancelar</button>

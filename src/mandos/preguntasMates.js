@@ -113,13 +113,15 @@ function opcionesFalsas(q, correcta, pool) {
 }
 
 /** Ejercicio de una ficha → pregunta del quiz, o null si no se puede jugar en ese modo. */
-function aPregunta(fuente, ap, { numerico, maxNum, pool = [] }) {
+function aPregunta(fuente, ap, { numerico, maxNum, pool = [], nivel = 1 }) {
   if (ap.noJuego) return null; // p. ej. «une con flechas»: solo para papel y pizarra
   const q = elegirRespuesta(fuente, ap);
   if (!q) return null;
   const base = {
     texto: '', ap, Enunciado: fuente.Enunciado, tema: fuente.nombre, emoji: fuente.emoji,
     instruccion: fuente.titulos?.[ap.tipo] || '', etiqueta: q.etiqueta || '',
+    // Progreso por contenidos (utils/progreso.js): misma clave que los temas
+    contenido: { clave: `m:${fuente.id}.${ap.tipo}`, nombre: `${fuente.nombre}: ${String(fuente.tipos?.[ap.tipo]?.label || ap.tipo).replace(/^[^\p{L}\p{N}]+/u, '').trim()}`, ej: { fuente: fuente.id, tipo: ap.tipo, nivel } },
   };
   if (numerico) {
     if (q.tipo === 'opcion' || esTexto(q)) return null;
@@ -176,7 +178,7 @@ export function generarPreguntasMates(seleccion, n, { nivel, numerico, maxNum })
     const out = [];
     for (const ap of aps) {
       if (out.length >= porTipo) break;
-      const p = convertirSeguro(fuente, ap, { numerico, maxNum, pool });
+      const p = convertirSeguro(fuente, ap, { numerico, maxNum, pool, nivel });
       if (p) out.push(p);
     }
     return out;

@@ -25,6 +25,7 @@ import {
 import { barajar } from '../utils/normalizarPreguntas';
 import { sonidoActivo, setSonidoActivo } from '../utils/sonidosFeedback';
 import { guardarRegistroLocal } from '../utils/registrosLocales';
+import { registrarRespuesta } from '../utils/progreso';
 import { MODOS, feedbackMando } from '../mandos/mandosMicrobit.js';
 import ChipAntena from '../mandos/ChipAntena.jsx';
 import { useMandosOvni, PilotoEnJuego } from '../ovniMandos.jsx';
@@ -424,6 +425,12 @@ export default function InvasoresArcade({ onExit, recurso = null, varianteInicia
       const a = previo[i];
       if (!a) return;
       if (j.nivel > a.nivel) subio = true;
+      // Progreso por contenidos: solo con un jugador (con varios no se sabe quién es quién)
+      const ult = j.historial[j.historial.length - 1];
+      if (jugadores.length === 1 && !config.mandos && ult?.pregunta && ult !== a.historial[a.historial.length - 1]) {
+        const p = ult.pregunta;
+        registrarRespuesta({ pregunta: p.enunciado, correcta: p.correcta, incorrectas: (p.opciones || []).filter((o) => o !== p.correcta), ok: ult.ok && !a.ultimaErronea, contenido: p.contenido, repasable: !!p.orig || !!p.contenido?.clave?.startsWith('r:') });
+      }
       if (!config.mandos) return;
       const id = ctrlRef.current.pilotos[i];
       const dPuntos = j.puntos - a.puntos;

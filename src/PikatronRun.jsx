@@ -6,6 +6,7 @@ import pikatronImg from './assets/pikatron-sprite.png';
 import coinImgFile from './assets/moneda.png'; // <--- AÑADE ESTO
 import { db } from './firebase';
 import { guardarRegistroLocal } from './utils/registrosLocales';
+import { contenidoDeRecurso, registrarRespuesta } from './utils/progreso';
 import { dibujarAjustado, letraAjustada } from './utils/encajeTexto';
 import { collection, addDoc, query, where, orderBy, limit, getDocs, doc, getDoc } from 'firebase/firestore';
 // --- IMPORTACIÓN DE FONDOS ---
@@ -176,6 +177,7 @@ export default function PikatronRun({ recurso, onExit, usuario, modoOlimpico = f
     // ESTADOS
     const [gameState, setGameState] = useState('SETUP');
     const [score, setScore] = useState(0);
+    const [cuenta, setCuenta] = useState({ ok: 0, mal: 0 }); // respuestas acertadas / falladas (para el % del informe)
     const mandosApi = useRef(null);
 
     // --- NUEVO: CRONÓMETRO Y LÓGICA OLÍMPICA ---
@@ -380,6 +382,7 @@ export default function PikatronRun({ recurso, onExit, usuario, modoOlimpico = f
         gameRef.current.vidas = 3;
         setLives(3);
         setScore(0);
+        setCuenta({ ok: 0, mal: 0 });
         cargarNivel(0);
     };
 
@@ -449,6 +452,7 @@ export default function PikatronRun({ recurso, onExit, usuario, modoOlimpico = f
         gameRef.current.currentAnswers = mixedAnswers;
         gameRef.current.nextAnswerIndex = 0;
         gameRef.current.qIndex = index;
+        gameRef.current.qDatos = { pregunta: p.pregunta || p.q, correcta, incorrectas };
         setPreguntaActual(p.pregunta || p.q);
         gameRef.current.obstacles = [];
     };
@@ -550,6 +554,8 @@ export default function PikatronRun({ recurso, onExit, usuario, modoOlimpico = f
                     pika.y + paddingY < obs.y + obs.height
                 ) {
                     const cx = obs.x + obs.width / 2;
+                    registrarRespuesta({ ...G.qDatos, ok: !!obs.data.isCorrect, contenido: contenidoDeRecurso(recurso, hojaJugada) });
+                    setCuenta(c => (obs.data.isCorrect ? { ...c, ok: c.ok + 1 } : { ...c, mal: c.mal + 1 }));
                     if (obs.data.isCorrect) {
                         playSound('RES_COR');
                         setScore(s => s + G.puntosAcierto);
@@ -1088,7 +1094,7 @@ export default function PikatronRun({ recurso, onExit, usuario, modoOlimpico = f
                                     <button onClick={onExit} style={{ marginTop: 16, background: 'none', border: 'none', color: '#888', cursor: 'pointer', fontSize: '1rem' }}>Salir</button>
                                     {mostrarEnvio && (
                                         <ModalEnviarProfe
-                                            datos={{ recursoId: recurso.id, recursoTitulo: recurso.titulo, hoja: hojaJugada, aciertos: score }}
+                                            datos={{ recursoId: recurso.id, recursoTitulo: recurso.titulo, hoja: hojaJugada, aciertos: score, ok: cuenta.ok, mal: cuenta.mal }}
                                             onClose={() => setMostrarEnvio(false)}
                                         />
                                     )}
@@ -1238,7 +1244,8 @@ function ModalEnviarProfeBase({ datos, onClose }) {
                 tipo: 'PIKATRON', modalidad: 'Individual', fecha: new Date(),
                 recursoId: datos.recursoId, recursoTitulo: datos.recursoTitulo,
                 hoja: datos.hoja, codigoProfesor: code,
-                jugadores: [{ nombre: nombre.trim(), curso: curso.trim(), aciertos: datos.aciertos, fallos: 0, hoja: datos.hoja }],
+                // aciertos/fallos = respuestas; puntos = marcador del juego (antes iba en «aciertos» y el % salía 0)
+                jugadores: [{ nombre: nombre.trim(), curso: curso.trim(), aciertos: datos.ok ?? 0, fallos: datos.mal ?? 0, intentos: (datos.ok ?? 0) + (datos.mal ?? 0), porcentaje: (datos.ok ?? 0) + (datos.mal ?? 0) > 0 ? Math.round(((datos.ok ?? 0) / ((datos.ok ?? 0) + (datos.mal ?? 0))) * 100) : 0, puntos: datos.aciertos ?? 0, hoja: datos.hoja }],
             });
             guardarRegistroLocal('PIKATRON', {
                 titulo: datos.recursoTitulo, aciertos: datos.aciertos,

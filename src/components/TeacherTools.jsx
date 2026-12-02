@@ -6,7 +6,6 @@ import ToolExportarGoogleSheets from './ToolExportarGoogleSheets';
 import ToolGeneradorGoogleForms from './ToolGeneradorGoogleForms';
 import ToolConversorRecursos from './ToolConversorRecursos';
 import FotoARecurso from './FotoARecurso';
-import FotoAOmni from './FotoAOmni';
 import VideoAPre from './VideoAPresentacion';
 import InformesJuegos from './InformesJuegos2';
 import AdminRecursosUploader from './AdminRecursosUploader';
@@ -23,7 +22,6 @@ const ADMIN_EMAIL = 'goladen@gmail.com';
 
 export default function TeacherTools({ usuario, googleToken, perfilProfesor, onOpenEditorOmni }) {
     const [herramientaActiva, setHerramientaActiva] = useState(null);
-    const [showFotoOmni, setShowFotoOmni] = useState(false);
     const [presentacionEditar, setPresentacionEditar] = useState(null); // null = lista, {} = nueva, obj = editar
     const isAdmin = usuario?.email === ADMIN_EMAIL;
 
@@ -126,18 +124,6 @@ export default function TeacherTools({ usuario, googleToken, perfilProfesor, onO
            
            
            
-            {/* Foto → Omni: overlay modal */}
-            {showFotoOmni && (
-                <FotoAOmni
-                    onClose={() => setShowFotoOmni(false)}
-                    onResourceExtracted={recurso => {
-                        setShowFotoOmni(false);
-                        onOpenEditorOmni?.(recurso);
-                    }}
-                />
-            )}
-            
-
             <div style={{ textAlign: 'center', marginBottom: '40px' }}>
                 <h2 style={{ color: '#2c3e50', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
                     <Wrench size={32} /> Herramientas del Profesor
@@ -206,7 +192,7 @@ export default function TeacherTools({ usuario, googleToken, perfilProfesor, onO
                     </div>
                     <h3 style={{ margin: '0 0 10px 0', color: '#2c3e50' }}>Foto → Recurso</h3>
                     <p style={{ margin: 0, color: '#666', fontSize: '0.9rem' }}>
-                        Fotografía un examen o ficha y la IA extrae las preguntas para Pasapalabra, Aparejados, Quiz...
+                        Con tu propia IA: convierte la foto o PDF de un examen o ficha en preguntas para Pasapalabra, Aparejados, Quiz...
                     </p>
                 </div>
 

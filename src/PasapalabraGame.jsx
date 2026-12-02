@@ -4,6 +4,7 @@ import { db } from './firebase';
 import { doc, updateDoc, addDoc, getDoc, collection, query, where, getDocs, orderBy, limit, getCountFromServer,increment } from 'firebase/firestore';
 import confetti from 'canvas-confetti';
 import { guardarRegistroLocal } from './utils/registrosLocales';
+import { contenidoDeRecurso, registrarRespuesta } from './utils/progreso';
 import { factorLetra, letraAjustada } from './utils/encajeTexto';
 import { BotonPantallaDual, esMitadDual } from './components/JuegoDual';
 
@@ -401,6 +402,8 @@ export default function PasapalabraGame({ recurso, usuario, alTerminar, modoOlim
 
             {fase === 'JUEGO' && (
                 <Tablero
+                recurso={recurso}
+                hoja={hojaSeleccionada}
                 jugadores={jugadores}
                 setJugadores={setJugadores}
                 turno={turno}
@@ -594,7 +597,7 @@ function TecladoPasapalabra({ color, bloqueado, onLetra, onBorrar, onEnviar, onP
 }
 
 // --- MOTOR DEL JUEGO (Tablero) ---
-const Tablero = ({ jugadores, setJugadores, turno, setTurno, modoDuelo, playSound, onFinish, modoOlimpico = false, onOlimpicoFinish = null }) => {
+const Tablero = ({ recurso, hoja, jugadores, setJugadores, turno, setTurno, modoDuelo, playSound, onFinish, modoOlimpico = false, onOlimpicoFinish = null }) => {
     const [input, setInput] = useState('');
     const [pausado, setPausado] = useState(false);
     const [datosError, setDatosError] = useState(null);
@@ -696,6 +699,7 @@ const Tablero = ({ jugadores, setJugadores, turno, setTurno, modoDuelo, playSoun
             const clean = (t) => t ? t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim() : "";
             const respUsuario = clean(input);
             const respCorrecta = clean(item.respuesta || item.correcta);
+            if (!modoDuelo) registrarRespuesta({ pregunta: item.pregunta, correcta: item.respuesta || item.correcta, ok: respUsuario === respCorrecta, contenido: contenidoDeRecurso(recurso, hoja) });
 
             if (respUsuario === respCorrecta) {
                 item.estado = 'acierto';

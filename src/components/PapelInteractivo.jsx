@@ -8,7 +8,6 @@ import { useEffect, useMemo, useState, lazy, Suspense } from 'react';
 import { collection, getDocs, query, where, addDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import MathText from './MathText';
-import FotoAOmni from './FotoAOmni';
 import {
   promptHojaAOmni, interpretarOmni, interpretarLote, promptCorreccion, interpretarCorreccion, claveRespuestas, cuenta,
   NIVELES_PAPEL, IDIOMAS_PAPEL,
@@ -176,7 +175,6 @@ function PasoCrear({ usuario, onOpenEditorOmni }) {
   const [error, setError] = useState('');
   const [recurso, setRecurso] = useState(null);
   const [probando, setProbando] = useState(false);
-  const [auto, setAuto] = useState(false);
   const [lote, setLote] = useState(null);
   const set = (k) => (e) => setConfig(c => ({ ...c, [k]: e.target.value }));
 
@@ -275,13 +273,6 @@ function PasoCrear({ usuario, onOpenEditorOmni }) {
         </button>
       </Paso>
 
-      <div style={{ marginTop: 14, fontSize: 12, color: '#94A3B8', textAlign: 'center' }}>
-        ¿Prefieres que lo haga PIKT a partir de una foto? <button onClick={() => setAuto(true)} style={s.link}>⚡ Extracción automática con Gemini</button>
-      </div>
-      {auto && (
-        <FotoAOmni onClose={() => setAuto(false)}
-          onResourceExtracted={r => { setAuto(false); onOpenEditorOmni?.({ ...r, ordenFijo: true, origenPapel: true }); }} />
-      )}
     </div>
   );
 }

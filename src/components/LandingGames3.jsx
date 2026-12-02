@@ -61,6 +61,7 @@ const LenguaApp = lazy(() => import('../lengua/LenguaApp'));
 const PatioJuegos = lazy(() => import('../patio/PatioJuegos'));
 const Listening = lazy(() => import('../ListeningGame'));
 const Geometrix = lazy(() => import('../Geometrix'));
+const Trigonometria = lazy(() => import('../trigonometria/Trigonometria'));
 const CalculoMental = lazy(() => import('../CalculoMental'));
 const CalculoDinero = lazy(() => import('../CalculoDinero'));
 const Fracciones = lazy(() => import('../Fracciones'));
@@ -183,6 +184,7 @@ import imgMathle from '../assets/icono_mathle.png';
 import imgPilive from '../assets/icono_pilive.png';
 import imgSopa from '../assets/icono_sopa.png';
 import imgOlympic from '../assets/icono_olympic.png';
+import NuevoBadge from './NuevoBadge';
 
 
 // ─── SOLAR SYSTEM APP ────────────────────────────────────────────────────────
@@ -663,7 +665,7 @@ export const APPS = [
     {
         id: 'VANILA',
         name: 'VaniLa',
-        desc: 'Forma palabras con 9 letras, ¡con su tilde! Solo, en duelo escalando la montaña o en tablero con amigos. ES · CA · EN · FR.',
+        desc: 'Forma palabras con 9 letras, ¡con su tilde! Solo, reto de 4 a 10 letras, en duelo escalando la montaña o en tablero con amigos. ES · CA · EN · FR.',
         color: '#A78BFA',
         emoji: '🔤',
         img: imgVaniLa,
@@ -834,6 +836,7 @@ export const APPS = [
         shareable: true
     },
     // --- JUEGOS DE MATEMÁTICAS (Saldrán en la segunda pantalla) ---
+    { id: 'TRIGONOMETRIA', name: 'Trigonometría', desc: 'Triángulos, seno y coseno, problemas reales, identidades y ecuaciones.', color: '#0284c7', emoji: '🔺', isMath: true, shareable: true, shareUrl: `${typeof window !== 'undefined' ? window.location.origin : ''}/trigonometria` },
     { id: 'GEOMETRIX', name: 'Geometrix', desc: 'Áreas, volúmenes y regla virtual.', color: '#009688', emoji: '📐', isMath: true, shareable: true },
     {
         id: 'CALCULO',
@@ -887,7 +890,7 @@ export const APPS = [
     {
         id: 'ECUACION_SISTEMAS',
         name: 'Sistemas de Ecuaciones',
-        desc: 'Resuelve sistemas 2x2, 3x3 y retos visuales.',
+        desc: 'Teoría, ejercicios y problemas: dibujos, 2×2, 3×3, no lineales y fichas PDF.',
         color: '#6c5ce7',
         emoji: '🧮',
         isMath: true,
@@ -1026,7 +1029,7 @@ export const GAME_INFO = {
     },
     VANILA: {
         descripcion: 'Juego de palabras al estilo de los concursos de letras, en español, catalán, inglés y francés: salen 9 letras y hay que formar todas las palabras posibles escribiendo bien la tilde (y la ç o la l·l en catalán): tocando una letra de la palabra se le pone. Las palabras se comprueban con los diccionarios ortográficos de LibreOffice (cientos de miles de formas, con plurales y conjugaciones). Al acabar cada ronda se muestran la palabra más larga posible y las tildes a repasar. Desde el menú se puede saltar al Wordle, que usa el mismo diccionario.',
-        tipoPreguntas: 'Tres modos. Solo: 1, 3 o 5 rondas de 30 s a 2 min, con sorteo automático o pidiendo «vocal / consonante». Duelo: dos jugadores en la misma pantalla con las mismas letras, que cambian cada 20-90 s; cada punto sube a su escalador por la montaña y gana quien llega antes a la cumbre (50-200 puntos). Tablero: tipo Scrabble, de 2 a 6 jugadores por turnos con 9 letras cada uno, cruzando las palabras en un tablero de 15×15 con casillas de premio; se juega en el mismo dispositivo (cada uno destapa sus letras en su turno y lo pasa, como el dominó) u online, cada uno en el suyo.',
+        tipoPreguntas: 'Cuatro modos. Solo: 1, 3 o 5 rondas de 30 s a 2 min, con sorteo automático o pidiendo «vocal / consonante». Reto: aparece una palabra de 4 letras desordenada y hay que encontrarla antes de que acabe el tiempo (15-90 s por palabra); con cada acierto la siguiente tiene una letra más, y el reto se supera al resolver la de 10. Duelo: dos jugadores en la misma pantalla con las mismas letras, que cambian cada 20-90 s; cada punto sube a su escalador por la montaña y gana quien llega antes a la cumbre (50-200 puntos). Tablero: tipo Scrabble, de 2 a 6 jugadores por turnos con 9 letras cada uno, cruzando las palabras en un tablero de 15×15 con casillas de premio; se juega en el mismo dispositivo (cada uno destapa sus letras en su turno y lo pasa, como el dominó) u online, cada uno en el suyo.',
         biblioteca: 'No necesita recursos: las letras se sortean y se comprueban con el diccionario integrado de cada idioma.',
         multiplayer: 'Individual (con envío al profesor), duelo de 2 jugadores en el mismo dispositivo y tablero de 2 a 6 jugadores en el mismo dispositivo o la pizarra (pasándolo por turnos) u online con sala, código y QR (el profesor puede proyectar el tablero).',
         materias: ['Lengua y Literatura', 'Inglés', 'Francés', 'Catalán'],
@@ -1050,10 +1053,10 @@ export const GAME_INFO = {
     },
     BINGO: {
         descripcion: 'Bingo de 90 bolas para la clase con un cantor automático: saca las bolas solo, con el ruido del bombo, pausas dramáticas y la voz de un locutor de sala de bingo («el 15… ¡la niña bonita!», «el 22… ¡los dos patitos!», «el 56… ¡cinco, seis!»). Panel del 1 al 90 que se va iluminando y lista de las bolas que han salido.',
-        tipoPreguntas: 'Seis modos: Clásico (los números), Sumas, Restas, Multiplicaciones y divisiones, Divisiones y Mezcla. En los de operaciones se canta la operación, se deja tiempo para calcular y luego se dice el resultado, que es lo que se marca en el cartón. Nivel fácil o difícil y tiempo entre bolas ajustable.',
-        biblioteca: 'No necesita recursos. Cartones para imprimir (3 o 6 por folio, con color y título) que valen para todos los modos; cada uno lleva serie y número para comprobar la línea o el bingo en pantalla.',
+        tipoPreguntas: 'Siete modos: Clásico (los números), Vocabulario en inglés o francés (90 palabras en 9 temas, por voz o con imágenes), Sumas, Restas, Multiplicaciones y divisiones, Divisiones y Mezcla. En los de operaciones se canta la operación, se deja tiempo para calcular y luego se dice el resultado, que es lo que se marca en el cartón. Nivel fácil o difícil y tiempo entre bolas ajustable.',
+        biblioteca: 'No necesita recursos. Cartones para imprimir (3 o 6 por folio, con color y título) que valen para el clásico y las operaciones, y cartones grandes de vocabulario con palabras o imágenes; cada uno lleva serie y número para comprobar la línea o el bingo en pantalla.',
         multiplayer: 'Toda la clase a la vez con los cartones en papel, proyectando el cantor en la pizarra digital. Botones de ¡Línea! y ¡Bingo! para comprobar el cartón.',
-        materias: ['Matemáticas'],
+        materias: ['Matemáticas', 'Idiomas', 'Inglés', 'Francés'],
         etapas: ['Primaria', 'ESO'],
     },
     SIXSEVEN: {
@@ -1506,7 +1509,7 @@ export const GAME_INFO = {
         etapas: ['Primaria', 'ESO'],
     },
     IDIOMAS: {
-        descripcion: 'Todas las herramientas de idiomas en un solo sitio: Listening (inglés y francés, también los del profesor), Irregular Verbs, Enigmic, VaniLa, ¿Quién es quién? histórico y juegos con preguntas, junto con los recursos de idiomas creados por el profesorado.',
+        descripcion: 'Todas las herramientas de idiomas en un solo sitio: Listening (inglés y francés, también los del profesor), Irregular Verbs, Bingo de vocabulario, Enigmic, VaniLa, ¿Quién es quién? histórico y juegos con preguntas, junto con los recursos de idiomas creados por el profesorado.',
         tipoPreguntas: 'Comprensión oral, verbos irregulares, vocabulario, lógica y preguntas de los recursos.',
         biblioteca: 'Audios de PiKT + recursos de idiomas de la biblioteca pública.',
         multiplayer: 'Según la herramienta (varias tienen modo por equipos o en vivo).',
@@ -1530,7 +1533,7 @@ export const GAME_INFO = {
         etapas: ['Primaria', 'ESO', 'Bachillerato'],
     },
     DINAMICAS_AULA: {
-        descripcion: 'Diez dinámicas activas para orquestar desde la PDI, basadas en ideas de @myteachingexperience: piedra, papel o tijera por niveles, baila-para-y-habla, luz roja/luz verde, citas rápidas, mímica y frase, Kaboom, reto de los 10 sobres, la silla caliente, lanza y habla (dado y ruleta de frase) y tablero sorpresa. PiKT marca los tiempos con avisos sonoros, los turnos, las rotaciones de parejas y el marcador de cada equipo.',
+        descripcion: 'Bingo con locutor y diez dinámicas activas para orquestar desde la PDI, basadas en ideas de @myteachingexperience: piedra, papel o tijera por niveles, baila-para-y-habla, luz roja/luz verde, citas rápidas, mímica y frase, Kaboom, reto de los 10 sobres, la silla caliente, lanza y habla (dado y ruleta de frase) y tablero sorpresa. PiKT marca los tiempos con avisos sonoros, los turnos, las rotaciones de parejas y el marcador de cada equipo.',
         tipoPreguntas: 'Preguntas para conversar, estructuras gramaticales, palabras para mímica o definición y retos con solución. Contenido listo para Inglés, Francés, Lengua, Matemáticas, Ciencias y Geografía e Historia, editable por el profesor.',
         biblioteca: 'Sí, un banco por materia que el profesor puede sustituir por el suyo (se guarda en el dispositivo).',
         multiplayer: 'Toda la clase en el aula: parejas que cambian, dos filas, equipos (2-8) o grupos pequeños; sorteo con la lista de clase. Fichas en PDF: ficha del profesor con QR, una ficha por equipo/alumno y tarjetas recortables (palitos de Kaboom, sobres, dado para montar). Cada sesión se guarda en «Mis registros».',
@@ -1602,6 +1605,14 @@ export const GAME_INFO = {
         etapas: ['ESO', 'Bachillerato'],
     },
     // Math games
+    TRIGONOMETRIA: {
+        descripcion: 'Todos los contenidos de trigonometría de ESO y Bachillerato: el esquema para resolver triángulos paso a paso (razones, Pitágoras, altura, seno y coseno), teoría con ejemplos que cambian, resúmenes de fórmulas en PDF, resolutor de triángulos, circunferencia goniométrica interactiva y problemas reales con su dibujo.',
+        tipoPreguntas: 'Ejercicios generados al azar en tres niveles: triángulos rectángulos y no rectángulos, áreas, radianes, cuadrantes, valores exactos, razones con las identidades, simplificar, demostrar, suma, doble y mitad, ecuaciones y funciones. Con pistas, solución paso a paso y guía opcional con el esquema.',
+        biblioteca: 'Más de 60 modelos de problema (alturas, doble medida, pendientes, construcciones, polígonos, navegación, topografía y física), con números nuevos cada vez, y fichas PDF listas. No necesita recurso del profesor.',
+        multiplayer: 'Individual, con envío al profesor. También con mandos micro:bit y en Invasión Pi.',
+        materias: ['Matemáticas'],
+        etapas: ['ESO', 'Bachillerato'],
+    },
     GEOMETRIX: {
         descripcion: 'Calculadora interactiva de geometría: áreas, perímetros de figuras planas, volúmenes de sólidos 3D y regla virtual con animaciones y fórmulas visualizadas.',
         tipoPreguntas: 'No hay preguntas. Es una herramienta de cálculo y visualización geométrica.',
@@ -1651,10 +1662,10 @@ export const GAME_INFO = {
         etapas: ['ESO', 'Bachillerato'],
     },
     ECUACION_SISTEMAS: {
-        descripcion: 'Herramienta gamificada para resolver sistemas de ecuaciones: retos visuales con emojis, sistemas 2x2 aleatorios (fácil/medio/difícil, por reducción y sustitución), sistemas 2x2 con fracciones y denominadores, matrices 3x3 por Gauss y una colección de problemas de enunciado con solución paso a paso y explicación. Incluye guía paso a paso, lienzo de operaciones y modo dual para 2 jugadores.',
-        tipoPreguntas: 'Sistemas 2x2 (aleatorios por dificultad) y 3x3, con y sin denominadores, retos visuales de deducción y 15 problemas de enunciado resueltos paso a paso.',
-        biblioteca: 'Sí, incluye un banco de sistemas de distintos niveles y tipos.',
-        multiplayer: 'Individual y modo dual (2 jugadores compiten en paralelo en la misma pantalla). Envío de informe al profesor con el código docente.',
+        descripcion: 'Herramienta completa de sistemas de ecuaciones, de 2.º de ESO a 2.º de Bachillerato: teoría con ejemplos que se generan al momento (reducción, sustitución, igualación, gráfico, Gauss, Cramer, Rouché-Frobenius y no lineales), ejercicios con números nuevos cada vez y resolución paso a paso por el método que se elija, solución gráfica, partida por curso (contrarreloj o sin tiempo, de 1 a 4 pantallas), lienzo de operaciones y fichas PDF con soluciones.',
+        tipoPreguntas: 'Retos con dibujos (2 a 5 objetos, hasta 5 líneas o en cuadrícula), 2×2 con paréntesis y denominadores, método gráfico, clasificar, 3×3, parámetros, no lineales (potencias, raíces, x en el denominador, exponenciales y logarítmicos) y problemas de números y cifras que se invierten, edades, compras, mezclas, móviles, proporcionalidad inversa, áreas, volúmenes, física, química y economía.',
+        biblioteca: 'Sí: genera los ejercicios y unos 80 modelos de problema, más una colección clásica de 15 problemas.',
+        multiplayer: 'Individual, modo dual (2 jugadores), pantalla dual táctil, de 1 a 4 pantallas en la partida y tirón de cuerda por equipos (también con mandos micro:bit). Retos por enlace y envío de informe al profesor con el código docente.',
         materias: ['Matemáticas'],
         etapas: ['ESO', 'Bachillerato'],
     },
@@ -1760,7 +1771,7 @@ export const MATERIAS_CONFIG = [
     {
         id: 'MATEMATICAS', label: 'Matemáticas', emoji: '🔢', color: '#009688',
         keywords: ['matemáticas', 'mates', 'math', 'calculo', 'algebra', 'geometria', 'estadistica', 'probabilidad', 'fraccion', 'ecuacion', 'funcion', 'numero', 'operacion'],
-        specificIds: ['MATH_WORLD_PORTAL', 'GEOMETRIX', 'CALCULO', 'DINERO', 'FRACCIONES', 'ECUACIONES', 'ECUACION_SISTEMAS', 'FUNCIONES', 'GEOMETRÍA_ANALÍTICA', 'POLINOMIOS', 'POTENCIAS_RAICES', 'CALCULADORA', 'PIZARRAS_VERTICALES', 'MATES_MANDOS', 'LAB_MICROBIT', 'ESTADISTICA', 'PROBABILIDAD', 'MATHLE', 'OLYMPICLIVE', 'SOLAR_SYSTEM', 'OVNI', 'INVASORES', 'PATIO_JUEGOS'],
+        specificIds: ['MATH_WORLD_PORTAL', 'GEOMETRIX', 'TRIGONOMETRIA', 'CALCULO', 'BINGO', 'DINERO', 'FRACCIONES', 'ECUACIONES', 'ECUACION_SISTEMAS', 'FUNCIONES', 'GEOMETRÍA_ANALÍTICA', 'POLINOMIOS', 'POTENCIAS_RAICES', 'CALCULADORA', 'PIZARRAS_VERTICALES', 'MATES_MANDOS', 'LAB_MICROBIT', 'ESTADISTICA', 'PROBABILIDAD', 'MATHLE', 'OLYMPICLIVE', 'SOLAR_SYSTEM', 'OVNI', 'INVASORES', 'PATIO_JUEGOS'],
     },
     {
         id: 'LENGUA', label: 'Lengua', emoji: '📖', color: '#7B1FA2',
@@ -1800,7 +1811,7 @@ export const MATERIAS_CONFIG = [
     {
         id: 'IDIOMAS', label: 'Idiomas', emoji: '🌐', color: '#1565C0',
         keywords: ['ingles', 'english', 'frances', 'french', 'aleman', 'german', 'idioma', 'lengua extranjera', 'irregular', 'verbo', 'listening', 'speaking', 'grammar'],
-        specificIds: ['IRREGULAR_VERBS', 'LISTENING', 'DINAMICAS_AULA', 'QUIEN_HISTORICO', 'ENIGMIC', 'VANILA', 'OVNI', 'INVASORES'],
+        specificIds: ['IRREGULAR_VERBS', 'LISTENING', 'BINGO', 'DINAMICAS_AULA', 'QUIEN_HISTORICO', 'ENIGMIC', 'VANILA', 'OVNI', 'INVASORES'],
     },
     {
         id: 'ED_FISICA', label: 'Educación Física', emoji: '🏃', color: '#15803d',
@@ -2274,6 +2285,8 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
                 setZonaActiva('MATH'); setJuegoActivo({ tipoJuego: 'FRACCIONES' });
             } else if (path === 'primaria/fracciones') {
                 setZonaActiva('MATH'); setSubzonaMath('PRIMARIA'); setJuegoActivo({ tipoJuego: 'FRACCIONES', primaria: true });
+            } else if (path === 'trigonometria' || path === 'trigonometría') {
+                setZonaActiva('MATH'); setJuegoActivo({ tipoJuego: 'TRIGONOMETRIA' });
             } else if (path === 'geometrix') {
                 setZonaActiva('MATH'); setJuegoActivo({ tipoJuego: 'GEOMETRIX' });
             } else if (path === 'ecuaciones') {
@@ -2492,6 +2505,11 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
     const [registrosTipo,     setRegistrosTipo]     = useState(null); // null = todos; tipo concreto = ese juego
     const [resumenRegistros,  setResumenRegistros]  = useState(() => getResumenRegistros());
     const refrescarRegistros = () => setResumenRegistros(getResumenRegistros());
+    // Las partidas son de quien usa el dispositivo: cambian al cambiar de nombre o al llegar de la cuenta
+    useEffect(() => {
+        window.addEventListener('pikt-progreso', refrescarRegistros);
+        return () => window.removeEventListener('pikt-progreso', refrescarRegistros);
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
     // Al volver de un juego (juegoActivo pasa a null) recalculamos los registros locales.
     useEffect(() => { if (!juegoActivo) refrescarRegistros(); }, [juegoActivo]);
     // Imperios usa su propio estado (imperiosApp), no juegoActivo: refrescar al cerrarlo.
@@ -2907,7 +2925,9 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
         }
         if (appId === 'BINGO') {
             window.history.pushState({}, '', '/bingo');
-            setJuegoActivo({ tipoJuego: 'BINGO', desde: zonaActiva === 'MATH' ? '/math_world' : '/' });
+            const enMateria = zonaActiva !== 'MATH' && tabPrincipal === 'MATERIA' && MATERIA_ROUTE[materiaActiva];
+            // desde Idiomas se entra directamente en el bingo de vocabulario
+            setJuegoActivo({ tipoJuego: 'BINGO', desde: zonaActiva === 'MATH' ? '/math_world' : enMateria ? `/${enMateria}` : '/', modo: enMateria && materiaActiva === 'IDIOMAS' ? 'VOCAB' : enMateria && materiaActiva === 'MATEMATICAS' ? 'MATES' : null });
             return;
         }
         if (appId === 'SIXSEVEN') {
@@ -3256,7 +3276,7 @@ LENGUA_SIGNOS:      () => setJuegoActivo({ tipoJuego: 'LENGUA_SIGNOS' }),
             onIr={(destino) => {
                 // Abre el generador elegido; al salir de él se vuelve a la página principal
                 setCentroPdf(false);
-                const RUTAS = { invasores: '/invasores', ovni: '/ovni', conducir: '/conducir', escape: '/escaperoom', calculadora: '/calculadora', pizarras: '/pizarras_verticales', menseki: '/primaria/menseki', bingo: '/bingo', patio: '/patio', fisica: '/fisica', laboratorio: '/fisica/laboratorio', comic: '/comic', oca: '/oca', domino: '/domino' };
+                const RUTAS = { trigonometria: '/trigonometria', invasores: '/invasores', ovni: '/ovni', conducir: '/conducir', escape: '/escaperoom', calculadora: '/calculadora', pizarras: '/pizarras_verticales', menseki: '/primaria/menseki', bingo: '/bingo', patio: '/patio', fisica: '/fisica', laboratorio: '/fisica/laboratorio', comic: '/comic', oca: '/oca', domino: '/domino' };
                 if (RUTAS[destino]) { window.history.pushState({}, '', RUTAS[destino]); window.dispatchEvent(new Event('popstate')); return; }
                 window.history.pushState({}, '', '/');
                 if (destino === 'puzzle') setJuegoActivo({ tipoJuego: 'PUZZLE_IMAGENES' });
@@ -3578,6 +3598,7 @@ LENGUA_SIGNOS:      () => setJuegoActivo({ tipoJuego: 'LENGUA_SIGNOS' }),
                 </Suspense>
             </div>
         );
+        if (juegoActivo.tipoJuego === 'TRIGONOMETRIA') return <><Trigonometria usuario={usuario} onExit={() => { window.history.pushState({}, '', '/math_world'); setJuegoActivo(null); }} /><BotonCalculadora app="TRIGONOMETRIA" /><FichaFlotante tema="trigonometria" alAbrir="usar" arriba={120} /></>;
         if (juegoActivo.tipoJuego === 'GEOMETRIX') return <><Geometrix usuario={usuario} onExit={() => { window.history.pushState({}, '', '/math_world'); setJuegoActivo(null); }} /><BotonCalculadora app="GEOMETRIX" /><FichaFlotante tema="geometria" alAbrir="usar" /></>;
         if (juegoActivo.tipoJuego === 'CALCULO') return <><CalculoMental usuario={usuario} onExit={() => { window.history.pushState({}, '', '/math_world'); setJuegoActivo(null); }} /><BotonCalculadora app="CALCULO" /><FichaFlotante tema="calculo" alAbrir="usar" /></>;
         if (juegoActivo.tipoJuego === 'DINERO') return <><CalculoDinero usuario={usuario} onExit={() => { const destino = juegoActivo.primaria ? '/primaria' : '/math_world'; window.history.pushState({}, '', destino); setJuegoActivo(null); }} /><BotonCalculadora app="DINERO" /><FichaFlotante tema="dinero" alAbrir="usar" /></>;
@@ -3607,7 +3628,7 @@ LENGUA_SIGNOS:      () => setJuegoActivo({ tipoJuego: 'LENGUA_SIGNOS' }),
             </div>
         );
         if (juegoActivo.tipoJuego === 'BINGO') return (
-            <Suspense fallback={<CargandoChunk />}><BingoCantor primaria={!!juegoActivo.primaria} onExit={() => { window.history.pushState({}, '', juegoActivo.desde || '/math_world'); setJuegoActivo(null); }} /></Suspense>
+            <Suspense fallback={<CargandoChunk />}><BingoCantor modoInicial={juegoActivo.modo || null} primaria={!!juegoActivo.primaria} onExit={() => { window.history.pushState({}, '', juegoActivo.desde || '/math_world'); setJuegoActivo(null); }} /></Suspense>
         );
         if (juegoActivo.tipoJuego === 'MENSEKI') return (
             <Suspense fallback={<CargandoChunk />}><MensekiGame nivelInicial="primaria" onExit={() => { window.history.pushState({}, '', '/primaria'); setJuegoActivo(null); }} /></Suspense>
@@ -3732,13 +3753,13 @@ if (juegoActivo.tipoJuego === 'ROBOTICA_BLOQUES') {
     );
 
     // Botón ℹ de las tarjetas de Primaria / Geometría (la tarjeta debe tener position: relative)
-    const btnInfoMath = (id, name, color, emoji) => GAME_INFO[id] ? (
+    const btnInfoMath = (id, name, color, emoji) => GAME_INFO[id] ? (<><NuevoBadge id={id} />
         <button
             onClick={e => { e.stopPropagation(); setInfoModal({ info: GAME_INFO[id], name, color, emoji }); }}
             title="Información"
             style={{ position:'absolute', top:8, left:8, background:'rgba(255,255,255,0.8)', border:'none', borderRadius:6, padding:'3px 7px', cursor:'pointer', color, fontWeight:700, fontSize:'0.78rem', lineHeight:1 }}
-        >ℹ</button>
-    ) : null;
+        >ℹ</button></>
+    ) : <NuevoBadge id={id} />;
     const infoModalMath = infoModal && <InfoModal info={infoModal.info} name={infoModal.name} color={infoModal.color} emoji={infoModal.emoji} img={infoModal.img} onClose={() => setInfoModal(null)} />;
 
     if (zonaActiva === 'MATH') {
@@ -3748,13 +3769,13 @@ if (juegoActivo.tipoJuego === 'ROBOTICA_BLOQUES') {
                 <div style={{ width: '100%', marginTop: '20px' }}>
                     {shareModal && <ShareModal url={shareModal.url} titulo={shareModal.titulo} juegoId={shareModal.juegoId} onClose={() => setShareModal(null)} />}
                     {infoModalMath}
-                    <button onClick={() => { setSubzonaMath(null); window.history.pushState({}, '', '/math_world'); }} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: '#333', display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '20px', fontWeight: 'bold' }}>
+                    <button onClick={() => { setSubzonaMath(null); window.history.pushState({}, '', '/math_world'); }} style={{ background: 'rgba(15,23,42,0.55)', border: '1px solid rgba(255,255,255,0.35)', borderRadius: 20, padding: '8px 16px', cursor: 'pointer', color: 'white', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '20px', fontWeight: 'bold' }}>
                         <Home size={20} /> Volver a Math World
                     </button>
                     <div style={{ textAlign: 'center', marginBottom: '40px' }}>
                         <div style={{ fontSize: '70px', marginBottom: '10px' }}>🏫</div>
                         <h1 style={{ color: '#009688', fontSize: '3rem', margin: 0, textShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>Primaria</h1>
-                        <p style={{ color: '#666', fontSize: '1.2rem', marginTop: '10px' }}>Juegos de cálculo y lengua para primaria</p>
+                        <p style={{ color: '#94a3b8', fontSize: '1.2rem', marginTop: '10px' }}>Juegos de cálculo y lengua para primaria</p>
                     </div>
                     {bannerFichas(true)}
                     {/* Patio de Juegos: juegos de Primaria por curso y materia */}
@@ -3893,13 +3914,13 @@ if (juegoActivo.tipoJuego === 'ROBOTICA_BLOQUES') {
                 <div style={{ width: '100%', marginTop: '20px' }}>
                     {shareModal && <ShareModal url={shareModal.url} titulo={shareModal.titulo} juegoId={shareModal.juegoId} onClose={() => setShareModal(null)} />}
                     {infoModalMath}
-                    <button onClick={() => { setSubzonaMath('PRIMARIA'); window.history.pushState({}, '', '/primaria'); }} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: '#333', display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '20px', fontWeight: 'bold' }}>
+                    <button onClick={() => { setSubzonaMath('PRIMARIA'); window.history.pushState({}, '', '/primaria'); }} style={{ background: 'rgba(15,23,42,0.55)', border: '1px solid rgba(255,255,255,0.35)', borderRadius: 20, padding: '8px 16px', cursor: 'pointer', color: 'white', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '20px', fontWeight: 'bold' }}>
                         <Home size={20} /> Volver a Primaria
                     </button>
                     <div style={{ textAlign: 'center', marginBottom: '40px' }}>
                         <div style={{ fontSize: '70px', marginBottom: '10px' }}>📐</div>
                         <h1 style={{ color: '#1976D2', fontSize: '3rem', margin: 0, textShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>Geometría</h1>
-                        <p style={{ color: '#666', fontSize: '1.2rem', marginTop: '10px' }}>Explora el plano y el espacio</p>
+                        <p style={{ color: '#94a3b8', fontSize: '1.2rem', marginTop: '10px' }}>Explora el plano y el espacio</p>
                     </div>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '25px', maxWidth: '700px', margin: '0 auto', paddingBottom: '40px' }}>
                         <div
@@ -3945,7 +3966,7 @@ if (juegoActivo.tipoJuego === 'ROBOTICA_BLOQUES') {
 
         // Orden de las tarjetas: primero los temas (de primaria a probabilidad);
         // abajo, juegos y laboratorios. Lo que no esté en las listas va al final de abajo.
-        const ORDEN_TEMAS_MATH = ['CALCULO', 'FRACCIONES', 'POTENCIAS_RAICES', 'POLINOMIOS', 'ECUACIONES', 'ECUACION_SISTEMAS', 'GEOMETRIX', 'GEOMETRÍA_ANALÍTICA', 'FUNCIONES', 'ESTADISTICA', 'PROBABILIDAD'];
+        const ORDEN_TEMAS_MATH = ['CALCULO', 'FRACCIONES', 'POTENCIAS_RAICES', 'POLINOMIOS', 'ECUACIONES', 'ECUACION_SISTEMAS', 'GEOMETRIX', 'TRIGONOMETRIA', 'GEOMETRÍA_ANALÍTICA', 'FUNCIONES', 'ESTADISTICA', 'PROBABILIDAD'];
         const ORDEN_JUEGOS_MATH = ['SIXSEVEN', 'BINGO', 'INVASORES'];
         const ORDEN_LAB_MATH = ['CALCULADORA', 'PIZARRAS_VERTICALES', 'MATES_MANDOS', 'LAB_MICROBIT', 'DINERO'];
         const appsMath = APPS.filter(app => app.isMath || app.alsoMath);
@@ -3966,7 +3987,7 @@ if (juegoActivo.tipoJuego === 'ROBOTICA_BLOQUES') {
                                     title="Compartir"
                                     style={{ position:'absolute', top:8, right:8, background:'rgba(255,255,255,0.8)', border:'none', borderRadius:6, padding:'3px 5px', cursor:'pointer', display:'flex', alignItems:'center', color: app.color }}
                                 ><Share2 size={13}/></button>
-                                {GAME_INFO[app.id] && (
+                                <NuevoBadge id={app.id} />{GAME_INFO[app.id] && (
                                     <button
                                         onClick={() => setInfoModal({ info: GAME_INFO[app.id], name: app.name, color: app.color, emoji: '🧠' })}
                                         title="Información"
@@ -4030,7 +4051,7 @@ if (juegoActivo.tipoJuego === 'ROBOTICA_BLOQUES') {
                                         style={{ position:'absolute', top:8, right:8, background:'rgba(255,255,255,0.8)', border:'none', borderRadius:6, padding:'3px 5px', cursor:'pointer', display:'flex', alignItems:'center', color: app.color }}
                                     ><Share2 size={13}/></button>
                                 )}
-                                {GAME_INFO[app.id] && (
+                                <NuevoBadge id={app.id} />{GAME_INFO[app.id] && (
                                     <button
                                         onClick={e => { e.stopPropagation(); setInfoModal({ info: GAME_INFO[app.id], name: app.name, color: app.color, emoji: app.emoji, img: app.img }); }}
                                         title="Información"
@@ -4056,14 +4077,14 @@ if (juegoActivo.tipoJuego === 'ROBOTICA_BLOQUES') {
                     setSubzonaMath(null);
                     window.history.pushState({}, '', '/');
                     window.dispatchEvent(new Event('popstate'));
-                }} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: '#333', display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '20px', fontWeight: 'bold' }}>
+                }} style={{ background: 'rgba(15,23,42,0.55)', border: '1px solid rgba(255,255,255,0.35)', borderRadius: 20, padding: '8px 16px', cursor: 'pointer', color: 'white', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '20px', fontWeight: 'bold' }}>
                     <Home size={20} /> Volver al Menú Principal
                 </button>
 
                 <div style={{ textAlign: 'center', marginBottom: '40px' }}>
                     <div style={{ fontSize: '70px', marginBottom: '10px' }}>🌍</div>
                     <h1 style={{ color: '#009688', fontSize: '3rem', margin: 0, textShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>Math World</h1>
-                    <p style={{ color: '#666', fontSize: '1.2rem', marginTop: '10px' }}>Tu ecosistema de herramientas matemáticas</p>
+                    <p style={{ color: '#94a3b8', fontSize: '1.2rem', marginTop: '10px' }}>Tu ecosistema de herramientas matemáticas</p>
                 </div>
                 {bannerFichas(false)}
 
@@ -4375,6 +4396,11 @@ if (juegoActivo.tipoJuego === 'ROBOTICA_BLOQUES') {
                             color: tabPrincipal === 'MATERIA' ? '#333' : 'white',
                             boxShadow: tabPrincipal === 'MATERIA' ? '0 2px 10px rgba(241,196,15,0.5)' : 'none' }}
                     >📚 {t('Por Materia')}</button>
+                    <button
+                        onClick={() => window.location.assign('/temas')}
+                        style={{ position: 'relative', padding: '10px 18px', borderRadius: 20, border: 'none', cursor: 'pointer', fontWeight: 700, fontSize: '0.92rem',
+                            flex: esMovilVista ? '1 1 0' : '0 0 auto', background: 'rgba(255,255,255,0.2)', color: 'white' }}
+                    ><NuevoBadge id="TEMAS" style={{ top: -13, fontSize: '0.62rem', padding: '3px 7px' }} />🎯 {t('Por temas')}</button>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: esMovilVista ? '1 1 100%' : '0 0 auto' }}>
                     <div style={{ flex: esMovilVista ? '1 1 0' : '0 0 auto', minWidth: 0 }}>
@@ -4574,7 +4600,7 @@ if (juegoActivo.tipoJuego === 'ROBOTICA_BLOQUES') {
                         style={{ position: 'relative', background: '#ffffbf', borderRadius: 15, padding: '12px 10px', textAlign: 'center', cursor: 'pointer', boxShadow: '0 4px 10px rgba(0,0,0,0.15)', border: `2px solid ${app.color || '#ddd'}30`, transition: 'transform 0.15s' }}
                         onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-2px)'}
                         onMouseLeave={e => e.currentTarget.style.transform = 'none'}>
-                        {GAME_INFO[app.id] && (
+                        <NuevoBadge id={app.id} />{GAME_INFO[app.id] && (
                             <button onClick={e => { e.stopPropagation(); setInfoModal({ info: GAME_INFO[app.id], name: app.name || app.label, color: app.color, emoji: app.emoji, img: app.img }); }}
                                 title="Info"
                                 style={{ position:'absolute', top:5, left:5, background:'rgba(255,255,255,0.85)', border:'none', borderRadius:5, padding:'2px 5px', cursor:'pointer', color: app.color, fontWeight:700, fontSize:'0.7rem', lineHeight:1 }}>ℹ</button>
@@ -4698,7 +4724,7 @@ if (juegoActivo.tipoJuego === 'ROBOTICA_BLOQUES') {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginBottom: '40px', maxWidth: '700px', margin: '0 auto 40px auto' }}>
                 {APPS.filter(app => app.isLive).map(app => (
                     <div key={app.id} onClick={() => abrirJuego(app.id)} style={{ position: 'relative', background: '#fff', borderRadius: '20px', padding: '20px', textAlign: 'center', cursor: 'pointer', boxShadow: '0 8px 20px rgba(0,0,0,0.3)', border: `4px solid ${app.color}`, transition: 'transform 0.2s', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                        {GAME_INFO[app.id] && (
+                        <NuevoBadge id={app.id} />{GAME_INFO[app.id] && (
                             <button
                                 onClick={e => { e.stopPropagation(); setInfoModal({ info: GAME_INFO[app.id], name: app.name, color: app.color, emoji: app.emoji, img: app.img }); }}
                                 title="Información"
@@ -4744,7 +4770,7 @@ if (juegoActivo.tipoJuego === 'ROBOTICA_BLOQUES') {
                                 <Share2 size={13}/>
                             </button>
                         )}
-                        {GAME_INFO[app.id] && (
+                        <NuevoBadge id={app.id} />{GAME_INFO[app.id] && (
                             <button
                                 onClick={e => { e.stopPropagation(); setInfoModal({ info: GAME_INFO[app.id], name: app.name, color: app.color, emoji: app.emoji, img: app.img }); }}
                                 title="Información"
@@ -4834,7 +4860,7 @@ if (juegoActivo.tipoJuego === 'ROBOTICA_BLOQUES') {
                                 <Share2 size={13}/>
                             </button>
                         )}
-                        {GAME_INFO[tool.id] && (
+                        <NuevoBadge id={tool.id} />{GAME_INFO[tool.id] && (
                             <button
                                 onClick={e => { e.stopPropagation(); setInfoModal({ info: GAME_INFO[tool.id], name: tool.label, color: tool.color, emoji: tool.emoji, img: tool.img }); }}
                                 title="Información"
@@ -5336,6 +5362,7 @@ const [entrando, setEntrando] = useState(false);
 
     if (juegoActivo) {
         // Usa handleExitGame en lugar de setJuegoActivo(null)
+        if (appData.id === 'TRIGONOMETRIA' || juegoActivo.tipoJuego === 'TRIGONOMETRIA') return <><Trigonometria usuario={usuario} onExit={handleExitGame} /><BotonCalculadora app="TRIGONOMETRIA" /><FichaFlotante tema="trigonometria" alAbrir="usar" arriba={120} /></>;
         if (appData.id === 'GEOMETRIX' || juegoActivo.tipoJuego === 'GEOMETRIX') return <><Geometrix usuario={usuario} onExit={handleExitGame} /><BotonCalculadora app="GEOMETRIX" /><FichaFlotante tema="geometria" alAbrir="usar" /></>;
         if (appData.id === 'CALCULO' || juegoActivo.tipoJuego === 'CALCULO') return <><CalculoMental usuario={usuario} onExit={handleExitGame} /><BotonCalculadora app="CALCULO" /><FichaFlotante tema="calculo" alAbrir="usar" /></>;
         if (appData.id === 'DINERO' || juegoActivo.tipoJuego === 'DINERO') return <><CalculoDinero usuario={usuario} onExit={handleExitGame} /><BotonCalculadora app="DINERO" /><FichaFlotante tema="dinero" alAbrir="usar" /></>;
@@ -5366,6 +5393,7 @@ if (appData.id === 'LISTENING') return <Listening usuario={usuario} onExit={onHo
 
 if (appData.id === 'PIKATRON_2') return <Plataformas usuario={usuario} onExit={onHome} />;
     // --- NUEVO: USA handleExitGame PARA LOS DE MATES ---
+    if (appData.id === 'TRIGONOMETRIA') return <><Trigonometria usuario={usuario} onExit={handleExitGame} /><BotonCalculadora app="TRIGONOMETRIA" /><FichaFlotante tema="trigonometria" alAbrir="usar" arriba={120} /></>;
     if (appData.id === 'GEOMETRIX') return <><Geometrix usuario={usuario} onExit={handleExitGame} /><BotonCalculadora app="GEOMETRIX" /><FichaFlotante tema="geometria" alAbrir="usar" /></>;
     if (appData.id === 'CALCULO') return <><CalculoMental usuario={usuario} onExit={handleExitGame} /><BotonCalculadora app="CALCULO" /><FichaFlotante tema="calculo" alAbrir="usar" /></>;
     if (appData.id === 'DINERO') return <><CalculoDinero usuario={usuario} onExit={handleExitGame} /><BotonCalculadora app="DINERO" /><FichaFlotante tema="dinero" alAbrir="usar" /></>;

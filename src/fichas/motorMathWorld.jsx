@@ -8,6 +8,7 @@ import { EXPRESIONES } from './fuentes/expresiones';
 import { POTENCIAS, DIVISIBILIDAD, NUMEROS } from './fuentes/numeros';
 import { GEOMETRIA, GEO_ANALITICA, MEDIDAS } from './fuentes/geometria';
 import { ESTADISTICA, PROBABILIDAD } from './fuentes/datos';
+import { TRIGONOMETRIA } from './fuentes/trigonometria';
 import { UNIDADES } from './fuentes/unidades';
 import { CATALOGO_MATES } from './catalogo';
 
@@ -32,6 +33,7 @@ export const FUENTES = {
     medidas: crearFuente(MEDIDAS),
     unidades: crearFuente(UNIDADES),
     geometria: crearFuente(GEOMETRIA),
+    trigonometria: crearFuente(TRIGONOMETRIA),
     estadistica: crearFuente(ESTADISTICA),
     probabilidad: crearFuente(PROBABILIDAD),
     ecuaciones: crearFuente(ECUACIONES),

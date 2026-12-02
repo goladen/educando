@@ -9,13 +9,20 @@ import KofiBoton from './KofiBoton';
 
 const OPCIONES = [
     { id: 'inicio',             label: '🏠 Inicio' },
+    { id: 'temas',              label: '📚 Temas por curso' },
+    { id: 'progreso',           label: '📈 Mi progreso' },
     { id: 'populares',          label: '🔥 Los juegos más populares' },
     { id: 'paginas-profesores', label: '👨‍🏫 Páginas de profesores' },
     { id: 'comunidades',        label: '👥 Comunidades' },
+    { id: 'primeros-pasos',     label: '🚀 Primeros pasos (profes)' },
+    { id: 'sobre',              label: 'ℹ️ Sobre PiKT' },
     { id: 'que-hacer',          label: '❓ ¿Qué puedo hacer?' },
     { id: 'instagram',          label: '📸 Síguenos en Instagram' },
     { id: 'privacidad',         label: '🔒 Política de privacidad' },
 ];
+
+// Páginas propias: se cargan en la misma pestaña
+const PAGINAS = { temas: '/temas', progreso: '/temas/progreso', 'primeros-pasos': '/primerospasos', sobre: '/sobre' };
 
 const EXTERNOS = {
     'que-hacer':  '/guia-pikt-es.html',
@@ -28,7 +35,8 @@ export default function MenuPublico({ onNavegar, botonStyle, iconColor = 'white'
 
     const elegir = (id) => {
         setAbierto(false);
-        if (EXTERNOS[id]) window.open(EXTERNOS[id], '_blank');
+        if (PAGINAS[id]) window.location.assign(PAGINAS[id]);
+        else if (EXTERNOS[id]) window.open(EXTERNOS[id], '_blank');
         else onNavegar?.(id);
     };
 

@@ -99,10 +99,10 @@ export default function AparejadosGame({ recurso, usuario, alTerminar, modoOlimp
 
         let pool = [];
         if (hoja === 'General') {
-            recurso.hojas?.forEach(h => { h.preguntas.forEach((p, i) => pool.push({ ...p, idOriginal: i })); });
+            recurso.hojas?.forEach(h => { (h.preguntas || h.parejas || []).forEach((p, i) => pool.push({ ...p, idOriginal: i })); });
         } else {
             const hObj = recurso.hojas?.find(h => h.nombreHoja === hoja);
-            if (hObj) hObj.preguntas.forEach((p, i) => pool.push({ ...p, idOriginal: i }));
+            if (hObj) (hObj.preguntas || hObj.parejas || []).forEach((p, i) => pool.push({ ...p, idOriginal: i }));
         }
         if (recurso.config?.aleatorio !== false) {
             // ALGORITMO FISHER-YATES (Barajado perfecto)

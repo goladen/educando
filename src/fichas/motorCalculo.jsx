@@ -49,9 +49,13 @@ const OP_COLUMNA = { suma: 'suma', resta: 'resta', mult: 'mult', div: 'div' };
 const FORMATOS = {
     suma: [['linea', '➡️ En línea'], ['columna', '🧱 En columna'], ['columnaDec', '🧱 En columna · decimales']],
     resta: [['linea', '➡️ En línea'], ['columna', '🧱 En columna'], ['columnaDec', '🧱 En columna · decimales']],
-    mult: [['linea', '➡️ En línea'], ['columna', '🧱 En columna']],
-    div: [['linea', '➡️ En línea (exactas)'], ['columna', '🧱 En columna (con resto)'], ['columnaExacta', '🧱 En columna (exactas)']],
+    mult: [['linea', '➡️ En línea'], ['columna', '🧱 En columna'], ['columnaDecEntero', '🧱 En columna · decimal × entero'], ['columnaDec', '🧱 En columna · decimal × decimal']],
+    div: [['linea', '➡️ En línea (exactas)'], ['columna', '🧱 En columna (con resto)'], ['columnaExacta', '🧱 En columna (exactas)'],
+        ['columnaDec', '🧱 En columna · dividendo decimal'], ['columnaDecSacar', '🧱 En columna · sacar decimales'], ['columnaDecDivisor', '🧱 En columna · divisor decimal']],
 };
+// Variante con decimales (multiplicación y división) de cada formato
+const TIPOS_DEC = { columnaDec: ['decimal', 'dividendo'], columnaDecEntero: ['entero'], columnaDecSacar: ['sacar'], columnaDecDivisor: ['divisor'] };
+const esDec = (ej) => String(ej.catProb || '').startsWith('columnaDec');
 const enColumna = (ej) => !!OP_COLUMNA[ej.tipo] && String(ej.catProb || '').startsWith('columna');
 const esCol = (ap) => !!ap.columna;
 const celdaDe = (size) => Math.round((parseFloat(size) || 1.3) * 16 * 1.15);
@@ -84,7 +88,7 @@ const generarApartados = (ej, n, existentes = []) => {
             .map(p => ({ tipo: ej.tipo, problema: p }));
     }
     if (enColumna(ej)) {
-        const opts = { decimales: ej.catProb === 'columnaDec', exacta: ej.catProb === 'columnaExacta' };
+        const opts = { decimales: esDec(ej), exacta: ej.catProb === 'columnaExacta' || esDec(ej), tiposDec: TIPOS_DEC[ej.catProb] };
         const vistos = new Set(existentes.map(a => (a.columna ? claveColumna(a.columna) : a.text)));
         const out = [];
         for (let i = 0; out.length < n && i < n * 40; i++) {
@@ -123,7 +127,7 @@ const Solucion = ({ ap }) => {
         return (
             <div>
                 <OperacionColumna lay={construirColumna(ap.columna)} celda={celdaDe('1.2rem')} modo="solucion" cuadricula={false} />
-                {ap.columna.op === 'div' && <div style={{ color: '#c0392b', fontSize: '0.8rem', fontWeight: 800, marginTop: 2 }}>c = {r.cociente} · r = {r.resto}</div>}
+                {ap.columna.op === 'div' && <div style={{ color: '#c0392b', fontSize: '0.8rem', fontWeight: 800, marginTop: 2 }}>c = {fmt(r.cociente)} · r = {fmt(r.resto)}</div>}
             </div>
         );
     }
@@ -163,7 +167,7 @@ const Revelado = ({ ap, vis, size, zoom }) => {
     if (esCol(ap)) {
         if (ap.columna.op !== 'div' || vis < construirColumna(ap.columna).pasos) return null;
         const r = resultadoColumna(ap.columna);
-        return <div style={{ marginTop: 8, fontSize: `${1.05 * zoom}rem`, fontWeight: 800, color: '#2c3e50' }}>Cociente <span style={{ color: ROJO }}>{r.cociente}</span> · Resto <span style={{ color: ROJO }}>{r.resto}</span></div>;
+        return <div style={{ marginTop: 8, fontSize: `${1.05 * zoom}rem`, fontWeight: 800, color: '#2c3e50' }}>Cociente <span style={{ color: ROJO }}>{fmt(r.cociente)}</span> · Resto <span style={{ color: ROJO }}>{fmt(r.resto)}</span></div>;
     }
     if (esComb(ap) && ap.pasos) return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10, paddingLeft: 10 }}>
@@ -195,9 +199,9 @@ const Revelado = ({ ap, vis, size, zoom }) => {
 };
 
 // ─── Comprobación de respuestas en la pizarra («✏️ Responder») ───────────────
-const comprobarNumero = (r) => (txt) => {
+const comprobarNumero = (r, tol = 0.005) => (txt) => {
     const v = leerNumeroEs(txt);
-    return Number.isNaN(v) ? null : { ok: Math.abs(v - r) < 0.005 };
+    return Number.isNaN(v) ? null : { ok: Math.abs(v - r) < tol };
 };
 const respuestas = (ap) => {
     if (esProblema(ap.tipo)) {
@@ -208,8 +212,8 @@ const respuestas = (ap) => {
     }
     if (esCol(ap)) {
         const r = resultadoColumna(ap.columna);
-        if (ap.columna.op === 'div') return [{ etiqueta: 'Cociente', tipo: 'num', v: r.cociente, comprobar: comprobarNumero(r.cociente) }, { etiqueta: 'Resto', tipo: 'num', v: r.resto, comprobar: comprobarNumero(r.resto) }];
-        return [{ tipo: 'num', v: r, comprobar: comprobarNumero(r) }];
+        if (ap.columna.op === 'div') return [{ etiqueta: 'Cociente', tipo: 'num', v: r.cociente, comprobar: comprobarNumero(r.cociente, 1e-7) }, { etiqueta: 'Resto', tipo: 'num', v: r.resto, comprobar: comprobarNumero(r.resto, 1e-7) }];
+        return [{ tipo: 'num', v: r, comprobar: comprobarNumero(r, 1e-7) }];
     }
     return [{ tipo: 'num', v: ap.answer, comprobar: comprobarNumero(ap.answer) }];
 };
@@ -228,9 +232,9 @@ export const motorCalculo = {
     layout: (ej) => {
         if (esProblema(ej.tipo)) return { cols: 1, alto: 190 };
         if (enColumna(ej)) {
-            if (ej.tipo === 'div') return { cols: ej.nivel === 1 ? 3 : 2, alto: 14 };
+            if (ej.tipo === 'div') return { cols: ej.nivel === 1 && !esDec(ej) ? 3 : 2, alto: 14 };
             if (ej.tipo === 'mult') return { cols: 3, alto: 14 };
-            return { cols: ej.nivel === 3 || ej.catProb === 'columnaDec' ? 3 : 4, alto: 14 };
+            return { cols: ej.nivel === 3 || esDec(ej) ? 3 : 4, alto: 14 };
         }
         if (ej.tipo === 'combinadas' || ej.tipo === 'combEnteros') return ej.nivel === 3 ? { cols: 1, alto: 150 } : { cols: 2, alto: 130 };
         return { cols: 3, alto: 40 };

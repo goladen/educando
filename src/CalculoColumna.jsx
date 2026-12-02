@@ -4,7 +4,7 @@ import { sonidoCorrecto, sonidoIncorrecto, sonidoPasar, sonidoFinal, despertarAu
 import { guardarRegistroLocal } from './utils/registrosLocales';
 import {
     OPS_COLUMNA, NIVELES_COLUMNA, COMO_SE_HACE, generarColumna, construirColumna, corregirColumna,
-    claveCelda, claveColumna, resultadoColumna, textoColumna,
+    claveCelda, claveColumna, resultadoColumna, textoColumna, comasCorrectas, DECIMALES_MULT, DECIMALES_DIV,
 } from './utils/calculoColumna';
 import OperacionColumna from './components/OperacionColumna';
 
@@ -21,7 +21,7 @@ const barajar = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--
 
 // Casillas de llevada en todas las columnas (si solo estuvieran donde hay llevada, sería una pista)
 const conCasillasLlevada = (lay) => {
-    const fila = lay.altos.findIndex(h => h < 1);
+    const fila = lay.altos.indexOf(0.62);
     if (fila < 0) return lay;
     const ocupadas = new Set(lay.celdas.filter(c => c.r === fila).map(c => c.c));
     const ultima = lay.anchos.length - 1;
@@ -30,12 +30,12 @@ const conCasillasLlevada = (lay) => {
     return { ...lay, celdas: [...lay.celdas, ...extra] };
 };
 
-const generarLista = (ops, nivel, n, decimales, exacta) => {
+const generarLista = (ops, nivel, n, decimales, exacta, tiposDec) => {
     const orden = barajar(Array.from({ length: n }, (_, i) => ops[i % ops.length]));
     const vistos = new Set(), lista = [];
     orden.forEach(op => {
         let d;
-        for (let i = 0; i < 20; i++) { d = generarColumna(op, nivel, { decimales: decimales && (op === 'suma' || op === 'resta'), exacta }); if (!vistos.has(claveColumna(d))) break; }
+        for (let i = 0; i < 20; i++) { d = generarColumna(op, nivel, { decimales, exacta, tiposDec }); if (!vistos.has(claveColumna(d))) break; }
         vistos.add(claveColumna(d));
         lista.push(d);
     });
@@ -47,6 +47,7 @@ export default function CalculoColumna({ isMobile, onSalir, onEnviar, usuario })
     const [ops, setOps] = useState(['suma', 'resta', 'mult', 'div']);
     const [nivel, setNivel] = useState(1);
     const [decimales, setDecimales] = useState(false);
+    const [tiposDec, setTiposDec] = useState([...Object.keys(DECIMALES_MULT), ...Object.keys(DECIMALES_DIV)]);
     const [exacta, setExacta] = useState(false);
     const [cuantos, setCuantos] = useState(6);
     const [lista, setLista] = useState([]);
@@ -79,7 +80,7 @@ export default function CalculoColumna({ isMobile, onSalir, onEnviar, usuario })
 
     const empezar = () => {
         despertarAudio();
-        const l = generarLista(ops, nivel, cuantos, decimales, exacta);
+        const l = generarLista(ops, nivel, cuantos, decimales, exacta, tiposDec);
         setLista(l); setIdx(0); setGuardado(false); setVerMetodo(false);
         setStats({ aciertos: 0, fallos: 0, skips: 0, puntos: 0 });
         preparar(l[0]);
@@ -103,6 +104,13 @@ export default function CalculoColumna({ isMobile, onSalir, onEnviar, usuario })
         setEstados(e => { const n = { ...e }; delete n[sel]; return n; });
         setSel(siguienteCasilla(sel));
     }, [sel, resuelto, siguienteCasilla]);
+
+    // Coma del producto / cociente: se pone en un hueco y al volver a tocarlo se quita
+    const ponerComa = (grupo, b) => {
+        if (resuelto) return;
+        setValores(v => { const n = { ...v }; if (n[grupo] === b) delete n[grupo]; else n[grupo] = b; return n; });
+        setEstados(e => { const n = { ...e }; delete n[grupo]; return n; });
+    };
 
     const borrar = useCallback(() => {
         if (!sel || resuelto) return;
@@ -144,7 +152,16 @@ export default function CalculoColumna({ isMobile, onSalir, onEnviar, usuario })
         if (resuelto) return;
         const { estados: est } = corregirColumna(lay, valores);
         const c = entradas.find(x => est[claveCelda(x)] !== 'ok');
-        if (!c) { comprobar(); return; }
+        if (!c) {
+            // Todas las cifras bien: la pista coloca la coma que falta o sobra
+            const coma = Object.entries(comasCorrectas(lay)).find(([g, b]) => (valores[g] ?? null) !== b);
+            if (!coma) { comprobar(); return; }
+            if (!ayudado) setStats(s => ({ ...s, fallos: s.fallos + 1 }));
+            setAyudado(true);
+            setValores(v => { const n = { ...v }; if (coma[1] === null) delete n[coma[0]]; else n[coma[0]] = coma[1]; return n; });
+            setEstados(e => ({ ...e, [coma[0]]: 'pista' }));
+            return;
+        }
         const k = claveCelda(c);
         if (!ayudado) setStats(s => ({ ...s, fallos: s.fallos + 1 }));
         setAyudado(true);
@@ -159,6 +176,7 @@ export default function CalculoColumna({ isMobile, onSalir, onEnviar, usuario })
         setStats(s => ({ ...s, skips: s.skips + 1, fallos: s.fallos + (ayudado ? 0 : 1) }));
         const v = {}, e = {};
         lay.celdas.forEach(c => { if ((c.tipo === 'input' || c.tipo === 'llevada') && c.v) { v[claveCelda(c)] = c.v; if (c.tipo === 'input') e[claveCelda(c)] = 'pista'; } });
+        Object.entries(comasCorrectas(lay)).forEach(([g, b]) => { if (b !== null) { v[g] = b; e[g] = 'pista'; } });
         setValores(v); setEstados(e); setResuelto('visto'); setSel(null);
     };
 
@@ -190,7 +208,10 @@ export default function CalculoColumna({ isMobile, onSalir, onEnviar, usuario })
 
     // ── Elegir ──
     if (fase === 'ELEGIR') {
-        const hayDiv = ops.includes('div'), haySR = ops.includes('suma') || ops.includes('resta');
+        const hayDiv = ops.includes('div');
+        const variantes = [['mult', DECIMALES_MULT, '#f39c12'], ['div', DECIMALES_DIV, '#9b59b6']].filter(([o]) => decimales && ops.includes(o));
+        // Siempre queda marcada al menos una variante de cada operación
+        const alternar = (k, grupo) => setTiposDec(p => (!p.includes(k) ? [...p, k] : p.filter(x => grupo[x]).length > 1 ? p.filter(x => x !== k) : p));
         return (
             <div style={{ ...card, textAlign: 'center' }}>
                 <h2 style={{ color: COLOR, margin: '0 0 6px' }}>🧱 Operaciones en columna</h2>
@@ -214,12 +235,18 @@ export default function CalculoColumna({ isMobile, onSalir, onEnviar, usuario })
                         </button>
                     ))}
                 </div>
-                {(haySR || hayDiv) && (
-                    <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
-                        {haySR && <button onClick={() => setDecimales(d => !d)} style={chip(decimales, '#16a085')}>{decimales ? '✓ ' : ''}Sumas y restas con decimales</button>}
-                        {hayDiv && <button onClick={() => setExacta(x => !x)} style={chip(exacta, '#9b59b6')}>{exacta ? '✓ Divisiones exactas' : 'Divisiones con resto'}</button>}
+                <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
+                    <button onClick={() => setDecimales(d => !d)} style={chip(decimales, '#16a085')}>{decimales ? '✓ ' : ''}Con decimales</button>
+                    {hayDiv && <button onClick={() => setExacta(x => !x)} style={chip(exacta, '#9b59b6')}>{exacta ? '✓ Divisiones exactas' : 'Divisiones con resto'}</button>}
+                </div>
+                {variantes.map(([o, grupo, color]) => (
+                    <div key={o} style={{ display: 'flex', gap: 6, justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
+                        <span style={{ fontWeight: 800, color: '#555', fontSize: '0.85rem' }}>{o === 'mult' ? '✖️' : '➗'}</span>
+                        {Object.entries(grupo).map(([k, t]) => (
+                            <button key={k} onClick={() => alternar(k, grupo)} style={{ ...chip(tiposDec.includes(k), color), padding: '6px 11px', fontSize: '0.78rem' }}>{tiposDec.includes(k) ? '✓ ' : ''}{t}</button>
+                        ))}
                     </div>
-                )}
+                ))}
                 <div style={{ display: 'flex', gap: 6, justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', marginBottom: 18 }}>
                     <span style={{ fontWeight: 800, color: '#555', fontSize: '0.85rem' }}>Operaciones:</span>
                     {[4, 6, 8, 10].map(n => <button key={n} onClick={() => setCuantos(n)} style={chip(cuantos === n, '#009688')}>{n}</button>)}
@@ -264,6 +291,8 @@ export default function CalculoColumna({ isMobile, onSalir, onEnviar, usuario })
     // ── Resolviendo ──
     const op = OPS_COLUMNA[datos.op];
     const res = resultadoColumna(datos);
+    const coma = (t) => String(t).replace('.', ',');
+    const decimalesDivisor = datos.op === 'div' && datos.nums[1].includes('.');
     const borde = feedback === 'CORRECT' ? '#2ecc71' : feedback === 'INCORRECT' ? '#e74c3c' : 'transparent';
     const nMal = Object.values(estados).filter(e => e === 'mal').length, nVacio = Object.values(estados).filter(e => e === 'vacio').length;
     const teclas = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
@@ -275,14 +304,15 @@ export default function CalculoColumna({ isMobile, onSalir, onEnviar, usuario })
                 <span style={{ fontWeight: 800, color: COLOR, fontSize: '0.85rem' }}>Operación {idx + 1}/{lista.length} · 🏆 {stats.puntos}</span>
             </div>
             <div style={{ textAlign: 'center', fontWeight: 800, color: '#2c3e50', fontSize: isMobile ? '1rem' : '1.15rem', marginBottom: 12 }}>
-                {datos.op === 'div' ? `Divide ${textoColumna(datos)}` : `Calcula ${textoColumna(datos)}`}
+                {datos.op === 'div' ? `Divide ${textoColumna(datos)}${datos.extra ? ` (saca ${datos.extra} ${datos.extra === 1 ? 'decimal' : 'decimales'})` : ''}` : `Calcula ${textoColumna(datos)}`}
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'center', overflowX: 'auto', padding: '10px 4px 14px', background: '#fafafa', borderRadius: 14, border: '1px solid #eee' }}>
-                <OperacionColumna lay={lay} celda={celda} modo="interactivo" valores={valores} estados={estados} sel={sel} onSel={(k) => !resuelto && setSel(k)} />
+                <OperacionColumna lay={lay} celda={celda} modo="interactivo" valores={valores} estados={estados} sel={sel} onSel={(k) => !resuelto && setSel(k)} onComa={ponerComa} />
             </div>
             <div style={{ textAlign: 'center', fontSize: '0.75rem', color: '#999', marginTop: 6 }}>
                 Toca una casilla y escribe la cifra. Las casillas pequeñas <span style={{ color: '#1e88e5', fontWeight: 800 }}>azules</span> son para las llevadas (no se corrigen).
+                {lay.comas?.some(c => c.grupo) && <> Toca un hueco <span style={{ color: COLOR, fontWeight: 800 }}>debajo y entre dos cifras</span> para poner la coma{datos.op === 'div' && decimalesDivisor ? '. Primero reescribe la división sin coma en el divisor; si el dividendo o el cociente quedan sin decimales, no llevan coma' : ''}.</>}
             </div>
 
             {!resuelto && (
@@ -314,7 +344,7 @@ export default function CalculoColumna({ isMobile, onSalir, onEnviar, usuario })
                     </div>
                     <div style={{ marginTop: 6, fontWeight: 800, color: '#2c3e50' }}>
                         {datos.op === 'div'
-                            ? <>Cociente <b style={{ color: COLOR }}>{res.cociente}</b> · Resto <b style={{ color: COLOR }}>{res.resto}</b><div style={{ fontSize: '0.82rem', color: '#7f8c8d', marginTop: 4 }}>Prueba: {datos.nums[1]} × {res.cociente} + {res.resto} = {datos.nums[0]}</div></>
+                            ? <>Cociente <b style={{ color: COLOR }}>{coma(res.cociente)}</b> · Resto <b style={{ color: COLOR }}>{coma(res.resto)}</b><div style={{ fontSize: '0.82rem', color: '#7f8c8d', marginTop: 4 }}>Prueba: {coma(datos.nums[1])} × {coma(res.cociente)} + {coma(res.resto)} = {coma(datos.nums[0])}</div></>
                             : <>{textoColumna(datos)} = <b style={{ color: COLOR }}>{String(res).replace('.', ',')}</b></>}
                     </div>
                     <button onClick={siguiente} style={{ marginTop: 12, background: '#27ae60', color: 'white', border: 'none', borderRadius: 14, padding: '12px 26px', fontSize: '1.05rem', fontWeight: 'bold', cursor: 'pointer', boxShadow: '0 4px 0 #1e8449' }}>

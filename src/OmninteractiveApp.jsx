@@ -3,7 +3,6 @@
 // Añadir case 'OMNINTERACTIVE': return <OmninteractiveApp onBack={handleBack} />;
 // El componente acepta prop: onBack (función para volver al menú principal)
 import { validarNombre } from './utils/filtroNombres';
-import FotoARecurso from './FotoARecurso';
 import { CrosswordEx, WordsearchEx, puntuarCrucigrama, puntuarSopa } from './components/OmniPuzzles';
 
 import { useState, useMemo, useEffect, useRef } from 'react';

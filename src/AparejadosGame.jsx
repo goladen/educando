@@ -27,6 +27,7 @@ export default function AparejadosGame({ recurso, usuario, alTerminar, modoOlimp
 
     // Puntuación
     const [puntos, setPuntos] = useState(0);
+    const [cuenta, setCuenta] = useState({ ok: 0, mal: 0 }); // parejas acertadas / intentos fallidos (para el % del informe)
     const [puntosDuelo, setPuntosDuelo] = useState([0, 0]);
     const [turno, setTurno] = useState(0);
 
@@ -130,6 +131,7 @@ export default function AparejadosGame({ recurso, usuario, alTerminar, modoOlimp
         setMatched([]);
         setFlipped([]);
         setPuntos(0);
+        setCuenta({ ok: 0, mal: 0 });
         setPuntosDuelo([0, 0]);
         setTurno(0);
         setTiempo(modoOlimpico && tiempoOlimpico ? tiempoOlimpico : (parseInt(recurso.config?.tiempoTotal) || 60));
@@ -179,6 +181,7 @@ export default function AparejadosGame({ recurso, usuario, alTerminar, modoOlimp
                     });
                 } else {
                     setPuntos(p => p + ptsPareja);
+                    setCuenta(c => ({ ...c, ok: c.ok + 1 }));
                 }
 
                 if (newMatched.length === cartas.length) {
@@ -187,6 +190,7 @@ export default function AparejadosGame({ recurso, usuario, alTerminar, modoOlimp
 
             } else {
                 // FALLO
+                if (!modoDuelo) setCuenta(c => ({ ...c, mal: c.mal + 1 }));
                 setTimeout(() => {
                     setFlipped([]);
                     if (modoDuelo) {
@@ -695,7 +699,9 @@ function ModalEnviarProfeBase({ datos, onClose }) {
                 tipo: 'APAREJADOS', modalidad: 'Individual', fecha: new Date(),
                 recursoId: datos.recursoId, recursoTitulo: datos.recursoTitulo,
                 hoja: datos.hoja, codigoProfesor: code,
-                jugadores: [{ nombre: nombre.trim(), curso: curso.trim(), aciertos: datos.puntos, fallos: 0, hoja: datos.hoja }],
+                // aciertos = parejas encontradas, fallos = intentos fallidos (antes iban los puntos y el % salía 0)
+                jugadores: [{ nombre: nombre.trim(), curso: curso.trim(), aciertos: datos.ok ?? 0, fallos: datos.mal ?? 0, intentos: (datos.ok ?? 0) + (datos.mal ?? 0),
+                    porcentaje: (datos.ok ?? 0) + (datos.mal ?? 0) > 0 ? Math.round(((datos.ok ?? 0) / ((datos.ok ?? 0) + (datos.mal ?? 0))) * 100) : 0, puntos: datos.puntos ?? 0, hoja: datos.hoja }],
             });
             guardarRegistroLocal('APAREJADOS', {
                 titulo: datos.recursoTitulo, aciertos: datos.puntos,
@@ -811,7 +817,7 @@ function PantallaFin({ puntos, puntosDuelo, modoDuelo, esInvitado, guardarRankin
             <EstilosComunes />
             {mostrarEnvio && (
                 <ModalEnviarProfe
-                    datos={{ recursoId: recurso?.id, recursoTitulo: recurso?.titulo, hoja, puntos }}
+                    datos={{ recursoId: recurso?.id, recursoTitulo: recurso?.titulo, hoja, puntos, ok: cuenta.ok, mal: cuenta.mal }}
                     onClose={() => setMostrarEnvio(false)}
                 />
             )}

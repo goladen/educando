@@ -3,6 +3,7 @@ import { db } from './firebase';
 import { doc, getDoc, collection, query, where, getDocs, addDoc } from 'firebase/firestore';
 import { validarNombre } from './utils/filtroNombres';
 import { guardarRegistroLocal } from './utils/registrosLocales';
+import { registrarPreguntaRecurso } from './utils/progreso';
 import { sonidoCorrecto, sonidoIncorrecto, sonidoFinal, sonidoActivo } from './utils/sonidosFeedback';
 import confetti from 'canvas-confetti';
 import { useMandosOvni, ElegirPiloto, PilotoEnJuego } from './ovniMandos.jsx';
@@ -315,7 +316,7 @@ function zonaDe(n, j, vertical) {
 }
 const COLORES_PILOTO = ['#1565c0', '#e91e63'];
 
-function Vuelo({ config, preguntas, onFin, onSalir, mandos }) {
+function Vuelo({ config, preguntas, onFin, onSalir, mandos, recurso = null }) {
     const n = config.pilotos || 1, dos = n > 1;
     const contRef = useRef(null), mmRef = useRef(null), motorRef = useRef(null);
     const [est, setEst] = useState(null);
@@ -338,7 +339,9 @@ function Vuelo({ config, preguntas, onFin, onSalir, mandos }) {
         const m = crearVuelo(contRef.current, { preguntas, nPreguntas: config.nPreguntas, arosEntre: config.arosEntre, invertir: config.invertir, pilotos: n, nombres: config.nombres, minimapa: mmRef.current }, {
             onEstado: setEst,
             onAviso: ({ jugador = 0, texto }) => ponerAviso(jugador, texto),
-            onRespuesta: ({ ok }) => {
+            onRespuesta: ({ ok, pregunta }) => {
+                // Progreso por contenidos: solo un piloto y sin mandos (si no, no se sabe quién responde)
+                if (n === 1 && !mandos?.activos) registrarPreguntaRecurso(pregunta, ok, recurso);
                 if (ok) confetiAcierto();
                 if (!sonidoRef.current) return;
                 if (ok) sonidoCorrecto('FANFARRIA'); else sonidoIncorrecto();
@@ -689,5 +692,5 @@ function AvionesGame3DInterno({ alTerminar, onExit, recurso: recursoProp = null,
     if (fase === 'CONFIG') return <PantallaConfig recurso={recurso} hoja={hoja} nDisponibles={disponibles} pilotos={pilotos} setPilotos={setPilotos} mandos={mandos} setMandos={setMandos} ctrl={ctrlMandos} onVolver={() => (recursoProp ? salir() : setFase('PREVIO'))}
         onEmpezar={(c) => { setConfig(c); setPreguntas(preguntasPara(recurso, hoja)); setClave(k => k + 1); setFase('VOLANDO'); }} />;
     if (fase === 'RESULTADO' && resultado) return <PantallaResultados resultado={resultado} recurso={recurso} hoja={hoja} onRepetir={() => setFase('CONFIG')} onSalir={salir} />;
-    return <Vuelo key={clave} config={config} preguntas={preguntas} mandos={{ ...mandos, ctrl: ctrlMandos }} onSalir={() => setFase('CONFIG')} onFin={(r) => { setResultado(r); setFase('RESULTADO'); }} />;
+    return <Vuelo key={clave} config={config} preguntas={preguntas} recurso={recurso} mandos={{ ...mandos, ctrl: ctrlMandos }} onSalir={() => setFase('CONFIG')} onFin={(r) => { setResultado(r); setFase('RESULTADO'); }} />;
 }

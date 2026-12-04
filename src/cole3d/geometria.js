@@ -51,7 +51,10 @@ export function crearColisiones(cole, huellas) {
             bloques.push(b); puertas.set(`${i}-${k}`, b);
         });
     });
-    cole.muebles.forEach(m => { const h = huellas[m.tipo]; if (h) bloques.push(bloque(m.x, m.z, rad(m.giro), h[0], h[1], false)); });
+    cole.muebles.forEach(m => {
+        const h = typeof huellas[m.tipo] === 'function' ? huellas[m.tipo](m) : huellas[m.tipo], e = m.escala || 1; // `escala`: muebles más pequeños
+        if (h) bloques.push(bloque(m.x, m.z, rad(m.giro), h[0] * e, h[1] * e, false));
+    });
     const enSala = (x, z) => cole.salas.find(({ rect: r }) => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]) || null;
     const libre = (x, z, r = 0.2) => !!enSala(x, z) && !bloques.some(b => b.activo && dentro(b, x, z, r));
     const visible = (x0, z0, x1, z1) => !bloques.some(b => b.activo && b.muro && cruza(b, x0, z0, x1, z1));

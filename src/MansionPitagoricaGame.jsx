@@ -6,6 +6,7 @@ import { db } from './firebase';
 import { doc, getDoc, collection, query, where, getDocs, addDoc, limit } from 'firebase/firestore';
 import { validarNombre } from './utils/filtroNombres';
 import { guardarRegistroLocal } from './utils/registrosLocales';
+import { registrarPreguntaRecurso } from './utils/progreso';
 import { despertarAudio, sonidoFinal } from './utils/sonidosFeedback';
 import { categoriasDeRecurso, conOpcionesParaElegir, barajar } from './utils/normalizarPreguntas';
 import { conRecursosPikt } from './bancoPreguntas/recursosPikt';
@@ -330,7 +331,7 @@ function useNarradorMansion(audio, opciones, motorRef) {
     return { decir, subtitulo };
 }
 
-function Partida({ escenarios, preguntas, xrSession, modo, jugadores = 1, onFin, onSalir }) {
+function Partida({ escenarios, preguntas, xrSession, modo, jugadores = 1, onFin, onSalir, recurso = null }) {
     const contRef = useRef(null), mapaRef = useRef(null), motorRef = useRef(null);
     const dual = jugadores === 2;
     const [est, setEst] = useState(null);
@@ -364,6 +365,8 @@ function Partida({ escenarios, preguntas, xrSession, modo, jugadores = 1, onFin,
         const m = crearMansion(contRef.current, { escenarios, preguntas, xrSession, modo, jugadores, minimapa: mapaRef.current }, {
             onEstado: setEst,
             onPregunta: (j, p) => setPreguntasJ(l => { const c = [...l]; c[j] = p; return c; }),
+            // Progreso por contenidos: solo con un jugador (en dual no se sabe quién responde)
+            onRespuesta: (j, q, ok) => { if (!dual) registrarPreguntaRecurso(q, ok, recurso); },
             onCandado: setCandado,
             onAviso: ponerAviso,
             onEvento: (tipo, extra) => decirRef.current(tipo, extra),
@@ -680,7 +683,7 @@ export default function MansionPitagoricaGame({ alTerminar, recurso: recursoProp
     }
     if (fase === 'RESULTADO' && resultado) return <PantallaResultados resultado={resultado} recurso={recurso} hoja={hoja} onSalir={salir} onRepetir={() => { setResultado(null); setFase('ESCENARIO'); }} />;
     if (fase === 'JUGANDO' && partida) return (
-        <Partida key={partida.clave} escenarios={partida.escenarios} modo={partida.modo} jugadores={partida.jugadores} preguntas={partida.preguntas} xrSession={partida.xrSession}
+        <Partida key={partida.clave} recurso={recurso} escenarios={partida.escenarios} modo={partida.modo} jugadores={partida.jugadores} preguntas={partida.preguntas} xrSession={partida.xrSession}
             onFin={(r) => { setResultado(r); setFase('RESULTADO'); }} onSalir={() => setFase('ESCENARIO')} />
     );
     return null;

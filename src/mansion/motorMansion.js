@@ -7,7 +7,7 @@
 //   const motor = crearMansion(div, { escenarios: ['mansion'], preguntas, minimapa, modo, jugadores }, callbacks)
 //   modo: 'pi' (por defecto: personaje Pi, cajas y conos de visión) | 'clasico' (1ª persona,
 //   panel de pregunta en la puerta y enemigos que te persiguen si te ven; solo 1 jugador)
-//   callbacks: onEstado(est), onPregunta(jugador, {enunciado, opciones, panel?} | null),
+//   callbacks: onEstado(est), onPregunta(jugador, {enunciado, opciones, panel?} | null), onRespuesta(jugador, pregunta, ok),
 //              onCandado({len, pistas, jugador} | null), onAviso(texto, tipo, jugador),
 //              onEvento(tipo, extra) ← para el narrador, onNivel(info), onFin(resultado)
 //   motor.responder(i) (clásico) · motor.saltar(j) · motor.alternarVista() · motor.probarCodigo([..])
@@ -570,6 +570,7 @@ export function crearMansion(contenedor, opciones = {}, cb = {}) {
         if (!p || p.tCajas > 0 || fin) return;
         caja.bote = 1; SON.caja();
         const q = p.pregunta, ok = q.opciones[caja.i] === q.correcta;
+        emit('onRespuesta', J.i, q, ok);
         if (ok) {
             aciertos++; puntos += 100;
             caja.mesh.material.color.setHex(0x9dffb8);
@@ -630,6 +631,7 @@ export function crearMansion(contenedor, opciones = {}, cb = {}) {
         if (!modal || modal.tipo !== 'pregunta' || fin) return;
         const { pregunta: q, puerta: p } = modal;
         const ok = q.opciones[i] === q.correcta;
+        emit('onRespuesta', 0, q, ok);
         cerrarModal(true);
         if (ok) {
             aciertos++; puntos += 100;

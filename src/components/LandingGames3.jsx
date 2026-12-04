@@ -50,6 +50,7 @@ const OvniAbduccion = lazy(() => import('../OvniAbduccion'));
 const SimuladorConduccion = lazy(() => import('../conduccion/SimuladorConduccion'));
 const InvasoresArcade = lazy(() => import('../invasores/InvasoresArcade'));
 const Visor3D = lazy(() => import('../Visor3D'));
+const Aula3D = lazy(() => import('../cole3d/Aula3D')); // portada conjunta: Visor 3D + Mi cole 3D + Diseña tu objeto
 const Esculpir3D = lazy(() => import('../Esculpir3D'));
 const ComicCreator = lazy(() => import('../comic/ComicCreator'));
 const CentroPdf = lazy(() => import('../centroPdf/CentroPdf'));
@@ -795,13 +796,13 @@ export const APPS = [
     {
         id: 'VISOR_3D',
         name: 'Visor_3D',
-        desc: 'Explora modelos 3D descargables, también con gafas de realidad virtual.',
+        desc: 'Visor 3D, Mi cole 3D y Diseña tu objeto: modelos, tu aula virtual y objetos de los alumnos, también con gafas de realidad virtual.',
         color: '#0d9488',
         emoji: '🧊',
         isSpecial: false,
         isHerramienta: true,
         shareable: true,
-        shareUrl: `${typeof window !== 'undefined' ? window.location.origin : ''}/visor3d`
+        shareUrl: `${typeof window !== 'undefined' ? window.location.origin : ''}/aula3d`
     },
     {
         id: 'ESCULPIR_3D',
@@ -948,7 +949,7 @@ export const GAME_INFO = {
         etapas: ['Primaria', 'ESO', 'Bachillerato'],
     },
     VISOR_3D: {
-        descripcion: 'Visor de modelos 3D para clase. El alumno gira, acerca y examina piezas reales (un cráneo, una máquina, un templo) arrastrando con el ratón o el dedo, y puede ver la malla de triángulos o reproducir las animaciones que traiga el modelo. Con unas gafas de realidad virtual (Quest y similares) se entra en modo inmersivo: el modelo aparece flotando delante y se agarra, se gira y se agranda con los mandos. El profesor añade modelos descargados de Sketchfab subiéndolos a Cloudinary o pegando su URL, y comparte cada uno con un enlace que funciona sin registrarse.',
+        descripcion: 'Tres herramientas 3D en una. MI COLE 3D: el aula en 3D (también con gafas de realidad virtual) donde el profesor coloca las mesas y a los alumnos (chicas, chicos y su estatura), escribe en la pizarra de tiza, da una lección con diapositivas creadas con su propia IA o pone su presentación de Canva en la pantalla, coloca modelos del visor, graba vídeos para publicar y comparte la clase con un enlace para Classroom. DISEÑA TU OBJETO: cada alumno programa un objeto 3D interactivo con un minilenguaje sencillo (o con su IA), lo moldea y lo envía a la «clase conjunta» con su diálogo en el idioma que estudie. VISOR 3D: visor de modelos 3D para clase. El alumno gira, acerca y examina piezas reales (un cráneo, una máquina, un templo) arrastrando con el ratón o el dedo, y puede ver la malla de triángulos o reproducir las animaciones que traiga el modelo. Con unas gafas de realidad virtual (Quest y similares) se entra en modo inmersivo: el modelo aparece flotando delante y se agarra, se gira y se agranda con los mandos. El profesor añade modelos descargados de Sketchfab subiéndolos a Cloudinary o pegando su URL, y comparte cada uno con un enlace que funciona sin registrarse.',
         tipoPreguntas: 'Dos modos. En "etiquetas" el profesor marca puntos sobre el modelo (un músculo, una pieza) con su nombre y una explicación, y el alumno los pincha para leerla. En "modo reto" se ocultan los nombres y el alumno debe localizar la pieza que se le pide pinchando el marcador correcto; al terminar puede enviar el resultado al profesor.',
         biblioteca: 'Galería propia: los modelos fijos del centro más los que añada el profesor en su navegador. Formato admitido: .glb / .gltf (en Sketchfab, "Download 3D model → Autoconverted format → glTF"). Cada modelo muestra autor y licencia, como exigen las licencias Creative Commons.',
         multiplayer: 'Individual. También sirve para proyectar en clase y explorar en gran grupo, o para pasar las gafas de VR por turnos.',
@@ -1581,7 +1582,7 @@ export const GAME_INFO = {
         etapas: ['Primaria', 'ESO', 'Bachillerato'],
     },
     VISTAS_DIDRICAS: {
-        descripcion: 'Visualizador interactivo de vistas diédricas (planta, alzado, perfil). El alumno practica la lectura y el dibujo de vistas ortogonales de objetos 3D.',
+        descripcion: 'Visualizador interactivo de vistas diédricas (planta, alzado, perfil). El alumno practica la lectura y el dibujo de vistas ortogonales de objetos 3D. Incluye un constructor de cubos en 3D (con la ficha o el PDF del ejercicio al lado) y un modo para pintar las tres vistas de una figura que se puede girar.',
         tipoPreguntas: 'Identificación de vistas diédricas de sólidos 3D y ejercicios de representación.',
         biblioteca: 'Sí, incluye biblioteca de modelos 3D y ejercicios de vistas.',
         multiplayer: 'Individual.',
@@ -2327,6 +2328,12 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
                 setZonaActiva('MATH'); setSubzonaMath(null); setJuegoActivo(null);
             } else if (path === 'arkade') {
                 setJuegoActivo({ tipoJuego: 'ARKADE' });
+            } else if (path === 'aula3d') {
+                setAula3dApp('portada');
+            } else if (path === 'micole') {
+                setAula3dApp('cole');
+            } else if (path === 'objeto3d') {
+                setAula3dApp('objeto');
             } else if (path === 'visor3d') {
                 setVisor3dApp(true);
             } else if (path === 'esculpir') {
@@ -2471,6 +2478,7 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
     const [dinamicasApp,        setDinamicasApp]        = useState(false);
     const [biologiaApp,         setBiologiaApp]         = useState(false);
     const [visor3dApp,          setVisor3dApp]          = useState(false);
+    const [aula3dApp,           setAula3dApp]           = useState(null); // portada conjunta 3D: 'portada' | 'visor' | 'cole' | 'objeto'
     const [esculpirApp,         setEsculpirApp]         = useState(false);
     const [comicApp,            setComicApp]            = useState(false);
     const [centroPdf,           setCentroPdf]           = useState(false); // 🖨️ Generar en PDF (/pdf)
@@ -2514,6 +2522,7 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
     useEffect(() => { if (!juegoActivo) refrescarRegistros(); }, [juegoActivo]);
     // Imperios usa su propio estado (imperiosApp), no juegoActivo: refrescar al cerrarlo.
     useEffect(() => { if (!imperiosApp) refrescarRegistros(); }, [imperiosApp]);
+    useEffect(() => { if (!aula3dApp) refrescarRegistros(); }, [aula3dApp]); // el modo reto del visor guarda registros
     // ¿Quién es quién? usa su propio estado (quienEsQuienApp): refrescar al cerrarlo.
     useEffect(() => { if (!quienEsQuienApp) refrescarRegistros(); }, [quienEsQuienApp]);
     useEffect(() => { if (!quienHistoricoApp) refrescarRegistros(); }, [quienHistoricoApp]);
@@ -2860,8 +2869,8 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
         }
 
         if (appId === 'VISOR_3D') {
-            window.history.pushState({}, '', '/visor3d');
-            setVisor3dApp(true);
+            window.history.pushState({}, '', '/aula3d');
+            setAula3dApp('portada');
             return;
         }
 
@@ -3260,6 +3269,12 @@ LENGUA_SIGNOS:      () => setJuegoActivo({ tipoJuego: 'LENGUA_SIGNOS' }),
         <div style={{ position: 'fixed', inset: 0, zIndex: 9999, overflowY: 'auto' }}>
             <ImperiosGame onBack={() => { setImperiosApp(false); window.history.pushState({}, '', '/'); }} />
         </div>
+    );
+
+    if (aula3dApp) return (
+        <Suspense fallback={null}>
+            <Aula3D inicio={aula3dApp} usuario={usuario} onExit={() => { setAula3dApp(null); window.history.pushState({}, '', '/'); }} />
+        </Suspense>
     );
 
     if (visor3dApp) return (
@@ -4819,7 +4834,7 @@ if (juegoActivo.tipoJuego === 'ROBOTICA_BLOQUES') {
                     { id: 'LINEA_TIEMPO', label: 'Línea del Tiempo', emoji: '🕰️', color: '#2980b9', action: () => setJuegoActivo({ tipoJuego: 'LINEA_TIEMPO' }), shareable: true, shareUrl: `${basePublica()}?juego=linea_tiempo` },
                     // ── Espacio, 3D y dibujo técnico
                     { id: 'SOLAR_SYSTEM',        label: 'Sistema Solar',        emoji: '🪐', color: '#3B82F6', action: () => setJuegoActivo({ tipoJuego: 'SOLAR_SYSTEM' }), shareable: true },
-                    { id: 'VISOR_3D', label: 'Visor 3D', emoji: '🧊', color: '#0d9488', action: () => { setVisor3dApp(true); window.history.pushState({}, '', '/visor3d'); }, shareable: true, shareUrl: `${window.location.origin}/visor3d` },
+                    { id: 'VISOR_3D', label: 'Visor 3D y Mi cole', emoji: '🧊', color: '#0d9488', action: () => { setAula3dApp('portada'); window.history.pushState({}, '', '/aula3d'); }, shareable: true, shareUrl: `${window.location.origin}/aula3d` },
                     { id: 'ESCULPIR_3D', label: 'Taller de escultura', emoji: '🗿', color: '#b45309', action: () => { setEsculpirApp(true); window.history.pushState({}, '', '/esculpir'); }, shareable: true, shareUrl: `${window.location.origin}/esculpir` },
                     { id: 'VISTAS_DIDRICAS', label: 'Vistas Diédricas', emoji: '📐', color: '#7c3aed', action: () => setVistasDidricas(true), shareable: true },
                     // ── Música, tecnología y creación

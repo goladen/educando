@@ -2,6 +2,7 @@ import { validarNombre } from './utils/filtroNombres';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { db } from './firebase';
 import { guardarRegistroLocal } from './utils/registrosLocales';
+import { registrarPreguntaRecurso } from './utils/progreso';
 import { sonidoCorrecto, sonidoIncorrecto, sonidoFinal } from './utils/sonidosFeedback';
 import { categoriasDeRecurso, conOpcionesParaElegir, barajar, esRespuestaCorrecta } from './utils/normalizarPreguntas';
 import { conRecursosPikt } from './bancoPreguntas/recursosPikt';
@@ -322,7 +323,7 @@ function zonaDe(n, j, vertical) {
     return { ...(arriba ? { top: 0 } : { bottom: 0 }), ...(j % 2 === 0 ? { left: 0 } : { right: 0 }), width: '50%', height: '50%' };
 }
 
-function Carrera({ config, preguntas, onFin, onSalir, mandos }) {
+function Carrera({ config, preguntas, onFin, onSalir, mandos, recurso = null }) {
     const n = config.jugadores || 1, varios = n > 1, chico = n >= 3;
     const contRef = useRef(null), mmRef = useRef(null), motorRef = useRef(null);
     const [est, setEst] = useState(null);
@@ -380,6 +381,8 @@ function Carrera({ config, preguntas, onFin, onSalir, mandos }) {
     const responder = (j, ok, dada) => {
         if (j === 0) m()?.mostrarPreguntaVR(null);
         const p = pregsRef.current[j];
+        // Progreso por contenidos: solo con un jugador y sin mandos (si no, no se sabe quién responde)
+        if (n === 1 && !mandos?.activos) registrarPreguntaRecurso(p, ok, recurso);
         setPregs(a => { const c = [...a]; c[j] = null; return c; });
         m()?.responder(ok, { enunciado: String(p?.enunciado ?? '').slice(0, 140), dada: String(dada ?? '').slice(0, 80), correcta: String(p?.correcta ?? '').slice(0, 80) }, j);
     };
@@ -812,7 +815,7 @@ function RacingGame3DInterno({ usuario, alTerminar, onExit, recurso: recursoProp
     if (fase === 'PREVIO') return <PantallaPrevia onSalir={salir} onIniciar={(r, h) => { setRecurso(r); setHoja(h); setFase('CONFIG'); }} />;
     if (fase === 'CONFIG') return <PantallaConfig recurso={recurso} hoja={hoja} mandos={mandos} setMandos={setMandos} ctrl={ctrlMandos} jugadores={nJugadores} setJugadores={setNJugadores} onVolver={() => (recursoProp ? (varias && !modoOlimpico ? setFase('HOJA') : salir()) : setFase('PREVIO'))} onEmpezar={(c) => { setConfig(c); setPreguntas(preguntasPara(recurso, hoja, c.jugadores >= 2 || mandos.activos)); setClave(k => k + 1); setFase('JUGANDO'); }} />;
     if (fase === 'RESULTADO' && resultado) return <PantallaResultados resultado={{ ...resultado, hoja: textoHojas(hoja) }} recurso={recurso} usuario={usuario} onRepetir={() => setFase('CONFIG')} onSalir={salir} />;
-    return <Carrera key={clave} config={config} preguntas={preguntas} mandos={{ ...mandos, ctrl: ctrlMandos }} onSalir={() => setFase('CONFIG')} onFin={(r) => {
+    return <Carrera key={clave} config={config} preguntas={preguntas} recurso={recurso} mandos={{ ...mandos, ctrl: ctrlMandos }} onSalir={() => setFase('CONFIG')} onFin={(r) => {
         setResultado(r);
         if (modoOlimpico) { onOlimpicoFinish?.(Number(r.puntos) || 0); setFase('FIN_OLIMPICO'); }
         else setFase('RESULTADO');

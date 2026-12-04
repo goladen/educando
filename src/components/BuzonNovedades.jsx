@@ -11,6 +11,8 @@ import PanelConversaciones, { useConversaciones } from './MensajesPrivados';
 
 const ErroresWebPanel = lazy(() => import('./ErroresWebPanel'));
 const RevisarNombresPanel = lazy(() => import('./RevisarNombresPanel'));
+const EstadisticasUsoPanel = lazy(() => import('./EstadisticasUsoPanel'));
+const ContactoCentrosPanel = lazy(() => import('./ContactoCentrosPanel'));
 
 const ADMIN_EMAIL = 'goladen@gmail.com';
 
@@ -38,9 +40,19 @@ export default function BuzonNovedades({ usuario, onIr, onAbrirPerfil, onAbrirCo
     const [mensajes, setMensajes]   = useState([]);
     const [verErrores, setVerErrores] = useState(false); // panel 🐞 (errores_web)
     const [verNombres, setVerNombres] = useState(false); // panel 🧹 (revisar nombres de alumnos)
+    const [verUso, setVerUso] = useState(false); // panel 📊 (estadísticas de uso, stats/dia_*…)
+    const [verCentros, setVerCentros] = useState(false); // panel 🏫 (formulario de /centros)
+    const [centrosSinLeer, setCentrosSinLeer] = useState(0);
     const [chat, setChat] = useState(null); // null | {} | { convId } | { admin: true } → PanelConversaciones
 
     const esAdmin = usuario?.email === ADMIN_EMAIL;
+
+    // Admin: mensajes sin leer del formulario de /centros (aviso en el botón 🏫)
+    useEffect(() => {
+        if (!esAdmin) return;
+        return onSnapshot(query(collection(db, 'contacto_centros'), orderBy('fecha', 'desc'), limit(50)),
+            s => setCentrosSinLeer(s.docs.filter(d => !d.data().leido).length), () => {});
+    }, [esAdmin]);
 
     // Notificaciones agregadas: resultados nuevos, preguntas del trivial y apps nuevas
     const { grupos, total: totalGrupos, marcarVisto, intereses } = useNotificacionesProfesor(usuario);
@@ -296,6 +308,21 @@ export default function BuzonNovedades({ usuario, onIr, onAbrirPerfil, onAbrirCo
                                     <button onClick={() => setVerUsuarios(v => !v)} title="Usuarios y mensajes personales"
                                         style={{ background: verUsuarios ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.22)', border: 'none', color: 'white', borderRadius: 9, padding: '6px 11px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5, fontWeight: 700, fontSize: '0.8rem' }}>
                                         <Users size={16} />{nSel > 0 && nSel}
+                                    </button>
+                                )}
+                                {esAdmin && (
+                                    <button onClick={() => setVerCentros(true)} title="Mensajes de centros (pikt.es/centros)"
+                                        style={{ position: 'relative', background: 'rgba(255,255,255,0.22)', border: 'none', color: 'white', borderRadius: 9, padding: '6px 10px', cursor: 'pointer', fontSize: '0.9rem' }}>
+                                        🏫
+                                        {centrosSinLeer > 0 && (
+                                            <span style={{ position: 'absolute', top: -5, right: -5, background: '#e74c3c', color: 'white', borderRadius: '50%', minWidth: 16, height: 16, fontSize: '0.62rem', fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{centrosSinLeer}</span>
+                                        )}
+                                    </button>
+                                )}
+                                {esAdmin && (
+                                    <button onClick={() => setVerUso(true)} title="Uso de Pikt: activos, origen de las visitas"
+                                        style={{ background: 'rgba(255,255,255,0.22)', border: 'none', color: 'white', borderRadius: 9, padding: '6px 10px', cursor: 'pointer', fontSize: '0.9rem' }}>
+                                        📊
                                     </button>
                                 )}
                                 {esAdmin && (
@@ -602,6 +629,16 @@ export default function BuzonNovedades({ usuario, onIr, onAbrirPerfil, onAbrirCo
             {esAdmin && verErrores && (
                 <Suspense fallback={null}>
                     <ErroresWebPanel onClose={() => setVerErrores(false)} />
+                </Suspense>
+            )}
+            {esAdmin && verCentros && (
+                <Suspense fallback={null}>
+                    <ContactoCentrosPanel onClose={() => setVerCentros(false)} />
+                </Suspense>
+            )}
+            {esAdmin && verUso && (
+                <Suspense fallback={null}>
+                    <EstadisticasUsoPanel onClose={() => setVerUso(false)} />
                 </Suspense>
             )}
             {esAdmin && verNombres && (

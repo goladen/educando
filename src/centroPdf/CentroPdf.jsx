@@ -22,6 +22,7 @@ const ExploradorINE = lazy(() => import('../estadistica/ExploradorINE'));
 const VisorCuerpo = lazy(() => import('../anatomia/VisorCuerpo'));
 const BancoProblemasFisica = lazy(() => import('../ecuaciones/BancoProblemasFisica'));
 const ImprimirTarjetas = lazy(() => import('../tarjetas/ImprimirTarjetas.jsx'));
+const FichasVistas = lazy(() => import('../vistasDiedricas/FichasVistas'));
 
 const MORADO = '#6D28D9';
 
@@ -82,6 +83,10 @@ const ITEMS = [
         desc: 'Varios retos por página (1, 2, 4 o 6) de áreas o de volúmenes con prismas en 3D: los de Primaria y Secundaria, tus retos generados o retos nuevos al azar. Con pista opcional y hoja de soluciones paso a paso.',
         donde: 'Menseki → «🖨️ Fichas PDF», marca los retos (o añade nuevos al azar) → «Descargar PDF».', etapas: ['Primaria', 'ESO'], materias: 'Matemáticas', accion: { ir: 'menseki' },
         claves: 'menseki area maze laberinto areas rectangulos cotas geometria medidas volumen volumenes prismas ortoedro cubo 3d' },
+    { id: 'vistas', bloque: 'JUEGOS', emoji: '📐', nombre: 'Vistas diédricas: alzado, planta y perfil', estetica: 'Figuras de cubos en perspectiva y cuadrículas', color: '#7c3aed',
+        desc: 'Dos tipos de ejercicio: dibujar las tres vistas de una figura de cubos, o dibujar la figura en papel de puntos isométrico a partir de sus vistas (o mezclados). Figuras nuevas al azar por niveles o las de PiKT, perfil izquierdo o derecho, y hoja de soluciones.',
+        donde: 'Se abre aquí mismo (también en Vistas Diédricas → «🖨️ Fichas PDF» o «Ficha con mi figura» en Construir con cubos).', etapas: ['Primaria', 'ESO'], materias: 'Tecnología, Dibujo, Matemáticas', accion: { vista: 'VISTAS' },
+        claves: 'vistas diedricas diedrico alzado planta perfil cubos perspectiva isometrica papel puntos dibujo tecnico tecnologia vision espacial' },
     { id: 'calculadora', bloque: 'JUEGOS', emoji: '🧮', nombre: 'Uso de la calculadora', estetica: 'Teclas de la calculadora', color: '#0f766e',
         desc: 'Una ficha por bloque (operaciones, memoria, fracciones, potencias…) con las teclas dibujadas y sus soluciones.',
         donde: 'Botón «📄» de cada bloque o «📄 Ficha PDF» dentro del bloque.', etapas: ['Primaria', 'ESO'], materias: 'Matemáticas', accion: { ir: 'calculadora' },
@@ -254,6 +259,7 @@ export default function CentroPdf({ onExit, onIr }) {
                     </div>
                 )}
                 {vista === 'TARJETAS' && <ImprimirTarjetas onClose={volverVista} />}
+                {vista === 'VISTAS' && <FichasVistas onBack={volverVista} textoVolver="← Generar en PDF" />}
                 {vista === 'ETIQUETAME' && (
                     <div style={S.pagina}>
                         <div style={S.barra}>

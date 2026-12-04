@@ -32,6 +32,69 @@ export const soportaUSB = () => typeof navigator !== 'undefined' && 'usb' in nav
 /** `error.code` cuando la placa no responde al REPL (no tiene MicroPython). */
 export const ERROR_SIN_MICROPYTHON = 'SIN_MICROPYTHON';
 
+let hexMicropython = null; // firmware descargado una vez por sesión
+
+/**
+ * Prepara una micro:bit en UN solo paso por WebUSB: MicroPython + `archivos` ({ nombre: texto })
+ * metidos en el sistema de archivos del mismo .hex (como «Send to micro:bit» de python.microbit.org).
+ * Da igual lo que tuviera la placa (MakeCode, vacía, otro programa). Solo micro:bit V2.
+ * De la 2.ª placa en adelante suele ser un flasheo parcial (solo cambian los archivos) y va rápido.
+ */
+export async function prepararPlaca(archivos, onProgreso) {
+  if (!soportaUSB()) throw new Error('Tu navegador no admite WebUSB. Usa Chrome o Edge en un ordenador.');
+  const [{ createWebUSBConnection }, { MicropythonFsHex }] = await Promise.all([
+    import('@microbit/microbit-connection'),
+    import('@microbit/microbit-fs'),
+  ]);
+  if (!hexMicropython) {
+    const resp = await fetch(microPyHexUrl);
+    if (!resp.ok) throw new Error('No se pudo cargar el firmware de MicroPython.');
+    hexMicropython = await resp.text();
+  }
+  let hex;
+  try {
+    const sa = new MicropythonFsHex(hexMicropython);
+    for (const [nombre, texto] of Object.entries(archivos)) sa.write(nombre, texto);
+    hex = sa.getIntelHex();
+  } catch (e) {
+    throw new Error('Los programas no caben en la micro:bit: ' + (e?.message || e));
+  }
+  const connection = createWebUSBConnection();
+  try {
+    await connection.connect(); // pide elegir la micro:bit (WebUSB)
+    await connection.flash(
+      async (version) => {
+        if (version === 'V1') {
+          const e = new Error('V1');
+          e.esV1 = true;
+          throw e;
+        }
+        return hex;
+      },
+      {
+        partial: true,
+        progress: (pct) => {
+          if (pct != null && onProgreso) onProgreso(Math.round(pct * 100));
+        },
+      }
+    );
+  } catch (e) {
+    // La librería envuelve los errores en DeviceError con `code`
+    if (e?.name === 'NotFoundError' || e?.code === 'no-device-selected') throw new Error('No se eligió ninguna micro:bit.');
+    if (e?.esV1 || e?.cause?.esV1 || /\bV1\b/.test(e?.message || '') || e?.code === 'update-req')
+      throw new Error('Esta micro:bit es V1 (sin altavoz ni logo táctil). Los mandos necesitan una micro:bit V2.');
+    if (e?.code === 'clear-connect')
+      throw new Error('La placa está ocupada por otra pestaña o programa (¿la antena conectada, MakeCode o python.microbit.org abiertos?). Ciérralos y vuelve a intentarlo.');
+    throw new Error('No se pudo preparar la placa: ' + (e?.message || e) + '. Revisa que el cable USB sea de datos.');
+  } finally {
+    try {
+      await connection.disconnect();
+    } catch {
+      /* ya cerrado */
+    }
+  }
+}
+
 /**
  * Instala el firmware MicroPython en una micro:bit por WebUSB (DAPLink).
  * Una vez por placa (y otra si después se usó MakeCode). onProgreso(0-100).

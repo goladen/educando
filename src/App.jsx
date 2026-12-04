@@ -20,6 +20,7 @@ const RetoSemana = lazy(() => import('./retoSemana/RetoSemana.jsx'));
 const Temas = lazy(() => import('./temas/Temas.jsx'));
 const SobrePikt = lazy(() => import('./temas/PaginasInfo.jsx').then(m => ({ default: m.SobrePikt })));
 const PrimerosPasos = lazy(() => import('./temas/PaginasInfo.jsx').then(m => ({ default: m.PrimerosPasos })));
+const PaginaCentros = lazy(() => import('./temas/PaginasInfo.jsx').then(m => ({ default: m.PaginaCentros })));
 const DinamicasAula = lazy(() => import('./dinamicasAula/DinamicasAula'));
 const ComunidadesPublico = lazy(() => import('./components/ComunidadesPublico'));
 const PaginaRegistroEquipos = lazy(() => import('./PaginaRegistroEquipos'));
@@ -49,10 +50,12 @@ const AvionesGame3D = lazy(() => import('./AvionesGame3D'));
 const ArcoGame3D = lazy(() => import('./ArcoGame3D'));
 const MansionPitagoricaGame = lazy(() => import('./MansionPitagoricaGame'));
 const VisitaCole = lazy(() => import('./cole3d/VisitaCole'));
+const DisenaObjeto = lazy(() => import('./objetos3d/DisenaObjeto'));
 const SimuladorConduccion = lazy(() => import('./conduccion/SimuladorConduccion'));
 const InvasoresArcade = lazy(() => import('./invasores/InvasoresArcade'));
 const VaniLa = lazy(() => import('./vanila/VaniLa'));
 const Visor3D = lazy(() => import('./Visor3D'));
+const Aula3D = lazy(() => import('./cole3d/Aula3D'));
 const Esculpir3D = lazy(() => import('./Esculpir3D'));
 const ComicCreator = lazy(() => import('./comic/ComicCreator'));
 const VideosInstagram = lazy(() => import('./components/VideosInstagram'));
@@ -86,7 +89,7 @@ const TUTORIAL_ALUMNO = [
 
 const RUTAS_RESERVADAS = new Set([
   'partes_planta',
-  'temas','sobre','primerospasos',
+  'temas','sobre','primerospasos','centros',
   'populares','inicio',
   'pasapalabra','cazaburbujas','burbujas',
   'pikatron','pikatron_2','plataformas',
@@ -103,7 +106,7 @@ const RUTAS_RESERVADAS = new Set([
   'irregular_verbs','sistema_solar',
   'retos','conectapuntos','sudoku',
   'imperios','geografia','quienesquien','quienhistorico','pizarra','bunker','enigmic','calamar',
-  'visor3d','esculpir','comic','piktboard','moneyboard','videos','sixseven','bingo','matesmandos','labmicrobit','vanila','escaperoom','ovni','conducir','carreras','aviones','arco','mansion','micole','invasores','manos','avatar','orientacion','dinamicas','corrector','retosemana','phishing',
+  'visor3d','esculpir','comic','piktboard','moneyboard','videos','sixseven','bingo','matesmandos','labmicrobit','vanila','escaperoom','ovni','conducir','carreras','aviones','arco','mansion','micole','objeto3d','aula3d','invasores','manos','avatar','orientacion','dinamicas','corrector','retosemana','phishing',
   'comunidades','comunidad','competicion','banco','pdf','imprimir',
   'fisica',
   'math_world','primaria','feria','patio',
@@ -233,14 +236,14 @@ function App() {
           || slug === 'arkade' || slug === 'imperios' || slug === 'whoknows'
           || slug === 'quienesquien' || slug === 'quienhistorico' || slug === 'pizarra' || slug === 'bunker'
           || slug === 'enigmic' || slug === 'calamar' || slug === 'visor3d' || slug === 'esculpir' || slug === 'comic' || slug === 'piktboard'
-          || slug === 'moneyboard' || slug === 'videos' || slug === 'sixseven' || slug === 'bingo' || slug === 'matesmandos' || slug === 'labmicrobit' || slug === 'vanila' || slug === 'escaperoom' || slug === 'ovni' || slug === 'conducir' || slug === 'carreras' || slug === 'aviones' || slug === 'arco' || slug === 'mansion' || slug === 'micole' || slug === 'invasores' || slug === 'manos' || slug === 'avatar' || slug === 'orientacion' || slug === 'dinamicas' || slug === 'canguro' || slug === 'phishing' || slug.startsWith('phishing/')) {
+          || slug === 'moneyboard' || slug === 'videos' || slug === 'sixseven' || slug === 'bingo' || slug === 'matesmandos' || slug === 'labmicrobit' || slug === 'vanila' || slug === 'escaperoom' || slug === 'ovni' || slug === 'conducir' || slug === 'carreras' || slug === 'aviones' || slug === 'arco' || slug === 'mansion' || slug === 'micole' || slug === 'objeto3d' || slug === 'aula3d' || slug === 'invasores' || slug === 'manos' || slug === 'avatar' || slug === 'orientacion' || slug === 'dinamicas' || slug === 'canguro' || slug === 'phishing' || slug.startsWith('phishing/')) {
         setRutaPublica(slug.startsWith('phishing/') ? 'phishing' : slug);
         return;
       }
       // Temas por curso (/temas, /temas/<tema>, /temas/progreso, /temas/secuencia?s=…) y páginas informativas
       const slugSinAlumno = slug.replace(/^alumno\//, '');
       if (slugSinAlumno === 'temas' || slugSinAlumno.startsWith('temas/')) { setRutaPublica('temas'); return; }
-      if (slugSinAlumno === 'sobre' || slugSinAlumno === 'primerospasos') { setRutaPublica(slugSinAlumno); return; }
+      if (slugSinAlumno === 'sobre' || slugSinAlumno === 'primerospasos' || slugSinAlumno === 'centros') { setRutaPublica(slugSinAlumno); return; }
       // Hub de escalada y sus subrutas (/escalada, /escalada/whoknows, …)
       if (slug === 'escalada' || slug.startsWith('escalada/')) { setRutaPublica('escalada'); return; }
       // Comunidades públicas (/comunidades, /comunidad/<id>, /comunidad/<id>/curso/<cursoId>)
@@ -258,7 +261,11 @@ function App() {
 
     // CONTADOR DE VISITANTES ÚNICOS — 1 por dispositivo (guest o logueado). Doc: stats/visitantes
     useEffect(() => {
-        if (localStorage.getItem('pikt_visitante_contado')) return;
+        let nuevo = false;
+        try { nuevo = !localStorage.getItem('pikt_visitante_contado'); } catch { /* sin almacenamiento */ }
+        // Activos por día/semana/mes, origen de la visita y página de entrada (panel 📊 del admin)
+        import('./utils/estadisticasUso').then(m => m.registrarVisita({ nuevo })).catch(() => {});
+        if (!nuevo) return;
         (async () => {
             try {
                 await setDoc(doc(db, 'stats', 'visitantes'), { count: increment(1) }, { merge: true });
@@ -379,6 +386,7 @@ function App() {
             setRol(data.role?.toLowerCase() || null);
             // Cuenta de alumno: el progreso por contenidos se guarda también en Firestore
             progresoCuenta(data.role?.toLowerCase() === 'alumno' ? { uid, nombre: data.displayName || auth.currentUser?.displayName } : null);
+            import('./utils/estadisticasUso').then(m => m.registrarCuenta(uid, data.role?.toLowerCase())).catch(() => {});
             setPais(data.pais || "");
             setRegion(data.region || "");
             setPoblacion(data.poblacion || "");
@@ -465,6 +473,7 @@ function App() {
     if (rutaPublica === 'manos') return <><QuizManos onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />{anotadorUI}</>;
     if (rutaPublica === 'temas') return <><Suspense fallback={null}><Temas onJugar={jugarTema} onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} /></Suspense>{anotadorUI}</>;
     if (rutaPublica === 'sobre') return <Suspense fallback={null}><SobrePikt onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} /></Suspense>;
+    if (rutaPublica === 'centros') return <Suspense fallback={null}><PaginaCentros onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} /></Suspense>;
     if (rutaPublica === 'primerospasos') return <Suspense fallback={null}><PrimerosPasos onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} /></Suspense>;
     if (rutaPublica === 'dinamicas') return <><DinamicasAula onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />{anotadorUI}</>;
     if (rutaPublica === 'retosemana') return <><RetoSemana onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />{anotadorUI}</>;
@@ -479,6 +488,8 @@ function App() {
     if (rutaPublica === 'vanila') return <><VaniLa onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />{anotadorUI}</>;
     if (rutaPublica === 'conducir') return <><SimuladorConduccion onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />{anotadorUI}</>;
     if (rutaPublica === 'carreras') return <><RacingGame3D usuario={usuario} alTerminar={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />{anotadorUI}</>;
+    if (rutaPublica === 'aula3d') return <Suspense fallback={null}><Aula3D onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} /></Suspense>;
+    if (rutaPublica === 'objeto3d') return <Suspense fallback={null}><DisenaObjeto onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} /></Suspense>;
     if (rutaPublica === 'micole') return <Suspense fallback={null}><VisitaCole onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} /></Suspense>;
     if (rutaPublica === 'mansion') return <><MansionPitagoricaGame alTerminar={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />{anotadorUI}</>;
     if (rutaPublica === 'arco') return <><ArcoGame3D alTerminar={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />{anotadorUI}</>;

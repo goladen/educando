@@ -4,7 +4,7 @@ import {
     collection, query, where, getDocs, doc,
     setDoc, updateDoc, deleteDoc, serverTimestamp, FieldPath
 } from 'firebase/firestore';
-import * as XLSX from 'xlsx';
+const cargarXLSX = () => import('xlsx'); // ~420 KB: se carga solo al leer o exportar un Excel
 import InformeNotasPDF from './InformeNotasPDF';
 import { normalizarGrupo, huella, guardarGrupo, ConflictoGrupo, notasOcultas } from '../utils/gruposNotas';
 import {
@@ -146,8 +146,9 @@ function ModalCrearGrupo({ profesorUid, onClose, onSaved, grupoExistente }) {
         const file = e.target.files[0];
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = (ev) => {
+        reader.onload = async (ev) => {
             try {
+                const XLSX = await cargarXLSX();
                 const wb = XLSX.read(ev.target.result, { type: 'binary' });
                 const ws = wb.Sheets[wb.SheetNames[0]];
                 const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
@@ -179,6 +180,7 @@ function ModalCrearGrupo({ profesorUid, onClose, onSaved, grupoExistente }) {
             const res = await fetch(csvUrl);
             if (!res.ok) throw new Error('No se pudo acceder. Asegúrate de que la hoja está compartida como "Cualquiera con el enlace puede ver".');
             const ab = await res.arrayBuffer();
+            const XLSX = await cargarXLSX();
             const wb = XLSX.read(ab, { type: 'array' });
             const ws = wb.Sheets[wb.SheetNames[0]];
             const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
@@ -1123,7 +1125,8 @@ function TablaGrupo({ grupo, profesorUid, onSaved, onDirtyChange }) {
         setIsDirty(true);
     };
 
-    const exportar = () => {
+    const exportar = async () => {
+        const XLSX = await cargarXLSX();
         const wb = XLSX.utils.book_new();
         hojas.forEach(h => {
             const cab = ['Nombre', 'Grupo', ...h.columnas.map(c => `[${c.num}] ${c.header}`), 'Nota Final', ...(calif.activa ? ['Calificación'] : [])];

@@ -9,6 +9,9 @@
     "api/ia-recurso.js": {
       "maxDuration": 300
     },
+    "api/gemini.js": {
+      "maxDuration": 300
+    },
     "api/saih.js": {
       "maxDuration": 300
     }

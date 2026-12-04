@@ -148,14 +148,21 @@ export const FICHAS_SIM = {
         teoria: [
             'La intensidad de corriente que circula por un conductor es directamente proporcional a la tensión (voltaje) aplicada e inversamente proporcional a su resistencia: es la ley de Ohm.',
             'La potencia eléctrica es la energía que consume un aparato cada segundo. En una bombilla, a más potencia, más brillo.',
+            'En serie hay un solo camino: la intensidad es la misma en todos los elementos, las resistencias se suman y, si uno se abre, se apaga todo. En paralelo cada rama tiene la misma tensión, las intensidades de las ramas se suman y, si una se abre, las demás siguen funcionando.',
+            'Una batería guarda una carga (capacidad, en mAh o Ah): cuanto más corriente le pedimos, menos dura. En un cortocircuito la intensidad es enorme y calienta la resistencia interna de la pila (efecto Joule): puede hincharse, arder o explotar.',
         ],
-        formulas: ['I = V / R', 'V = I·R', 'R = V / I', 'P = V·I = I²·R = V²/R', 'E = P·t'],
+        formulas: ['I = V / R', 'V = I·R', 'R = V / I', 'P = V·I = I²·R = V²/R', 'E = P·t', 'Serie: Req = R₁ + R₂', 'Paralelo: 1/Req = 1/R₁ + 1/R₂', 't = Capacidad / I'],
         actividades: [
             { t: 'Pon V = 12 V y R = 10 Ω. Intensidad I = ______ A; potencia P = ______ W.', s: 'I = 12/10 = 1,2 A; P = 12·1,2 = 14,4 W.' },
             { t: 'Deja R = 10 Ω y completa.  V: 6 · 12 · 18 · 24 V  →  I: ___ · ___ · ___ · ___ A. ¿Qué relación hay entre V e I?', s: '0,6 · 1,2 · 1,8 · 2,4 A: son directamente proporcionales.' },
             { t: 'Deja V = 12 V y completa.  R: 10 · 20 · 40 · 80 Ω  →  I: ___ · ___ · ___ · ___ A.', s: '1,2 · 0,6 · 0,3 · 0,15 A: al duplicar R, I se reduce a la mitad (inversamente proporcionales).' },
             { t: 'Busca en el simulador una combinación que dé exactamente I = 0,5 A: V = ______ V, R = ______ Ω.', s: 'Cualquiera con V/R = 0,5; por ejemplo 12 V y 24 Ω o 10 V y 20 Ω.' },
             { t: '¿Qué bombilla brilla más: 24 V con 100 Ω o 12 V con 10 Ω? Calcula las dos potencias.', s: '24²/100 = 5,76 W y 12²/10 = 14,4 W: brilla más la segunda.' },
+            { t: 'Pestaña «Serie y paralelo»: 12 V y tres bombillas de 10 Ω. Anota la intensidad total en serie: ______ A y en paralelo: ______ A.', s: 'Serie: 12/30 = 0,4 A. Paralelo: Req = 3,33 Ω → 3,6 A (1,2 A por rama).' },
+            { t: 'Quita una bombilla en serie y luego en paralelo. ¿Qué pasa con las demás en cada caso? ¿Por qué?', s: 'En serie se apagan todas (se abre el único camino); en paralelo las demás siguen encendidas (cada rama es un camino independiente).' },
+            { t: 'Pestaña «Monta tu circuito»: dibuja un circuito con una pila, un interruptor y dos bombillas en paralelo, y explica qué hace el interruptor.', s: 'Pila, interruptor en la parte común y las dos bombillas en ramas distintas; el interruptor abre o cierra el circuito y enciende o apaga las dos a la vez.' },
+            { t: 'Pestaña «Batería»: una pila AA de 2500 mAh con una bombilla de 10 Ω (I ≈ 0,15 A). ¿Cuánto dura? ______ h. ¿Y si conectas dos AA en paralelo? ______ h', s: '2,5 Ah / 0,15 A ≈ 16,7 h. En paralelo se suma la capacidad (5000 mAh): unas 33 h.' },
+            { t: '¿Qué ocurre al poner 0 Ω (cortocircuito)? Explica por qué se calienta la batería.', s: 'La intensidad se dispara (solo la limita la resistencia interna) y el calor P = I²·r calienta la batería hasta que se hincha o explota.' },
         ],
     },
     COLISIONES: {

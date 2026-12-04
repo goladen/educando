@@ -817,10 +817,15 @@ function ModalEnviarProfeBase({ datos, onClose }) {
         tipo: 'PLATAFORMAS', modalidad: 'Individual', fecha: new Date(),
         recursoId: datos.recursoId, recursoTitulo: datos.recursoTitulo,
         hoja: datos.hoja, codigoProfesor: code,
-        jugadores: [{ nombre: nombre.trim(), curso: curso.trim(), aciertos: datos.aciertos, fallos: 0, hoja: datos.hoja }],
+        // Con total el informe tiene % (antes iba fallos: 0 sin intentos y salía 0 %)
+        jugadores: [datos.total > 0 ? {
+          nombre: nombre.trim(), curso: curso.trim(), hoja: datos.hoja, puntos: datos.puntos ?? 0,
+          aciertos: datos.aciertos, fallos: Math.max(0, datos.total - datos.aciertos), intentos: datos.total,
+          porcentaje: Math.round((datos.aciertos / datos.total) * 100),
+        } : { nombre: nombre.trim(), curso: curso.trim(), aciertos: datos.aciertos, fallos: 0, hoja: datos.hoja }],
       });
       guardarRegistroLocal('PLATAFORMAS', {
-        titulo: datos.recursoTitulo, aciertos: datos.aciertos,
+        titulo: datos.recursoTitulo, aciertos: datos.aciertos, intentos: datos.total || 0,
         nombre: nombre.trim(), curso: curso.trim(), via: 'profesor',
       });
       setEnviado(true);
@@ -897,7 +902,7 @@ function PantallaFin({ materia, score, aciertos, total, onReintentar, onSiguient
       </div>
       {mostrarEnvio && recurso && (
         <ModalEnviarProfe
-          datos={{ recursoId: recurso.id, recursoTitulo: recurso.titulo, hoja: hoja || 'General', aciertos }}
+          datos={{ recursoId: recurso.id, recursoTitulo: recurso.titulo, hoja: hoja || 'General', aciertos, total, puntos: Math.max(0, score) }}
           onClose={() => setMostrarEnvio(false)}
         />
       )}

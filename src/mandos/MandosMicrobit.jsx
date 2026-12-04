@@ -30,6 +30,8 @@ import {
   simularPulsacion,
   feedbackMando,
   flashearMicropython,
+  prepararPlaca,
+  soportaUSB,
 } from './mandosMicrobit.js';
 // Cada mando se graba como placa multifunción (mando + satélite + instrumento del Laboratorio)
 import { archivosMultifuncion } from '../labMicrobit/programasLab';
@@ -104,7 +106,7 @@ export default function MandosMicrobit({ onExit }) {
       log(
         ok
           ? '✅ Antena conectada.'
-          : '⚠️ Conectada, pero esa placa no responde como antena. Usa «Grabar y conectar antena».',
+          : '⚠️ Conectada, pero esa placa no responde como antena. Prepárala con «📡 Preparar antena».',
         ok ? 'ok' : 'error'
       );
     });
@@ -114,6 +116,31 @@ export default function MandosMicrobit({ onExit }) {
       log(`Elige la micro:bit que será el MANDO ${id}…`);
       const bytes = await grabarPlaca(archivosMultifuncion(id, grupo));
       log(`✅ Mando ${id} grabado (${bytes} bytes). Desenchúfalo, ponle pilas y escribe ${id} en una pegatina.`, 'ok');
+      setSiguienteId(id + 1);
+    });
+
+  // ── En un paso (WebUSB): MicroPython + programas en un solo .hex, una sola ventana por placa ──
+  const progreso = (txt) => {
+    let ultimo = -1;
+    return (pct) => {
+      if (pct >= ultimo + 20 || (pct === 100 && ultimo < 100)) {
+        ultimo = pct;
+        log(`   ${txt}… ${pct}%`);
+      }
+    };
+  };
+  const prepararAntena = () =>
+    tarea(async () => {
+      log('Elige la micro:bit que hará de ANTENA (la que se queda enchufada a tu ordenador)…');
+      await prepararPlaca({ 'main.py': programaAntena(grupo) }, progreso('Preparando la antena'));
+      log(`✅ Antena preparada (canal ${grupo}). Ponle una pegatina «ANTENA». Para jugar, déjala enchufada y pulsa «🔌 Conectar antena».`, 'ok');
+    });
+  const prepararSiguienteMando = () =>
+    tarea(async () => {
+      const id = siguienteId;
+      log(`Elige la micro:bit que será el MANDO ${id} (no elijas la antena)…`);
+      await prepararPlaca(archivosMultifuncion(id, grupo), progreso(`Preparando el mando ${id}`));
+      log(`✅ Mando ${id} listo. Desenchúfalo, ponle pilas y una pegatina con el ${id}. Enchufa la siguiente.`, 'ok');
       setSiguienteId(id + 1);
     });
 
@@ -197,8 +224,8 @@ export default function MandosMicrobit({ onExit }) {
         </ul>
         {estado.antenaOk && estado.version < VERSION_PROGRAMAS && (
           <div style={st.aviso}>
-            ⚠️ La antena tiene un programa antiguo. En <b>⚙️ Configuración e instalación</b>, vuelve a pulsar{' '}
-            <b>Grabar y conectar antena</b> y graba de nuevo los mandos para tener todos los modos.
+            ⚠️ La antena tiene un programa antiguo. En <b>⚙️ Configuración e instalación</b>, pulsa{' '}
+            <b>📡 Preparar antena</b> y prepara de nuevo los mandos para tener todos los modos.
           </div>
         )}
         {estado.antenaOk && <CanalAntena estado={estado} />}
@@ -245,7 +272,49 @@ export default function MandosMicrobit({ onExit }) {
           </ul>
         </div>
 
-        <div style={st.grid}>
+        {/* En un paso por placa (recomendado) */}
+        <section style={{ ...st.card, border: '2px solid #22c55e', background: 'rgba(34,197,94,0.08)', marginBottom: 16 }}>
+          <h3 style={{ ...st.h3, fontSize: 18, color: '#86efac' }}>⚡ Preparar en un solo paso (recomendado)</h3>
+          <p style={st.p}>
+            Cada placa se prepara con <b>un clic y eligiéndola una vez</b>: se instala MicroPython y su programa a la vez,
+            tenga lo que tenga (MakeCode, nueva o usada). Sirven las micro:bit <b>V2</b>, como las del Código Escuela 4.0.
+            La primera tarda alrededor de un minuto; las siguientes suelen ir mucho más rápido.
+          </p>
+          {!soportaUSB() && (
+            <div style={st.aviso}>⚠️ Este navegador no admite WebUSB: usa <b>Chrome o Edge</b> en un ordenador.</div>
+          )}
+          <ol style={{ ...st.modos, margin: '0 0 12px' }}>
+            <li>Elige el <b>canal de radio</b> del kit (si en el centro hay varios kits, uno distinto en cada caja).</li>
+            <li>Enchufa la micro:bit que será la <b>antena</b> y pulsa <b>📡 Preparar antena</b>.</li>
+            <li>Enchufa las demás <b>una a una</b> y pulsa <b>🎮 Preparar mando</b>: el número sube solo.</li>
+            <li>Para jugar: antena enchufada → <b>🔌 Conectar antena</b>.</li>
+          </ol>
+          <div style={{ ...st.fila, alignItems: 'flex-end', marginBottom: 6 }}>
+            <label style={{ ...st.label, marginBottom: 0 }}>
+              Canal de radio
+              <input type="number" min={0} max={255} value={grupo}
+                onChange={(e) => setGrupo(Math.max(0, Math.min(255, Number(e.target.value) || 0)))}
+                style={{ ...st.input, width: 90 }} />
+            </label>
+            <label style={{ ...st.label, marginBottom: 0 }}>
+              Nº del siguiente mando
+              <input type="number" min={1} max={999} value={siguienteId}
+                onChange={(e) => setSiguienteId(Math.max(1, Math.min(999, Number(e.target.value) || 1)))}
+                style={{ ...st.input, width: 90 }} />
+            </label>
+          </div>
+          <div style={st.fila}>
+            <button style={st.btn('#0ea5e9')} disabled={ocupado} onClick={prepararAntena}>📡 Preparar antena</button>
+            <button style={st.btn('#16a34a')} disabled={ocupado} onClick={prepararSiguienteMando}>🎮 Preparar mando {siguienteId}</button>
+            <button style={st.btnSec} disabled={ocupado} onClick={antenaSinGrabar}>🔌 Conectar antena</button>
+          </div>
+        </section>
+
+        <details style={{ marginBottom: 12 }}>
+          <summary style={{ cursor: 'pointer', color: '#94a3b8', fontWeight: 700, fontSize: 14, padding: '6px 0' }}>
+            🔧 Modo avanzado: instalar MicroPython y grabar por puerto serie (el método anterior, paso a paso)
+          </summary>
+        <div style={{ ...st.grid, marginTop: 10 }}>
           {/* Paso 0 */}
           <section style={st.card}>
             <h3 style={st.h3}>0 · Una sola vez: MicroPython</h3>
@@ -347,6 +416,7 @@ export default function MandosMicrobit({ onExit }) {
             </div>
           </section>
         </div>
+        </details>
 
         {mensajes.length > 0 && (
           <div style={st.log}>

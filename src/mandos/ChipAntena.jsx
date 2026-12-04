@@ -26,7 +26,7 @@ export default function ChipAntena({ style }) {
     setConectando(true);
     try {
       const ok = await conectarAntena({ grabar: false });
-      if (!ok) avisar('Esa placa no responde como antena. Grábala en Programación y robótica → Mandos micro:bit → «Grabar y conectar antena».');
+      if (!ok) avisar('Esa placa no responde como antena. Prepárala en Programación y robótica → Mandos micro:bit → «📡 Preparar antena».');
       else setAviso('');
     } catch (e) {
       if (!/No se eligió/.test(e?.message || '')) avisar('❌ ' + (e?.message || e));

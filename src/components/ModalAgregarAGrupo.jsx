@@ -3,7 +3,7 @@ import { db } from '../firebase';
 import {
     collection, query, where, getDocs
 } from 'firebase/firestore';
-import * as XLSX from 'xlsx';
+const cargarXLSX = () => import('xlsx'); // ~420 KB: se carga solo al leer o exportar un Excel
 import useDrivePicker from 'react-google-drive-picker';
 import { normalizarGrupo, guardarGrupo } from '../utils/gruposNotas';
 import {
@@ -139,8 +139,9 @@ export default function ModalAgregarAGrupo({ informe, profesorUid, googleToken, 
         const file = e.target.files[0];
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = (ev) => {
+        reader.onload = async (ev) => {
             try {
+                const XLSX = await cargarXLSX();
                 const wb = XLSX.read(ev.target.result, { type: 'binary' });
                 const ws = wb.Sheets[wb.SheetNames[0]];
                 const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
@@ -161,6 +162,7 @@ export default function ModalAgregarAGrupo({ informe, profesorUid, googleToken, 
             const res = await fetch(url, { headers: { Authorization: `Bearer ${googleToken}` } });
             if (!res.ok) throw new Error(`Error ${res.status}`);
             const ab = await res.arrayBuffer();
+            const XLSX = await cargarXLSX();
             const wb = XLSX.read(ab, { type: 'array' });
             const ws = wb.Sheets[wb.SheetNames[0]];
             const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });

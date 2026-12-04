@@ -187,6 +187,20 @@ export const pausarProgreso = (v) => { pausado = !!v; };
  * @param {object} r { pregunta, correcta, incorrectas?, ok, contenido: {clave, nombre, ej?}, repasable? }
  * Tras fallar una pregunta, acertarla enseguida en el mismo intento no cuenta como acierto.
  */
+/**
+ * Atajo para juegos con preguntas de utils/normalizarPreguntas ({ tipo, enunciado, correcta, opciones? }).
+ * Ordenar/rellenar huecos cuentan para el contenido pero no van a la lista de repaso.
+ */
+export function registrarPreguntaRecurso(p, ok, recurso, hoja = '') {
+    if (!p) return;
+    registrarRespuesta({
+        pregunta: p.enunciado, correcta: p.correcta, ok: !!ok,
+        incorrectas: Array.isArray(p.opciones) ? p.opciones.filter(o => o !== p.correcta) : [],
+        repasable: p.tipo === 'MULTIPLE' || p.tipo === 'CORTA',
+        contenido: contenidoDeRecurso(recurso, hoja),
+    });
+}
+
 export function registrarRespuesta({ pregunta, correcta, incorrectas, ok, contenido, repasable = true } = {}) {
     if (pausado) return;
     try {

@@ -2,7 +2,7 @@
 import { db } from '../firebase';
 import { collection, query, where, getDocs } from 'firebase/firestore';
 import { Search, FileSpreadsheet, CheckCircle, AlertCircle, Loader } from 'lucide-react';
-import * as XLSX from 'xlsx';
+const cargarXLSX = () => import('xlsx'); // ~420 KB: se carga solo al leer o exportar un Excel
 
 export default function ToolExportarGoogleSheets({ usuario, googleToken, onBack }) {
     const [misRecursos, setMisRecursos] = useState([]);
@@ -78,6 +78,7 @@ export default function ToolExportarGoogleSheets({ usuario, googleToken, onBack 
 
         try {
             // A) CREAR EL LIBRO EN MEMORIA
+            const XLSX = await cargarXLSX();
             const wb = XLSX.utils.book_new();
             const hojasProcesar = (recurso.hojas && recurso.hojas.length > 0)
                 ? recurso.hojas

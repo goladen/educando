@@ -91,6 +91,7 @@ export const JUEGOS_REGISTRO_META = {
     MBOT_RETOS:          { nombre: 'Retos del mBot2',     emoji: '🚗', color: '#0284c7' },
     TEMAS:               { nombre: 'Temas',               emoji: '📚', color: '#6d28d9' },
     EMPRESA_SOLAR:       { nombre: 'Mi empresa solar',    emoji: '☀️', color: '#d97706' },
+    VISTAS_DIDRICAS:     { nombre: 'Vistas Diédricas',    emoji: '📐', color: '#7c3aed' },
 };
 
 export const metaDe = (tipo) => JUEGOS_REGISTRO_META[tipo] || { nombre: tipo, emoji: '🎮', color: '#718093' };

@@ -9,7 +9,8 @@ export async function callGeminiProxy({ model = 'gemini-2.0-flash', contents, ge
 
     const data = await res.json();
 
-    if (!res.ok) {
+    // Con NVIDIA de respaldo los errores pueden llegar con estado 200 y { error } (api/gemini.js)
+    if (!res.ok || data?.error) {
         const msg = data?.error?.message || data?.error || `Gemini error ${res.status}`;
         throw new Error(msg);
     }

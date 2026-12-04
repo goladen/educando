@@ -71,7 +71,7 @@ const BotonAnadirIA = lazy(() => import('./components/BotonAnadirIA'));
 import { interesesCompletos } from './hooks/useNotificacionesProfesor';
 const PresentationEditor = lazy(() => import('./components/PresentationEditor'));
 const PresentationList = lazy(() => import('./components/PresentationList'));
-import * as XLSX from 'xlsx'; // <--- IMPORTANTE
+const cargarXLSX = () => import('xlsx'); // ~420 KB: se carga solo al leer o exportar un Excel
 // ==============================================================================
 //  ZONA DE CLAVES (SEGURA)
 // ==============================================================================
@@ -757,6 +757,7 @@ function ProfesorDashboardInterno({ usuario, googleToken, abrirEnlaceJuego = fal
             // 4. PROCESAMIENTO DEL ARCHIVO (Igual que antes)
             const blob = await response.blob();
             const arrayBuffer = await blob.arrayBuffer();
+            const XLSX = await cargarXLSX();
             const workbook = XLSX.read(arrayBuffer, { type: 'array' });
 
             let nuevasHojas = [];

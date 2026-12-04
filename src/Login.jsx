@@ -266,6 +266,8 @@ export default function Login({ setGoogleToken }) {
                     <span style={{ margin: '0 8px' }}>·</span>
                     <a href="/temas" style={{ color: 'white' }}>Temas por curso</a>
                     <span style={{ margin: '0 8px' }}>·</span>
+                    <a href="/centros" style={{ color: 'white' }}>Para centros y formación</a>
+                    <span style={{ margin: '0 8px' }}>·</span>
                     PiKT © {new Date().getFullYear()}
                 </div>
             </footer>

@@ -8,6 +8,7 @@ import KartingCreateRace   from './KartingOnline/KartingCreateRace';
 import KartingJoinRace     from './KartingOnline/KartingJoinRace';
 import { db } from './firebase';
 import { guardarRegistroLocal } from './utils/registrosLocales';
+import { contenidoDeRecurso, registrarRespuesta } from './utils/progreso';
 import { collection, query, where, getDocs, addDoc, doc, getDoc } from 'firebase/firestore';
 import { conRecursosPikt } from './bancoPreguntas/recursosPikt';
 import { categoriasDeRecurso, conOpcionesParaElegir } from './utils/normalizarPreguntas';
@@ -1495,6 +1496,9 @@ export function KartingGame({ recurso, hojas, circuito=1, onTerminar, onSalir,
           conManos={manosOn}
           eleccionManos={eleccionManos}
           onRespuesta={(ok)=>{
+            if (recurso?.id) registrarRespuesta({ pregunta: activeQuestion.texto, correcta: activeQuestion.correcta, ok,
+              incorrectas: (activeQuestion.opciones || []).filter(o => o !== activeQuestion.correcta),
+              contenido: contenidoDeRecurso(recurso, '') });
             if (cpMeshRef.current[activeQuestion.cpIdx])
               cpMeshRef.current[activeQuestion.cpIdx].color.set(ok?0x27ae60:0xe74c3c);
             handleAnswer(ok);

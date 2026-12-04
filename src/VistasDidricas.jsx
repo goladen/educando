@@ -1,109 +1,25 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState, lazy, Suspense } from 'react';
 import confetti from 'canvas-confetti';
+import { FIGURAS } from './vistasDiedricas/figuras';
+import { guardarRegistroLocal } from './utils/registrosLocales';
+import { desdeLista, diferencias, dibujoIso, mejorVista, mismaForma, proyecciones, VISTAS_ISO } from './vistasDiedricas/cubos';
+
+// Modos con cubos en 3D (three.js) y fichas PDF: solo se descargan al entrar en ellos
+const ModosCubos = lazy(() => import('./vistasDiedricas/ModosCubos'));
+const FichasVistas = lazy(() => import('./vistasDiedricas/FichasVistas'));
+const DualCubos = lazy(() => import('./vistasDiedricas/DualCubos'));
+// Mismo criterio que dualDisponible() de components/PantallaDual (pizarras y monitores interactivos)
+const dualDisponible = () => typeof window !== 'undefined' && window.innerWidth >= 1000;
 
 // ─── CONSTANTS ───────────────────────────────────────────────────────────────
 const G = 4; // grid size 4×4
 const empty = () => Array(G).fill(null).map(() => Array(G).fill(0));
 
-// ─── ISO SVG HELPERS ─────────────────────────────────────────────────────────
+// ─── ISO SVG HELPERS (figuras de líneas del editor) ─────────────────────────
 // U=24 so the 4×4 floor grid (max iso(4,4,0)) fits inside the SVG
 const U = 24, CX = 155, CY = 108;
 function iso(x, y, z) {
   return { x: CX + (x - y) * U * 0.866, y: CY + (x + y) * U * 0.5 - z * U };
-}
-function face(coords, fill) {
-  const d = coords.map(([x,y,z], i) => {
-    const p = iso(x, y, z);
-    return `${i ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`;
-  }).join(' ') + 'Z';
-  return <path d={d} fill={fill} stroke="#0f172a" strokeWidth="0.8" />;
-}
-function Cube({ x, y, z }) {
-  return (
-    <g>
-      {face([[x,y,z+1],[x+1,y,z+1],[x+1,y+1,z+1],[x,y+1,z+1]], '#7dd3fc')}
-      {face([[x,y+1,z],[x,y+1,z+1],[x+1,y+1,z+1],[x+1,y+1,z]], '#2563eb')}
-      {face([[x+1,y,z],[x+1,y+1,z],[x+1,y+1,z+1],[x+1,y,z+1]], '#1d4ed8')}
-    </g>
-  );
-}
-// ── Half-cube wedges ─────────────────────────────────────────────────────────
-// The cut plane goes through (x,y,*) and (x+1,y+1,*) — in isometric this
-// projects to a vertical screen-line, so the cut face is always a clean edge.
-
-// 'fr' — front-right prism (keeps x+1 / y=y corner): top-right triangle visible
-function WedgeFR({ x, y, z }) {
-  return (
-    <g>
-      {face([[x,y,z+1],[x+1,y,z+1],[x+1,y+1,z+1]], '#7dd3fc')}
-      {face([[x+1,y,z],[x+1,y+1,z],[x+1,y+1,z+1],[x+1,y,z+1]], '#1d4ed8')}
-    </g>
-  );
-}
-// 'bl' — back-left prism (keeps x=x / y+1 corner): top-left triangle visible
-function WedgeBL({ x, y, z }) {
-  return (
-    <g>
-      {face([[x,y,z+1],[x,y+1,z+1],[x+1,y+1,z+1]], '#7dd3fc')}
-      {face([[x,y+1,z],[x+1,y+1,z],[x+1,y+1,z+1],[x,y+1,z+1]], '#2563eb')}
-    </g>
-  );
-}
-// 'rx' — ramp: low at x, high at x+1 (slope rises rightward →)
-function WedgeRX({ x, y, z }) {
-  return (
-    <g>
-      {face([[x,y,z],[x+1,y,z+1],[x+1,y+1,z+1],[x,y+1,z]], '#93c5fd')}
-      {face([[x,y+1,z],[x+1,y+1,z],[x+1,y+1,z+1]], '#2563eb')}
-      {face([[x+1,y,z],[x+1,y+1,z],[x+1,y+1,z+1],[x+1,y,z+1]], '#1d4ed8')}
-    </g>
-  );
-}
-// 'rxb' — ramp: high at x, low at x+1 (slope falls rightward →)
-function WedgeRXback({ x, y, z }) {
-  return (
-    <g>
-      {face([[x,y,z+1],[x+1,y,z],[x+1,y+1,z],[x,y+1,z+1]], '#93c5fd')}
-      {face([[x,y+1,z+1],[x,y+1,z],[x+1,y+1,z]], '#2563eb')}
-    </g>
-  );
-}
-// 'ry' — ramp: low at y, high at y+1 (slope rises backward ↑)
-function WedgeRY({ x, y, z }) {
-  return (
-    <g>
-      {face([[x,y,z+1],[x+1,y,z+1],[x+1,y+1,z],[x,y+1,z]], '#93c5fd')}
-      {face([[x+1,y,z],[x+1,y+1,z],[x+1,y,z+1]], '#1d4ed8')}
-    </g>
-  );
-}
-// 'ryb' — ramp: high at y, low at y+1 (slope falls backward)
-function WedgeRYback({ x, y, z }) {
-  return (
-    <g>
-      {face([[x,y,z+1],[x+1,y,z+1],[x+1,y,z],[x,y,z+1]], '#93c5fd')}
-      {face([[x+1,y,z],[x+1,y+1,z],[x+1,y,z+1]], '#1d4ed8')}
-      {face([[x,y+1,z],[x+1,y+1,z],[x+1,y,z],[x,y,z]], '#2563eb')}
-    </g>
-  );
-}
-const WEDGE_MAP = { fr: WedgeFR, bl: WedgeBL, rx: WedgeRX, rxb: WedgeRXback, ry: WedgeRY, ryb: WedgeRYback };
-
-// Arrow helper: line + arrowhead from (x1,y1) → (x2,y2)
-function Arrow({ x1, y1, x2, y2, color, dashed }) {
-  const dx = x2-x1, dy = y2-y1, len = Math.sqrt(dx*dx+dy*dy);
-  if (len < 1) return null;
-  const ux = dx/len, uy = dy/len;
-  const hw = 4;
-  const hx1 = x2 - ux*9 + uy*hw, hy1 = y2 - uy*9 - ux*hw;
-  const hx2 = x2 - ux*9 - uy*hw, hy2 = y2 - uy*9 + ux*hw;
-  return (
-    <g>
-      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth="1.5"
-        strokeDasharray={dashed ? '4,3' : undefined} />
-      <polygon points={`${x2},${y2} ${hx1},${hy1} ${hx2},${hy2}`} fill={color} />
-    </g>
-  );
 }
 
 // 4×4 floor grid at z=0
@@ -120,7 +36,6 @@ function FloorGrid() {
         stroke="rgba(99,160,255,0.28)" strokeWidth="0.9" />,
     );
   }
-  // Subtle fill per cell
   const cells = [];
   for (let x = 0; x < N; x++) {
     for (let y = 0; y < N; y++) {
@@ -132,78 +47,70 @@ function FloorGrid() {
   return <g>{cells}{lines}</g>;
 }
 
-function IsoView({ cubes, wedges = [] }) {
-  // Merge cubes ['c',x,y,z] and wedges [type,x,y,z], sort by painter's algorithm
-  const allParts = [
-    ...cubes.map(([x,y,z]) => ['c',x,y,z]),
-    ...wedges.map(([x,y,z,t]) => [t,x,y,z]),
-  ].sort((a,b) => (a[1]+a[2]) - (b[1]+b[2]) || a[3] - b[3]);
-  const sorted = allParts; // renamed for clarity below
-
-  // Axis legend origin (bottom-left, clear of the grid)
-  const ox = 42, oy = 228, aL = 20;
-  const xTip = { x: ox + aL*0.866, y: oy - aL*0.5 };
-  const yTip = { x: ox - aL*0.866, y: oy - aL*0.5 };
-  const zTip = { x: ox,            y: oy - aL      };
-
-  // FRONTAL indicator: horizontal arrow from right → front (y=0) face
-  const frontEdge = iso(1.5, 0, 0.5);
-  const fAx = 305, fAy = frontEdge.y;
-
+// ─── VISTA 3D DE LOS RETOS (sistema europeo) ─────────────────────────────────
+// Misma perspectiva que las fichas PDF. Empieza desde la esquina en la que se ven todos los
+// cubos (o los más posibles) y «↻ Girar» la enseña desde las otras 3 esquinas.
+// Flechas: A = alzado (se mira desde delante) · P = perfil izquierdo (desde la izquierda).
+const TONO_ISO = { arriba: '#7dd3fc', frente: '#2563eb', lado: '#1d4ed8' };
+const COL_FLECHA = { A: '#fb923c', P: '#c084fc' };
+function IsoView({ cubes }) {
+  const cubos = useMemo(() => desdeLista(cubes), [cubes]);
+  const inicial = useMemo(() => mejorVista(cubos, 'izq'), [cubos]);
+  const [giro, setGiro] = useState(0);
+  const vistaIdx = (inicial + giro) % VISTAS_ISO.length;
+  const { caras, suelo, flechas, vb } = useMemo(() => {
+    const d = dibujoIso(cubos, vistaIdx, 'izq');
+    const F = ([x, y]) => [x, -y]; // SVG: Y hacia abajo
+    const flechas = d.flechas.map(f => ({ ...f, a: F(f.a), b: F(f.b) }));
+    const suelo = d.suelo.map(([a, b]) => [F(a), F(b)]);
+    const pts = [...d.caras.flatMap(f => f.pts.map(F)), ...flechas.flatMap(f => [f.a, f.b])];
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), pad = 0.6;
+    const vb = [Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) - Math.min(...xs) + 2 * pad, Math.max(...ys) - Math.min(...ys) + 2 * pad];
+    return { caras: d.caras, suelo, flechas, vb };
+  }, [cubos, vistaIdx]);
   return (
-    <svg width={310} height={248} style={{ background: 'linear-gradient(135deg,#0f172a,#1e293b)', borderRadius: 12, display: 'block' }}>
-
-      {/* ── 4×4 floor grid ── */}
-      <FloorGrid />
-
-      {/* ── Cubes + Wedges ── */}
-      {sorted.map(([t,x,y,z], i) => {
-        if (t === 'c') return <Cube key={i} x={x} y={y} z={z} />;
-        const W = WEDGE_MAP[t];
-        return W ? <W key={i} x={x} y={y} z={z} /> : null;
-      })}
-
-      {/* ── FRONTAL arrow: horizontal from right → front (y=0) face ── */}
-      <Arrow x1={fAx} y1={fAy} x2={frontEdge.x + 4} y2={fAy} color="#fb923c" dashed />
-      <text x={fAx - 2} y={fAy - 8} fill="#fb923c" fontSize="9" fontWeight="800" textAnchor="end">FRONTAL</text>
-      <text x={fAx - 2} y={fAy + 10} fill="#fb923c" fontSize="8" opacity="0.8" textAnchor="end">→ ALZADO</text>
-
-      {/* ── Axis legend (bottom-left) ── */}
-      <g opacity="0.9">
-        <circle cx={ox} cy={oy} r="2" fill="#94a3b8" />
-
-        {/* X axis – red */}
-        <Arrow x1={ox} y1={oy} x2={xTip.x} y2={xTip.y} color="#f87171" />
-        <text x={xTip.x + 3} y={xTip.y + 4} fill="#f87171" fontSize="9" fontWeight="700">X</text>
-
-        {/* Y axis – green (depth / profundidad) */}
-        <Arrow x1={ox} y1={oy} x2={yTip.x} y2={yTip.y} color="#4ade80" />
-        <text x={yTip.x - 2} y={yTip.y + 4} fill="#4ade80" fontSize="9" fontWeight="700" textAnchor="end">Y</text>
-
-        {/* Z axis – cyan (height / altura) */}
-        <Arrow x1={ox} y1={oy} x2={zTip.x} y2={zTip.y} color="#7dd3fc" />
-        <text x={zTip.x + 3} y={zTip.y - 2} fill="#7dd3fc" fontSize="9" fontWeight="700">Z</text>
-      </g>
-
-      {/* ── Legend label ── */}
-      <text x={ox} y={oy + 12} fill="#475569" fontSize="7" textAnchor="middle">ejes</text>
-    </svg>
+    <div style={{ position: 'relative' }}>
+      <svg width={310} height={248} viewBox={vb.join(' ')} preserveAspectRatio="xMidYMid meet"
+        style={{ background: 'linear-gradient(135deg,#0f172a,#1e293b)', borderRadius: 12, display: 'block' }}>
+        {suelo.map(([a, b], i) => <line key={`s${i}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="rgba(99,160,255,0.35)" strokeWidth={0.03} />)}
+        {caras.map((f, i) => (
+          <polygon key={i} points={f.pts.map(([x, y]) => `${x},${-y}`).join(' ')} fill={TONO_ISO[f.tipo]} stroke="#0f172a" strokeWidth={0.04} strokeLinejoin="round" />
+        ))}
+        {flechas.map(f => {
+          const [x1, y1] = f.a, [x2, y2] = f.b, ang = Math.atan2(y2 - y1, x2 - x1), L = 0.35, col = COL_FLECHA[f.t];
+          const p1 = [x2 - L * Math.cos(ang - 0.45), y2 - L * Math.sin(ang - 0.45)], p2 = [x2 - L * Math.cos(ang + 0.45), y2 - L * Math.sin(ang + 0.45)];
+          return (
+            <g key={f.t}>
+              <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={col} strokeWidth={0.07} strokeDasharray="0.18 0.12" />
+              <polygon points={`${x2},${y2} ${p1.join(',')} ${p2.join(',')}`} fill={col} />
+              <text x={x1 - 0.32 * Math.cos(ang)} y={y1 - 0.32 * Math.sin(ang)} fill={col} fontSize={0.5} fontWeight="900" textAnchor="middle" dominantBaseline="middle">{f.t}</text>
+            </g>
+          );
+        })}
+      </svg>
+      <button onClick={() => setGiro(g => g + 1)} title="Ver la figura desde otra esquina" style={{
+        position: 'absolute', top: 8, right: 8, minHeight: 36, padding: '0 12px', borderRadius: 10, cursor: 'pointer',
+        background: 'rgba(255,255,255,0.10)', border: '1px solid rgba(255,255,255,0.18)', color: '#e2e8f0', fontWeight: 800, fontSize: '0.8rem',
+      }}>↻ Girar</button>
+      <div style={{ position: 'absolute', left: 10, top: 12, color: '#64748b', fontSize: '0.65rem' }}>Desde {VISTAS_ISO[vistaIdx].nombre}</div>
+    </div>
   );
 }
 
 // ─── CLICK GRID ──────────────────────────────────────────────────────────────
-// Cell states: 0=empty, 1=full, 2=diagonal "/" (lower-right ▟), 3=diagonal "\" (lower-left ▙)
+// Celdas: 0 = vacía, 1 = rellena (las figuras son de cubos enteros)
 const CS = 34, GAP = 2;
-function GridView({ label, grid, onChange, color, hasError }) {
+function GridView({ label, dir, grid, onChange, color, hasError }) {
   const toggle = (r, c) => {
     const n = grid.map(row => [...row]);
-    n[r][c] = (n[r][c] + 1) % 4;
+    n[r][c] = n[r][c] ? 0 : 1;
     onChange(n);
   };
   const dim = G * (CS + GAP);
   return (
     <div style={{ textAlign: 'center' }}>
-      <div style={{ fontSize: '0.7rem', fontWeight: 700, color, marginBottom: 5, textTransform: 'uppercase', letterSpacing: 1 }}>{label}</div>
+      <div style={{ fontSize: '0.75rem', fontWeight: 800, color, textTransform: 'uppercase', letterSpacing: 1 }}>{label}</div>
+      <div style={{ color: '#64748b', fontSize: '0.62rem', marginBottom: 5, minHeight: '2.4em', maxWidth: dim + 12, marginInline: 'auto' }}>{dir}</div>
       <div style={{
         display: 'inline-block', padding: 4,
         background: hasError ? 'rgba(239,68,68,0.12)' : 'rgba(255,255,255,0.04)',
@@ -216,31 +123,13 @@ function GridView({ label, grid, onChange, color, hasError }) {
             return (
               <g key={`${r}-${c}`} onClick={() => toggle(r, c)} style={{ cursor: 'pointer' }}>
                 <rect x={x} y={y} width={CS} height={CS} rx="3"
-                  fill="rgba(255,255,255,0.04)"
+                  fill={v ? color : 'rgba(255,255,255,0.04)'}
                   stroke={v ? color : 'rgba(255,255,255,0.10)'} strokeWidth="1" />
-                {/* Subtle guide diagonals on empty cells */}
-                {v === 0 && <>
-                  <line x1={x} y1={y+CS} x2={x+CS} y2={y} stroke="rgba(255,255,255,0.07)" strokeWidth="0.8" strokeDasharray="3,3" />
-                  <line x1={x} y1={y} x2={x+CS} y2={y+CS} stroke="rgba(255,255,255,0.07)" strokeWidth="0.8" strokeDasharray="3,3" />
-                </>}
-                {/* Full fill */}
-                {v === 1 && <rect x={x} y={y} width={CS} height={CS} rx="3" fill={color} stroke={color} strokeWidth="1" />}
-                {/* "/" diagonal: lower-right triangle */}
-                {v === 2 && <>
-                  <polygon points={`${x+CS},${y} ${x+CS},${y+CS} ${x},${y+CS}`} fill={color} stroke={color} strokeWidth="0.5" />
-                  <rect x={x} y={y} width={CS} height={CS} rx="3" fill="none" stroke={color} strokeWidth="1" />
-                </>}
-                {/* "\" diagonal: lower-left triangle */}
-                {v === 3 && <>
-                  <polygon points={`${x},${y} ${x},${y+CS} ${x+CS},${y+CS}`} fill={color} stroke={color} strokeWidth="0.5" />
-                  <rect x={x} y={y} width={CS} height={CS} rx="3" fill="none" stroke={color} strokeWidth="1" />
-                </>}
               </g>
             );
           }))}
         </svg>
       </div>
-      <div style={{ color: '#475569', fontSize: '0.62rem', marginTop: 3 }}>clic: ▪ → ◼ → ▟ → ▙</div>
       <button onClick={() => onChange(empty())} style={{
         display: 'block', margin: '3px auto 0', background: 'none', border: 'none',
         color: '#475569', fontSize: '0.7rem', cursor: 'pointer',
@@ -250,259 +139,11 @@ function GridView({ label, grid, onChange, color, hasError }) {
 }
 
 // ─── FIGURE DATA ─────────────────────────────────────────────────────────────
-// Grids: row 0 = top (max z) or front (min y)
-// alzado: cols=X, rows=Z desc  |  planta: cols=X, rows=Y asc  |  perfil: cols=Y, rows=Z desc
-// alzado: cols=X, rows=Z desc (row0=z_max, row3=z=0)
-// planta: cols=X, rows=Y asc (row0=y=0 front)
-// perfil: cols=Y, rows=Z desc
-const FIGURAS = [
-  // ── FIGURAS DE PRÁCTICA (diseño propio) ──────────────────────────────────
-  {
-    id: 1, nombre: 'El Escalón', emoji: '🪜', dif: 1,
-    desc: 'Escalera de 3 peldaños vista desde el frente',
-    cubes: [[0,0,0],[0,0,1],[0,0,2],[1,0,0],[1,0,1],[2,0,0]],
-    alzado: [[1,0,0,0],[1,1,0,0],[1,1,1,0],[0,0,0,0]],
-    planta:  [[1,1,1,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]],
-    perfil:  [[1,0,0,0],[1,0,0,0],[1,0,0,0],[0,0,0,0]],
-  },
-  {
-    id: 2, nombre: 'Torre en Esquina', emoji: '🏗️', dif: 1,
-    desc: 'Base cuadrada 2×2 con torre en una esquina',
-    cubes: [[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[0,0,2]],
-    alzado: [[1,0,0,0],[1,0,0,0],[1,1,0,0],[0,0,0,0]],
-    planta:  [[1,1,0,0],[1,1,0,0],[0,0,0,0],[0,0,0,0]],
-    perfil:  [[1,0,0,0],[1,0,0,0],[1,1,0,0],[0,0,0,0]],
-  },
-  {
-    id: 3, nombre: 'La Cruz', emoji: '✚', dif: 1,
-    desc: 'Cinco cubos en forma de cruz plana',
-    cubes: [[1,0,0],[0,1,0],[1,1,0],[2,1,0],[1,2,0]],
-    alzado: [[0,0,0,0],[0,0,0,0],[0,0,0,0],[1,1,1,0]],
-    planta:  [[0,1,0,0],[1,1,1,0],[0,1,0,0],[0,0,0,0]],
-    perfil:  [[0,0,0,0],[0,0,0,0],[0,0,0,0],[1,1,1,0]],
-  },
-  {
-    id: 4, nombre: 'El Puente', emoji: '🌉', dif: 2,
-    desc: 'Dos pilares y una viga horizontal',
-    cubes: [[0,0,0],[2,0,0],[0,0,1],[1,0,1],[2,0,1]],
-    alzado: [[0,0,0,0],[0,0,0,0],[1,1,1,0],[1,0,1,0]],
-    planta:  [[1,1,1,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]],
-    perfil:  [[0,0,0,0],[0,0,0,0],[1,0,0,0],[1,0,0,0]],
-  },
-  {
-    id: 5, nombre: 'El Nicho', emoji: '🏛️', dif: 2,
-    desc: 'Dos paredes laterales (2 de fondo) con base, abierto al frente',
-    cubes: [
-      [0,0,0],[0,1,0],[0,0,1],[0,1,1],[0,0,2],[0,1,2],
-      [2,0,0],[2,1,0],[2,0,1],[2,1,1],[2,0,2],[2,1,2],
-      [1,0,0],[1,1,0],
-    ],
-    alzado: [[1,0,1,0],[1,0,1,0],[1,1,1,0],[0,0,0,0]],
-    planta:  [[1,1,1,0],[1,1,1,0],[0,0,0,0],[0,0,0,0]],
-    perfil:  [[1,1,0,0],[1,1,0,0],[1,1,0,0],[0,0,0,0]],
-  },
-  {
-    id: 6, nombre: 'La L Grande', emoji: '📐', dif: 2,
-    desc: 'Escalera que gira: baja en X y se prolonga en Y con altura',
-    cubes: [
-      [0,0,0],[0,0,1],[0,0,2],[1,0,0],[1,0,1],[2,0,0],
-      [0,1,0],[0,1,1],[0,1,2],[0,2,0],
-    ],
-    alzado: [[1,0,0,0],[1,1,0,0],[1,1,1,0],[0,0,0,0]],
-    planta:  [[1,1,1,0],[1,0,0,0],[1,0,0,0],[0,0,0,0]],
-    perfil:  [[1,1,0,0],[1,1,0,0],[1,1,1,0],[0,0,0,0]],
-  },
-  // ── FIGURAS DE LA FICHA PDF (figs 1-8) ───────────────────────────────────
-  {
-    // PDF fig 1 — symmetric U arch, open at top
-    id: 7, nombre: 'PDF·1 Arco U', emoji: '🏟️', dif: 2,
-    desc: 'Dos pilares sobre una base — abierto por arriba',
-    cubes: [
-      [0,0,0],[1,0,0],[2,0,0],[0,1,0],[1,1,0],[2,1,0],
-      [0,0,1],[2,0,1],[0,1,1],[2,1,1],
-      [0,0,2],[2,0,2],[0,1,2],[2,1,2],
-    ],
-    alzado: [[0,0,0,0],[1,0,1,0],[1,0,1,0],[1,1,1,0]],
-    planta:  [[1,1,1,0],[1,1,1,0],[0,0,0,0],[0,0,0,0]],
-    perfil:  [[0,0,0,0],[1,1,0,0],[1,1,0,0],[1,1,0,0]],
-  },
-  {
-    // PDF fig 2 — closed rectangular frame
-    id: 8, nombre: 'PDF·2 El Marco', emoji: '🖼️', dif: 2,
-    desc: 'Marco rectangular: base, dos pilares y dintel superior',
-    cubes: [
-      [0,0,0],[1,0,0],[2,0,0],[0,1,0],[1,1,0],[2,1,0],
-      [0,0,1],[2,0,1],[0,1,1],[2,1,1],
-      [0,0,2],[2,0,2],[0,1,2],[2,1,2],
-      [0,0,3],[1,0,3],[2,0,3],[0,1,3],[1,1,3],[2,1,3],
-    ],
-    alzado: [[1,1,1,0],[1,0,1,0],[1,0,1,0],[1,1,1,0]],
-    planta:  [[1,1,1,0],[1,1,1,0],[0,0,0,0],[0,0,0,0]],
-    perfil:  [[1,1,0,0],[1,1,0,0],[1,1,0,0],[1,1,0,0]],
-  },
-  {
-    // PDF fig 3 — C shape
-    id: 9, nombre: 'PDF·3 La C', emoji: '🌙', dif: 2,
-    desc: 'Forma de C: barra inferior, pilar izquierdo y barra superior',
-    cubes: [
-      [0,0,0],[1,0,0],[2,0,0],[0,1,0],[1,1,0],[2,1,0],
-      [0,0,1],[0,1,1],
-      [0,0,2],[1,0,2],[2,0,2],[0,1,2],[1,1,2],[2,1,2],
-    ],
-    alzado: [[0,0,0,0],[1,1,1,0],[1,0,0,0],[1,1,1,0]],
-    planta:  [[1,1,1,0],[1,1,1,0],[0,0,0,0],[0,0,0,0]],
-    perfil:  [[0,0,0,0],[1,1,0,0],[1,1,0,0],[1,1,0,0]],
-  },
-  {
-    // PDF fig 4 — asymmetric U
-    id: 10, nombre: 'PDF·4 U Asimétrica', emoji: '🫙', dif: 2,
-    desc: 'Pilar izquierdo más alto que el derecho sobre base común',
-    cubes: [
-      [0,0,0],[1,0,0],[2,0,0],[0,1,0],[1,1,0],[2,1,0],
-      [0,0,1],[2,0,1],[0,1,1],[2,1,1],
-      [0,0,2],[0,1,2],
-    ],
-    alzado: [[0,0,0,0],[1,0,0,0],[1,0,1,0],[1,1,1,0]],
-    planta:  [[1,1,1,0],[1,1,1,0],[0,0,0,0],[0,0,0,0]],
-    perfil:  [[0,0,0,0],[1,1,0,0],[1,1,0,0],[1,1,0,0]],
-  },
-  {
-    // PDF fig 5 — stepped pyramid
-    id: 11, nombre: 'PDF·5 Pirámide', emoji: '🗻', dif: 2,
-    desc: 'Pirámide escalonada 3×2 → 2×2 → 1×2',
-    cubes: [
-      [0,0,0],[1,0,0],[2,0,0],[0,1,0],[1,1,0],[2,1,0],
-      [0,0,1],[1,0,1],[0,1,1],[1,1,1],
-      [0,0,2],[0,1,2],
-    ],
-    alzado: [[0,0,0,0],[1,0,0,0],[1,1,0,0],[1,1,1,0]],
-    planta:  [[1,1,1,0],[1,1,1,0],[0,0,0,0],[0,0,0,0]],
-    perfil:  [[0,0,0,0],[1,1,0,0],[1,1,0,0],[1,1,0,0]],
-  },
-  {
-    // PDF fig 6 — L-staircase with diagonal ramp wedges
-    id: 12, nombre: 'PDF·6 Escalera L-X', emoji: '↗️', dif: 3,
-    desc: 'Escalera en L: sube hacia X y se extiende en Y',
-    cubes: [
-      [0,0,0],[1,0,0],[2,0,0],[2,1,0],[2,2,0],
-      [0,0,1],[1,0,1],[2,0,1],[2,1,1],
-      [0,0,2],[1,0,2],
-    ],
-    alzado: [[0,0,0,0],[1,1,0,0],[1,1,1,0],[1,1,1,0]],
-    planta:  [[1,1,1,0],[0,0,1,0],[0,0,1,0],[0,0,0,0]],
-    perfil:  [[0,0,0,0],[1,0,0,0],[1,1,0,0],[1,1,1,0]],
-  },
-  {
-    // PDF fig 7 — L-staircase in Y+X (rotated)
-    id: 13, nombre: 'PDF·7 Escalera L-Y', emoji: '↙️', dif: 3,
-    desc: 'Escalera en L: sube hacia Y y se extiende en X',
-    cubes: [
-      [0,0,0],[0,1,0],[0,2,0],[1,2,0],[2,2,0],
-      [0,0,1],[0,1,1],[1,2,1],[2,2,1],
-      [0,0,2],
-    ],
-    alzado: [[0,0,0,0],[1,0,0,0],[1,1,1,0],[1,1,1,0]],
-    planta:  [[1,0,0,0],[1,0,0,0],[1,1,1,0],[0,0,0,0]],
-    perfil:  [[0,0,0,0],[1,0,0,0],[1,1,1,0],[1,1,1,0]],
-  },
-  {
-    // PDF fig 8 — corner stepped solid
-    id: 14, nombre: 'PDF·8 El Rincón', emoji: '📦', dif: 3,
-    desc: 'Sólido escalonado que envuelve la esquina delantera',
-    cubes: [
-      [0,0,0],[1,0,0],[0,1,0],[0,2,0],[1,2,0],
-      [0,0,1],[1,0,1],[0,1,1],
-      [0,0,2],
-    ],
-    alzado: [[0,0,0,0],[1,0,0,0],[1,1,0,0],[1,1,0,0]],
-    planta:  [[1,1,0,0],[1,0,0,0],[1,1,0,0],[0,0,0,0]],
-    perfil:  [[0,0,0,0],[1,0,0,0],[1,1,0,0],[1,1,1,0]],
-  },
-  // ── NUEVAS FIGURAS (15-20) ────────────────────────────────────────────────
-  {
-    // fig 15 — base 3×3 con mástil central
-    id: 15, nombre: 'La Antena', emoji: '📡', dif: 3,
-    desc: 'Base cuadrada 3×3 con mástil central de 3 niveles de altura',
-    cubes: [
-      [0,0,0],[1,0,0],[2,0,0],
-      [0,1,0],[1,1,0],[2,1,0],
-      [0,2,0],[1,2,0],[2,2,0],
-      [1,1,1],[1,1,2],[1,1,3],
-    ],
-    alzado: [[0,1,0,0],[0,1,0,0],[0,1,0,0],[1,1,1,0]],
-    planta:  [[1,1,1,0],[1,1,1,0],[1,1,1,0],[0,0,0,0]],
-    perfil:  [[0,1,0,0],[0,1,0,0],[0,1,0,0],[1,1,1,0]],
-  },
-  {
-    // fig 16 — cruz plana con pilar central elevado
-    id: 16, nombre: 'La Cruz Elevada', emoji: '✝️', dif: 3,
-    desc: 'Cruz plana en + con pilar central que sube 2 niveles más',
-    cubes: [
-      [1,0,0],
-      [0,1,0],[1,1,0],[2,1,0],
-      [1,2,0],
-      [1,1,1],[1,1,2],
-    ],
-    alzado: [[0,0,0,0],[0,1,0,0],[0,1,0,0],[1,1,1,0]],
-    planta:  [[0,1,0,0],[1,1,1,0],[0,1,0,0],[0,0,0,0]],
-    perfil:  [[0,0,0,0],[0,1,0,0],[0,1,0,0],[1,1,1,0]],
-  },
-  {
-    // fig 17 — canal en U ancho (4 unidades), paredes de 2 niveles
-    id: 17, nombre: 'El Canal', emoji: '🌊', dif: 2,
-    desc: 'Canal en U: dos paredes altas separadas por base de 2 unidades',
-    cubes: [
-      [0,0,0],[0,0,1],[0,1,0],[0,1,1],
-      [1,0,0],[2,0,0],[1,1,0],[2,1,0],
-      [3,0,0],[3,0,1],[3,1,0],[3,1,1],
-    ],
-    alzado: [[0,0,0,0],[0,0,0,0],[1,0,0,1],[1,1,1,1]],
-    planta:  [[1,1,1,1],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
-    perfil:  [[0,0,0,0],[0,0,0,0],[1,1,0,0],[1,1,0,0]],
-  },
-  {
-    // fig 18 — base en L con torre escalonada en esquina: perfil en escalera diagonal
-    id: 18, nombre: 'El Rincón II', emoji: '🔩', dif: 3,
-    desc: 'Base en L con torre que sube 3 niveles en la esquina delantera',
-    cubes: [
-      [0,0,0],[1,0,0],[2,0,0],
-      [0,1,0],[0,2,0],
-      [0,0,1],[0,1,1],
-      [0,0,2],
-    ],
-    alzado: [[0,0,0,0],[1,0,0,0],[1,0,0,0],[1,1,1,0]],
-    planta:  [[1,1,1,0],[1,0,0,0],[1,0,0,0],[0,0,0,0]],
-    perfil:  [[0,0,0,0],[1,0,0,0],[1,1,0,0],[1,1,1,0]],
-  },
-  {
-    // fig 19 — base 3×2 con torre alta (4 niveles) en la esquina derecha
-    id: 19, nombre: 'El Pedestal', emoji: '🏺', dif: 3,
-    desc: 'Base de 3×2 con torre de 4 niveles en la esquina derecha',
-    cubes: [
-      [0,0,0],[1,0,0],[2,0,0],
-      [0,1,0],[1,1,0],[2,1,0],
-      [2,0,1],[2,1,1],[2,0,2],[2,1,2],[2,0,3],[2,1,3],
-    ],
-    alzado: [[0,0,1,0],[0,0,1,0],[0,0,1,0],[1,1,1,0]],
-    planta:  [[1,1,1,0],[1,1,1,0],[0,0,0,0],[0,0,0,0]],
-    perfil:  [[1,1,0,0],[1,1,0,0],[1,1,0,0],[1,1,0,0]],
-  },
-  {
-    // fig 20 — dos torres altas en extremos con base central: como una puerta
-    id: 20, nombre: 'La Muralla', emoji: '🏰', dif: 4,
-    desc: 'Dos torres de 4 niveles unidas por base — alzado en forma de portal',
-    cubes: [
-      [0,0,0],[1,0,0],[2,0,0],
-      [0,1,0],[1,1,0],[2,1,0],
-      [0,0,1],[2,0,1],[0,1,1],[2,1,1],
-      [0,0,2],[2,0,2],[0,1,2],[2,1,2],
-      [0,0,3],[2,0,3],[0,1,3],[2,1,3],
-    ],
-    alzado: [[1,0,1,0],[1,0,1,0],[1,0,1,0],[1,1,1,0]],
-    planta:  [[1,1,1,0],[1,1,1,0],[0,0,0,0],[0,0,0,0]],
-    perfil:  [[1,1,0,0],[1,1,0,0],[1,1,0,0],[1,1,0,0]],
-  },
-];
+const solucionCubos = (fig) => proyecciones(desdeLista(fig.cubes), G, 'izq');
+const celdasDe = (grid) => new Set(grid.flatMap((row, r) => row.map((v, c) => (v === 1 ? `${r},${c}` : null))).filter(Boolean));
+
+// Las figuras están en vistasDiedricas/figuras.js. Las soluciones de alzado, planta y perfil
+// se calculan a partir de los cubos (sistema europeo, vistasDiedricas/cubos.js).
 
 const MSGS_OK  = ['¡Visión espacial perfecta!','¡Dominas el sistema diédrico!','¡Excelente trabajo!','¡Maestro del dibujo técnico!'];
 const MSGS_ERR = ['Hay algo que no cuadra. ¡Revisa las proyecciones!','Casi… comprueba cada vista con calma.','¡Sigue intentándolo!'];
@@ -869,6 +510,11 @@ export default function VistasDidricas({ onBack }) {
     localStorage.setItem('vistas_user_figs', JSON.stringify(next));
   };
 
+  // Registro local (icono Pi ×N): una entrada por figura resuelta; intentos = comprobaciones hechas
+  const registrar = () => guardarRegistroLocal('VISTAS_DIDRICAS', {
+    titulo: `Vistas diédricas · ${fig.nombre}`, aciertos: 1, intentos: 4 - lives, via: 'juego',
+  });
+
   const startFig = (f) => {
     setFig(f);
     setGrids({ alzado: empty(), planta: empty(), perfil: empty() });
@@ -900,7 +546,7 @@ export default function VistasDidricas({ onBack }) {
         setStreak(prev => prev + 1);
         setDone(prev => new Set(prev).add(fig.id));
         setOkMsg(MSGS_OK[Math.floor(Math.random() * MSGS_OK.length)]);
-        setStatus('success');
+        setStatus('success'); registrar();
         confetti({ particleCount: 130, spread: 80, origin: { y: 0.55 } });
       } else {
         const nl = lives - 1;
@@ -911,7 +557,9 @@ export default function VistasDidricas({ onBack }) {
       }
       return;
     }
-    const ok = (key) => fig[key].every((row, r) => row.every((v, c) => v === grids[key][r][c]));
+    // Se compara la FORMA de cada vista: da igual en qué parte de la cuadrícula se dibuje
+    const sol = solucionCubos(fig);
+    const ok = (key) => mismaForma(celdasDe(grids[key]), sol[key]);
     const a = ok('alzado'), p = ok('planta'), pr = ok('perfil');
     setErrors({ alzado: !a, planta: !p, perfil: !pr });
     if (a && p && pr) {
@@ -920,7 +568,7 @@ export default function VistasDidricas({ onBack }) {
       setStreak(prev => prev + 1);
       setDone(prev => new Set(prev).add(fig.id));
       setOkMsg(MSGS_OK[Math.floor(Math.random() * MSGS_OK.length)]);
-      setStatus('success');
+      setStatus('success'); registrar();
       confetti({ particleCount: 130, spread: 80, origin: { y: 0.55 } });
     } else {
       const nl = lives - 1;
@@ -946,19 +594,29 @@ export default function VistasDidricas({ onBack }) {
       }
       return;
     }
+    // Pista: una celda que falta (o que sobra) en la primera vista que no está bien,
+    // colocando la solución alineada con lo que el alumno ya ha dibujado
+    const sol = solucionCubos(fig);
+    const dentro = (k) => { const [r, c] = k.split(',').map(Number); return r >= 0 && c >= 0 && r < G && c < G; };
     for (const key of ['alzado', 'planta', 'perfil']) {
-      const free = [];
-      fig[key].forEach((row, r) => row.forEach((v, c) => { if (v && grids[key][r][c] !== v) free.push([r, c, key, v]); }));
-      if (free.length) {
-        const [r, c, k, val] = free[Math.floor(Math.random() * free.length)];
-        setGrids(prev => {
-          const n = { ...prev, [k]: prev[k].map(row => [...row]) };
-          n[k][r][c] = val;
-          return n;
-        });
-        setHinted(true);
-        return;
+      const dibujo = celdasDe(grids[key]);
+      if (mismaForma(dibujo, sol[key])) continue;
+      const { faltan, sobran } = diferencias(dibujo, sol[key]);
+      let base = grids[key];
+      let candidatas = [...faltan].filter(dentro).map(k => [k, 1]);
+      if (!candidatas.length) candidatas = [...sobran].map(k => [k, 0]);
+      if (!candidatas.length || [...faltan].some(k => !dentro(k))) {
+        // lo dibujado no deja sitio a la solución: se empieza la vista desde su sitio habitual
+        base = empty();
+        candidatas = [...sol[key]].map(k => [k, 1]);
       }
+      const [k, val] = candidatas[Math.floor(Math.random() * candidatas.length)];
+      const [r, c] = k.split(',').map(Number);
+      const n = base.map(row => [...row]);
+      n[r][c] = val;
+      setGrids(prev => ({ ...prev, [key]: n }));
+      setHinted(true);
+      return;
     }
   };
 
@@ -967,6 +625,25 @@ export default function VistasDidricas({ onBack }) {
 
   // ── LIBRE ───────────────────────────────────────────────────────────────────
   if (screen === 'libre') return <DibujoLibre onClose={() => setScreen('menu')} />;
+
+  // ── MODOS CON CUBOS 3D ──────────────────────────────────────────────────────
+  if (screen === 'dual') return (
+    <Suspense fallback={null}>
+      <DualCubos figuras={FIGURAS} onSalir={() => setScreen('menu')} />
+    </Suspense>
+  );
+
+  if (screen === 'fichas') return (
+    <Suspense fallback={null}>
+      <FichasVistas onBack={() => setScreen('menu')} />
+    </Suspense>
+  );
+
+  if (screen === 'construir' || screen === 'vistas3d') return (
+    <Suspense fallback={<div style={{ minHeight: '100vh', background: 'linear-gradient(135deg,#0f172a,#1e293b)', color: '#94a3b8', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'system-ui,sans-serif' }}>Cargando 3D…</div>}>
+      <ModosCubos modo={screen === 'construir' ? 'construir' : 'vistas'} figuras={FIGURAS} onBack={() => setScreen('menu')} />
+    </Suspense>
+  );
 
   // ── MENU ────────────────────────────────────────────────────────────────────
   if (screen === 'menu') return (
@@ -986,6 +663,29 @@ export default function VistasDidricas({ onBack }) {
           <span style={{ color: '#34d399' }}>✅ {done.size}/{allFigs.length}</span>
         </div>
       </div>
+      {/* ── Modos con cubos 3D ── */}
+      <div style={{ maxWidth: 800, margin: '0 auto 22px', display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+        {[
+          { id: 'construir', emoji: '🧊', titulo: 'Construir con cubos', sub: 'Monta la figura en 3D desde una ficha, un PDF o un reto', col: '#38bdf8' },
+          { id: 'vistas3d', emoji: '📏', titulo: 'Alzado, planta y perfil', sub: 'Gira la figura 3D y pinta sus tres vistas', col: '#34d399' },
+          { id: 'fichas', emoji: '🖨️', titulo: 'Fichas PDF', sub: 'Fichas para dibujar vistas o la perspectiva, con soluciones', col: '#c084fc' },
+          ...(dualDisponible() ? [{ id: 'dual', emoji: '◧◨', titulo: 'Pantalla dual (2 a la vez)', sub: 'Para monitores interactivos: cada alumno en su mitad, con su figura', col: '#fbbf24' }] : []),
+        ].map(m => (
+          <button key={m.id} onClick={() => setScreen(m.id)} style={{
+            flex: '1 1 280px', minHeight: 92, background: `${m.col}14`, border: `2px solid ${m.col}66`, borderRadius: 16,
+            padding: '16px 20px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 14, textAlign: 'left', fontFamily: 'inherit',
+          }}>
+            <span style={{ fontSize: '2.4rem' }}>{m.emoji}</span>
+            <span>
+              <span style={{ display: 'block', color: m.col, fontWeight: 800, fontSize: '1.1rem' }}>{m.titulo} <span style={{ fontSize: '0.7rem', background: m.col, color: '#0f172a', borderRadius: 6, padding: '2px 6px', verticalAlign: 'middle' }}>NUEVO</span></span>
+              <span style={{ display: 'block', color: '#94a3b8', fontSize: '0.85rem', marginTop: 3 }}>{m.sub}</span>
+            </span>
+            <span style={{ marginLeft: 'auto', color: m.col, fontSize: '1.4rem' }}>→</span>
+          </button>
+        ))}
+      </div>
+
+      <div style={{ color: '#64748b', fontSize: '0.8rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, maxWidth: 800, margin: '0 auto 10px' }}>Retos clásicos</div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))', gap: 14, maxWidth: 800, margin: '0 auto' }}>
         {allFigs.map(f => (
           <div key={f.id} style={{ position: 'relative' }}>
@@ -1073,13 +773,13 @@ export default function VistasDidricas({ onBack }) {
           <div style={{ color: '#60a5fa', fontSize: '0.72rem', fontWeight: 700, textAlign: 'center', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 1 }}>Vista 3D</div>
           {fig.type === 'lines'
             ? <IsoStaticLines lines={fig.isoLines || []} />
-            : <IsoView cubes={fig.cubes} wedges={fig.wedges || []} />
+            : <IsoView key={fig.id} cubes={fig.cubes} />
           }
           <div style={{ color: '#475569', fontSize: '0.7rem', textAlign: 'center', marginTop: 5, lineHeight: 1.5 }}>
             {fig.type === 'lines'
               ? <span style={{ color: '#a78bfa' }}>Reproduce las 3 proyecciones dibujando líneas</span>
-              : <><span>La flecha naranja indica la cara </span><span style={{ color: '#fb923c', fontWeight: 700 }}>FRONTAL</span><br/>
-                 Ejes: <span style={{ color: '#f87171' }}>X →</span> ancho · <span style={{ color: '#4ade80' }}>Y →</span> profundidad · <span style={{ color: '#7dd3fc' }}>Z →</span> altura</>
+              : <><span style={{ color: '#fb923c', fontWeight: 700 }}>A</span> = alzado (se mira desde delante) · <span style={{ color: '#c084fc', fontWeight: 700 }}>P</span> = perfil izquierdo<br/>
+                 Sistema europeo: planta debajo del alzado, perfil izquierdo a su derecha</>
             }
           </div>
         </div>
@@ -1093,9 +793,9 @@ export default function VistasDidricas({ onBack }) {
               <LineGrid2D label="Perfil (lateral)"  color="#a78bfa" lines={lineGrids.perfil} onChange={v => setLineGrid('perfil', v)} hasError={errors.perfil} />
               <LineGrid2D label="Planta (superior)" color="#34d399" lines={lineGrids.planta} onChange={v => setLineGrid('planta', v)} hasError={errors.planta} />
             </> : <>
-              <GridView label="Alzado (frontal)" grid={grids.alzado} onChange={g => setGrid('alzado', g)} color="#60a5fa" hasError={errors.alzado} />
-              <GridView label="Perfil (lateral)"  grid={grids.perfil} onChange={g => setGrid('perfil', g)} color="#a78bfa" hasError={errors.perfil} />
-              <GridView label="Planta (superior)" grid={grids.planta} onChange={g => setGrid('planta', g)} color="#34d399" hasError={errors.planta} />
+              <GridView label="Alzado" dir="Desde delante (flecha A)" grid={grids.alzado} onChange={g => setGrid('alzado', g)} color="#60a5fa" hasError={errors.alzado} />
+              <GridView label="Perfil izquierdo" dir="Desde la izquierda (flecha P) · el frente queda a la derecha" grid={grids.perfil} onChange={g => setGrid('perfil', g)} color="#a78bfa" hasError={errors.perfil} />
+              <GridView label="Planta" dir="Desde arriba · el frente queda abajo" grid={grids.planta} onChange={g => setGrid('planta', g)} color="#34d399" hasError={errors.planta} />
             </>}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, justifyContent: 'center', padding: '4px 0' }}>
               <button onClick={validate} style={{ background: 'linear-gradient(135deg,#22c55e,#16a34a)', border: 'none', borderRadius: 10, color: '#fff', padding: '11px 14px', cursor: 'pointer', fontWeight: 700, fontSize: '0.95rem', boxShadow: '0 4px 14px rgba(34,197,94,0.35)' }}>
@@ -1109,7 +809,7 @@ export default function VistasDidricas({ onBack }) {
           <div style={{ marginTop: 10, color: '#334155', fontSize: '0.68rem', textAlign: 'center' }}>
             {fig.type === 'lines'
               ? 'Clic en punto A → clic en punto B → línea · mismos puntos → borra línea'
-              : 'Alzado ↖ · Perfil ↗ · Planta ↙  |  Haz clic en las celdas para rellenarlas'
+              : 'Toca las celdas para rellenarlas · No importa en qué parte de la cuadrícula dibujes cada vista'
             }
           </div>
         </div>

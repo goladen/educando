@@ -73,14 +73,34 @@ const temasBanco = (preguntas) => {
         if (!grupos.has(k)) grupos.set(k, []);
         grupos.get(k).push(p);
     });
-    return [...grupos.values()].filter(l => l.length >= 4).map(l => {
+    const porCurso = [...grupos.values()].filter(l => l.length >= 4).map(l => {
         const { etapa, materia, curso, tema } = l[0];
         return {
             id: `${materia}-${etapa}${curso}-${slug(tema)}`, clase: 'banco', materia, titulo: tema, etapa, cursos: [String(curso)],
             desc: `${l.length} preguntas`, emoji: ETIQUETAS_PIKT.MATERIAS[materia]?.emoji || '📘', preguntas: l, apps: [], ficha: null,
         };
     });
+    // Preguntas sin curso (Historia, Geografía, Ciencias, Biología, FyQ, Inglés de Primaria…): un tema por
+    // materia y etapa (o por su tema si lo tienen), visible en todos los cursos de la etapa.
+    // Deportes y Espectáculos son trivial, no materias del currículo.
+    const sinCurso = new Map();
+    preguntas.filter(p => !p.curso && !p.ordenar && p.materia && p.etapa && !SIN_TEMA.has(p.materia) && CURSOS[p.etapa]).forEach(p => {
+        const nombreMat = ETIQUETAS_PIKT.MATERIAS[p.materia]?.label || nombreMateria(p.materia);
+        const titulo = p.tema || `Repaso de ${nombreMat} (${ETAPAS[p.etapa]})`;
+        const k = `${p.etapa}|${p.materia}|${titulo}`;
+        if (!sinCurso.has(k)) sinCurso.set(k, []);
+        sinCurso.get(k).push({ ...p, tema: titulo });
+    });
+    const generales = [...sinCurso.values()].filter(l => l.length >= 4).map(l => {
+        const { etapa, materia, tema } = l[0];
+        return {
+            id: `${materia}-${etapa}-${slug(tema)}`, clase: 'banco', materia, titulo: tema, etapa, cursos: [...CURSOS[etapa]].map(String),
+            desc: `${l.length} preguntas variadas de ${ETAPAS[etapa]}`, emoji: ETIQUETAS_PIKT.MATERIAS[materia]?.emoji || '📘', preguntas: l, apps: [], ficha: null,
+        };
+    });
+    return [...porCurso, ...generales];
 };
+const SIN_TEMA = new Set(['deportes', 'espectaculos']);
 
 let promesa = null;
 /** Todos los temas. Si fallan los bancos, al menos salen los de Matemáticas. */
@@ -93,7 +113,9 @@ export function cargarTemas() {
 }
 
 export const nombreMateria = (m) => ETIQUETAS_PIKT.MATERIAS[m]?.label || m;
-export const textoCurso = (t) => `${t.cursos.map(c => `${c}.º`).join(', ')} ${ETAPAS[t.etapa]}`;
+export const textoCurso = (t) => (CURSOS[t.etapa] && t.cursos.length === CURSOS[t.etapa].length && t.cursos.length > 2
+    ? `Toda la ${ETAPAS[t.etapa]}`
+    : `${t.cursos.map(c => `${c}.º`).join(', ')} ${ETAPAS[t.etapa]}`);
 const plano = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 export function filtrarTemas(temas, { etapa, curso, materia, texto }) {

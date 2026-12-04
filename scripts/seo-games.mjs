@@ -28,6 +28,13 @@ export const GAMES = [
     nivel: 'Primaria, ESO y Bachillerato', materia: 'Profesorado',
   },
   {
+    slug: 'centros', emoji: '🏫', color: '#4338ca',
+    h1: 'PiKT para centros',
+    title: 'PiKT para centros: formación del profesorado',
+    desc: 'Talleres de formación para el profesorado, puesta en marcha de PiKT en tu centro y adaptaciones a medida. PiKT sigue siendo gratis para docentes y alumnos.',
+    nivel: 'Primaria, ESO y Bachillerato', materia: 'Profesorado',
+  },
+  {
     slug: 'sobre', emoji: '👋', color: '#4338ca',
     h1: 'Sobre PiKT',
     title: 'Sobre PiKT: plataforma educativa gratuita',
@@ -138,6 +145,13 @@ export const GAMES = [
     title: 'Mates con mandos micro:bit: quiz de matemáticas para la clase | PiKT',
     desc: 'Toda la clase responde con mandos micro:bit a ejercicios de cálculo, fracciones, ecuaciones, geometría y más. Por letras o marcando el número, sin móviles.',
     nivel: 'Primaria y Secundaria', materia: 'Matemáticas',
+  },
+  {
+    slug: 'aula3d', emoji: '🧊', color: '#0d9488',
+    h1: 'Aula virtual 3D, visor de modelos 3D y objetos programados por los alumnos',
+    title: 'Mi cole 3D y Visor 3D: tu aula virtual, también con gafas VR | PiKT',
+    desc: 'Monta tu clase en 3D con alumnos, pizarra de tiza y lecciones; explora modelos 3D con etiquetas; tus alumnos programan objetos interactivos. Funciona con gafas Meta Quest.',
+    nivel: 'Primaria, Secundaria y Bachillerato', materia: 'Todas las materias',
   },
   {
     slug: 'bingo', emoji: '🎱', color: '#e11d48',

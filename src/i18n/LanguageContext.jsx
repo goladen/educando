@@ -15,7 +15,8 @@
 import { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 import { IDIOMA_ORIGEN, IDIOMAS, traducirLote } from './translateGemini.js';
 import { STATIC_TRANSLATIONS } from './staticTranslations.js';
-import { STATIC_TRANSLATIONS_GAMES } from './staticTranslations.games.js';
+// Textos largos de juegos (~130 KB): solo se descargan si el idioma no es el español
+const cargarTraduccionesJuegos = () => import('./staticTranslations.games.js').then(m => m.STATIC_TRANSLATIONS_GAMES);
 
 const LS_IDIOMA = 'pikt_idioma';
 const LS_CACHE = 'pikt_i18n_cache_v2';
@@ -35,6 +36,11 @@ export function LanguageProvider({ children }) {
     // Caché completa: { "en:Guardar": "Save", ... }. Vive en estado para forzar
     // re-render cuando llegan traducciones nuevas.
     const [cache, setCache] = useState(leerCache);
+    const [juegos, setJuegos] = useState(null);
+    useEffect(() => {
+        if (idioma === IDIOMA_ORIGEN || juegos) return;
+        cargarTraduccionesJuegos().then(setJuegos).catch(() => setJuegos({}));
+    }, [idioma, juegos]);
 
     // Cola de textos pendientes de traducir (Set para deduplicar) + debounce.
     const pendientes = useRef(new Set());
@@ -104,15 +110,17 @@ export function LanguageProvider({ children }) {
         if (idioma === IDIOMA_ORIGEN || typeof texto !== 'string' || !texto.trim()) return texto;
         // 1) Diccionarios fijos (UI/config + textos largos de juegos): gratis,
         //    instantáneo, sin Gemini.
-        const fijo = STATIC_TRANSLATIONS[idioma]?.[texto] ?? STATIC_TRANSLATIONS_GAMES[idioma]?.[texto];
+        const fijo = STATIC_TRANSLATIONS[idioma]?.[texto] ?? juegos?.[idioma]?.[texto];
         if (fijo !== undefined) return fijo;
+        // Aún llega el diccionario de juegos: no se manda a traducir lo que quizá ya está en él
+        if (!juegos) return texto;
         // 2) Caché de traducciones dinámicas ya resueltas.
         const key = `${idioma}:${texto}`;
         if (key in cache) return cache[key];
         // 3) Contenido dinámico nuevo → traducir con Gemini (una vez por navegador).
         encolar(texto);
         return texto;
-    }, [idioma, cache, encolar]);
+    }, [idioma, cache, encolar, juegos]);
 
     useEffect(() => () => clearTimeout(timer.current), []);
 

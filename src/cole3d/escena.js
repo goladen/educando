@@ -23,22 +23,48 @@ export function vozPara(idioma, sexo, n = 0) {
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const audios = new Map(); // `${voz}|${texto}` → URL del mp3 (se reutiliza entre reproducciones)
 
+let vocesRotas = false; // si Kokoro no responde, en esta sesión ya no se vuelve a intentar
+
+/** Espera a `fn(avisar)`; si pasan `ms` sin que llame a avisar() (sin progreso), falla. `corte.saltar()` la abandona (→ null). */
+function vigilar(fn, ms, corte) {
+    return new Promise((res, rej) => {
+        let t = 0;
+        const avisar = () => { clearTimeout(t); t = setTimeout(() => rej(new Error('Las voces no responden.')), ms); };
+        corte.alSaltar = () => { clearTimeout(t); res(null); };
+        avisar();
+        fn(avisar).then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); });
+    });
+}
+
 /**
  * pasos = [{ actor (id de persona), nombre, sexo, lineas: [{ texto, idioma }], objeto (id) | null }]
- * Genera las voces que falten. onProgreso(hechas, total, mensaje).
+ * Genera las voces que falten. onProgreso(hechas, total, mensaje). `corte` = {} (corte.alSaltar() la abandona).
+ * Devuelve true si están todas; false si se ha saltado. Lanza Error si Kokoro no funciona en este navegador.
  */
-export async function prepararVoces(pasos, onProgreso) {
+export async function prepararVoces(pasos, onProgreso, corte = {}) {
+    if (vocesRotas) throw new Error('Las voces no funcionan en este navegador.');
     const faltan = [];
     pasos.forEach((p, i) => p.lineas.forEach(l => {
         const voz = vozPara(l.idioma, p.sexo, p.actor === 'profe' ? 1 : i); if (voz && !audios.has(`${voz}|${l.texto}`)) faltan.push({ voz, l });
     }));
     for (let k = 0; k < faltan.length; k++) {
+        if (corte.saltar) return false;
         const { voz, l } = faltan[k];
-        onProgreso?.(k, faltan.length, k === 0 ? 'Cargando las voces (la primera vez tarda: descarga el modelo)…' : 'Generando voces…');
-        const { mp3 } = await generarKokoro({ texto: l.texto, idioma: l.idioma, voz, velocidad: '+0%' });
-        audios.set(`${voz}|${l.texto}`, URL.createObjectURL(mp3));
+        onProgreso?.(k, faltan.length, 'Preparando las voces…');
+        let r;
+        try {
+            r = await vigilar(avisar => generarKokoro({ texto: l.texto, idioma: l.idioma, voz, velocidad: '+0%' }, m => {
+                avisar();
+                // la primera vez se descarga el modelo (~325 MB): se enseña el porcentaje
+                if (m.fase === 'modelo' && m.total) onProgreso?.(k, faltan.length, `Descargando las voces (solo la primera vez): ${Math.round(m.hecho / m.total * 100)} %`);
+                else if (m.fase === 'voz' || m.fase === 'mp3') onProgreso?.(k, faltan.length, 'Generando voces…');
+            }), 60000, corte);
+        } catch (e) { vocesRotas = true; throw e; }
+        if (r === null) return false; // «Empezar ya»
+        audios.set(`${voz}|${l.texto}`, URL.createObjectURL(r.mp3));
     }
     onProgreso?.(faltan.length, faltan.length, '');
+    return true;
 }
 
 function sonar(url, parada) {

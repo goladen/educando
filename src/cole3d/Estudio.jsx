@@ -123,6 +123,7 @@ export default function Estudio({ marco, motor, cont, sentado, leccion, escena, 
                 {escena && (escena.estado === 'reproduciendo'
                     ? <button style={{ ...boton, background: '#b91c1c' }} onClick={escena.parar}>⏹ Parar la escena</button>
                     : <button style={{ ...boton, background: '#7c3aed' }} disabled={escena.estado === 'preparando'} onClick={escena.reproducir}>🎭 {escena.estado === 'preparando' ? escena.progreso || 'Preparando…' : 'Reproducir la escena'}</button>)}
+                {escena?.estado === 'preparando' && <button style={boton} onClick={escena.saltar}>⏩ Empezar ya</button>}
             </div>
             <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', alignItems: 'center' }}>
                 {!grabando

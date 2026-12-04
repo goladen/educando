@@ -111,6 +111,7 @@ export default function PanelConjunta({ user, codigo, onCodigo, objetos, auto, o
                                 ? <button style={{ ...boton, background: '#b91c1c', color: '#fff' }} onClick={escena.parar}>⏹ Parar</button>
                                 : <button style={{ ...boton, background: '#7c3aed', color: '#fff' }} disabled={escena.estado === 'preparando'} onClick={escena.reproducir}>▶ Reproducir la escena</button>}
                             <button style={boton} disabled={escena.estado !== 'parada'} onClick={escena.preparar}>🔊 Preparar voces</button>
+                            {escena.estado === 'preparando' && <button style={boton} onClick={escena.saltar}>⏩ Empezar ya (voz del ordenador)</button>}
                         </div>
                         {escena.progreso && <p role="status" style={{ margin: '6px 0 0', fontSize: 13.5 }}>{escena.progreso}</p>}
                         {escena.idiomasSinGrabar.length > 0 && <p style={{ margin: '6px 0 0', fontSize: 13, color: '#92400e' }}>En {escena.idiomasSinGrabar.join(', ')} se usa la voz del ordenador: se oye, pero no sale en el vídeo grabado.</p>}

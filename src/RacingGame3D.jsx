@@ -229,7 +229,11 @@ function Pregunta({ pregunta, onResponder, teclas = [['Digit1', 'Numpad1'], ['Di
                 {pregunta.tipo === 'MULTIPLE' ? (
                     <div style={{ display: 'grid', gridTemplateColumns: pregunta.opciones.some(o => String(o).length > 28) ? '1fr' : '1fr 1fr', gap: 9 }}>
                         {pregunta.opciones.map((o, i) => (
-                            <button key={i} onClick={() => responder(o)} style={{ touchAction: 'manipulation', minHeight: muyCompacta ? 40 : 48, padding: muyCompacta ? '6px 10px' : compacta ? '9px 12px' : '12px 14px', borderRadius: 12, border: '1.5px solid rgba(255,255,255,0.18)', background: color(o), color: 'white', fontWeight: 700, fontSize: '0.98rem', cursor: 'pointer', textAlign: 'left', fontFamily: FUENTE }}>
+                            <button key={i}
+                                // Al apoyar el dedo (no «clic»): en el monitor táctil cada dedo es un puntero
+                                // independiente, así varios jugadores pueden responder a la vez.
+                                onPointerDown={e => { if (e.pointerType === 'mouse' && e.button !== 0) return; e.preventDefault(); responder(o); }}
+                                onClick={() => responder(o)} style={{ touchAction: 'manipulation', minHeight: muyCompacta ? 40 : 48, padding: muyCompacta ? '6px 10px' : compacta ? '9px 12px' : '12px 14px', borderRadius: 12, border: '1.5px solid rgba(255,255,255,0.18)', background: color(o), color: 'white', fontWeight: 700, fontSize: '0.98rem', cursor: 'pointer', textAlign: 'left', fontFamily: FUENTE }}>
                                 <span style={{ color: '#ffd600', marginRight: 8 }}>{etiquetas ? etiquetas[i] : ETIQ[teclas[i]?.[0]] || (teclas[i]?.length ? i + 1 : '•')}</span>{o}
                             </button>
                         ))}
@@ -352,8 +356,9 @@ function Carrera({ config, preguntas, onFin, onSalir, mandos, recurso = null }) 
                 const cola = colas.current[jugador];
                 if (!cola.length) { motorRef.current?.responder(true, { sinPregunta: true }, jugador); return; }
                 let p = cola[indices.current[jugador] % cola.length]; indices.current[jugador]++;
-                if (enVRRef.current && jugador === 0 && p.tipo !== 'MULTIPLE') {
-                    // con las gafas solo se puede elegir: busca la siguiente pregunta de opciones
+                if (((enVRRef.current && jugador === 0) || varios) && p.tipo !== 'MULTIPLE') {
+                    // con las gafas solo se puede elegir; con varios jugadores tampoco se puede escribir
+                    // a la vez (solo hay un teclado y un campo con el foco): busca la siguiente de opciones
                     const alt = cola.find((q, k) => k >= indices.current[jugador] % cola.length && q.tipo === 'MULTIPLE') || cola.find(q => q.tipo === 'MULTIPLE');
                     if (!alt) { motorRef.current?.responder(true, { sinPregunta: true }, jugador); return; }
                     p = alt;

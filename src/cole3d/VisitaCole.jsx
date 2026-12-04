@@ -106,7 +106,7 @@ export default function VisitaCole({ cole: coleFijo, onExit }) {
     const [introEscena, setIntroEscena] = useState(() => leerLocal('cole3d_escena_intro_v1', { texto: '', idioma: 'es' }));
     const [ordenEscena, setOrdenEscena] = useState(() => leerLocal('cole3d_escena_orden_v1', []));
     const [escena, setEscena] = useState({ estado: 'parada', progreso: '' }), [subtitulo, setSubtitulo] = useState(null);
-    const escenaViva = useRef(null);
+    const escenaViva = useRef(null), corteVoces = useRef({});
     const [objetosCC, setObjetosCC] = useState([]), [panelCC, setPanelCC] = useState(false), [sinSitio, setSinSitio] = useState(0), [toastObj, setToastObj] = useState(null);
     // Pizarra de tiza
     const [herr, setHerr] = useState({ modo: 'tiza', color: COLORES_TIZA[0].color, grosor: 1 });
@@ -309,10 +309,19 @@ export default function VisitaCole({ cole: coleFijo, onExit }) {
     };
     const idiomasSinGrabar = [...new Set([introEscena, ...ordenados.flatMap(o => o.dialogo || [])].filter(l => l?.texto?.trim() && !seGraba(l.idioma)).map(l => l.idioma))];
     const prepararEscena = async (pasos = pasosEscena()) => {
-        setEscena({ estado: 'preparando', progreso: 'Preparando…' });
-        try { await prepararVoces(pasos, (h, t, msg) => setEscena({ estado: 'preparando', progreso: t ? `${msg || 'Voces'} ${h}/${t}` : '' })); setEscena({ estado: 'parada', progreso: '✔ Voces listas' }); return true; }
-        catch (e) { console.warn('voces', e); setEscena({ estado: 'parada', progreso: 'No se han podido generar las voces (se usará la del sistema, que no se graba).' }); return false; }
+        const corte = {}; corteVoces.current = corte;
+        setEscena({ estado: 'preparando', progreso: 'Preparando las voces…' });
+        try {
+            const todas = await prepararVoces(pasos, (h, t, msg) => setEscena({ estado: 'preparando', progreso: t > 1 && msg && !msg.includes('%') ? `${msg} ${h + 1}/${t}` : msg }), corte);
+            setEscena({ estado: 'parada', progreso: todas ? '✔ Voces listas' : 'Sin esperar: lo que falte se dice con la voz del ordenador (no se graba en vídeo).' });
+            return todas;
+        } catch (e) {
+            console.warn('voces', e);
+            setEscena({ estado: 'parada', progreso: 'Las voces no han cargado en este navegador: se usa la voz del ordenador (se oye, pero no sale en el vídeo grabado).' });
+            return false;
+        }
     };
+    const saltarVoces = () => { corteVoces.current.saltar = true; corteVoces.current.alSaltar?.(); };
     const reproducirLaEscena = async () => {
         const m = motor.current, pasos = pasosEscena(); if (!m || !pasos.length) { setEscena({ estado: 'parada', progreso: 'Aún no hay diálogos aprobados.' }); return; }
         setPersonaSel(null); setPanelCC(false);
@@ -323,7 +332,7 @@ export default function VisitaCole({ cole: coleFijo, onExit }) {
     };
     const pararEscena = () => escenaViva.current?.parar();
     useEffect(() => () => escenaViva.current?.parar(), [cole]); // si se rehace la clase, la escena se corta
-    const datosEscena = { intro: introEscena, setIntro: setIntroEscena, estado: escena.estado, progreso: escena.progreso, reproducir: reproducirLaEscena, preparar: () => prepararEscena(), parar: pararEscena, idiomasSinGrabar, ordenados, mover: moverEnEscena };
+    const datosEscena = { intro: introEscena, setIntro: setIntroEscena, estado: escena.estado, progreso: escena.progreso, reproducir: reproducirLaEscena, preparar: () => prepararEscena(), saltar: saltarVoces, parar: pararEscena, idiomasSinGrabar, ordenados, mover: moverEnEscena };
 
     // ── Compartir por enlace ──
     const tituloLeccion = leccion?.titulo || '';

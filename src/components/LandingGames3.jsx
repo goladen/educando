@@ -4322,7 +4322,7 @@ if (juegoActivo.tipoJuego === 'ROBOTICA_BLOQUES') {
 
             {/* BARRA DE USUARIO LOGUEADO */}
             {usuario && (
-                <div style={{ display:'flex', alignItems:'center', gap:10, background:'rgba(255,255,255,0.15)', backdropFilter:'blur(8px)', borderRadius:14, padding:'8px 16px', marginBottom:16, flexWrap:'wrap', position:'relative' }}>
+                <div style={{ display:'flex', alignItems:'center', gap:10, background:'rgba(255,255,255,0.15)', backdropFilter:'blur(8px)', borderRadius:14, padding:'8px 16px', marginBottom:16, flexWrap:'wrap', position:'relative', zIndex: showNotifs ? 9000 : 50 }}>
                     {usuario.photoURL && <img src={usuario.photoURL} alt="avatar" style={{ width:34, height:34, borderRadius:'50%', border:'2px solid rgba(255,255,255,0.6)' }} />}
                     <span style={{ color:'white', fontWeight:700, fontSize:'0.9rem', flex:1 }}>{usuario.displayName}</span>
 

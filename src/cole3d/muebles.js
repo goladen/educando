@@ -14,6 +14,14 @@ export const MUEBLES = {
             patas(p, 0.7, 0.5, 0.715, metal);
         },
     },
+    puestoPC: { // pupitre del aula de informática con su ordenador (el monitor mira al alumno: +z es hacia donde mira… el alumno está en −z)
+        huella: [0.7, 0.5],
+        dibujar(p, m) {
+            MUEBLES.pupitre.dibujar(p, m);
+            p.caja(0.48, 0.3, 0.03, 0, 0.95, 0.12, '#2b2f33'); p.caja(0.44, 0.26, 0.01, 0, 0.95, 0.103, '#3d5a73'); p.caja(0.06, 0.1, 0.06, 0, 0.8, 0.14, '#2b2f33');
+            p.caja(0.4, 0.02, 0.13, 0, 0.755, -0.1, '#3a3e42');
+        },
+    },
     silla: { // el respaldo va detrás (−z): quien se sienta mira a +z
         huella: [0.4, 0.4],
         dibujar(p, m) {

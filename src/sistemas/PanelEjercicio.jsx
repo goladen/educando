@@ -6,7 +6,7 @@ import wrongSoundFile from '../assets/negative_beeps-6008.mp3';
 import { useMandoPregunta, LetraMando } from '../components/MandosCuerda';
 import CopiarEcuacion from '../ecuaciones/CopiarEcuacion';
 import { guardarRegistroLocal } from '../utils/registrosLocales';
-import { generarSistema, pasosDe, corregir, textoSolucion, opcionesMC, tipoSis, METODO_LABEL } from './motorSistemas.js';
+import { generarSistema, pasosDe, corregir, textoSolucion, opcionesMC, metodosDe, METODO_LABEL } from './motorSistemas.js';
 import { CLASICOS } from './problemas.js';
 import { aCopiar, pick, T } from './nucleo.js';
 import { EntradaSistema, GraficaSistema, Llave, Pasos, VistaSistema, tieneGrafica } from './UISistemas.jsx';
@@ -54,7 +54,8 @@ export default function PanelEjercicio({
     const [graf, setGraf] = useState(false);
     const [met, setMet] = useState(metodo);
     const [progreso, setProgreso] = useState(leerProgreso);
-    const tipo = tipoSis(e.tipo);
+    const mets = metodosDe(e) || [];
+    const metVisto = mets.includes(met) ? met : mets[0];
     const prob = e.tipo === 'problemas';
 
     const poner = (x) => { setE(x); setFilas(vacias(x)); setFb(null); setTerminal(null); setVerPasos(false); setGraf(false); };
@@ -101,7 +102,7 @@ export default function PanelEjercicio({
     const verMC = (conMandos && !!mc) || !!e.opciones;
     const opciones = e.opciones || mc?.opciones || [];
 
-    const pasos = useMemo(() => pasosDe(e, met), [e, met]);
+    const pasos = useMemo(() => pasosDe(e, metVisto), [e, metVisto]);
     const tam = compact || isMobile ? '1.35rem' : '1.75rem';
     const tarjeta = { background: 'white', padding: compact || isMobile ? 14 : 24, borderRadius: 20, boxShadow: '0 10px 20px rgba(0,0,0,0.05)', border: '2px solid #e4e7eb', flex: 1, minWidth: 0, color: '#2f3542', textAlign: 'left', fontFamily: 'inherit' };
     return (
@@ -169,10 +170,11 @@ export default function PanelEjercicio({
                 <div style={{ marginTop: 16, padding: compact ? 12 : 16, background: '#fffaf0', color: '#5c4408', borderRadius: 16, border: '2px solid #fbd38d', lineHeight: 1.6, fontSize: compact ? 14 : 15 }}>
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 10 }}>
                         <b style={{ fontSize: 16 }}>📋 Resolución</b>
-                        {(tipo.metodos || []).map((m) => <button key={m} type="button" onClick={() => setMet(m)} style={{ padding: '5px 12px', borderRadius: 20, border: '2px solid #b7791f', cursor: 'pointer', fontWeight: 800, fontSize: 12, fontFamily: 'inherit', background: (tipo.metodos.includes(met) ? met : tipo.metodos[0]) === m ? '#b7791f' : 'white', color: (tipo.metodos.includes(met) ? met : tipo.metodos[0]) === m ? 'white' : '#b7791f' }}>{METODO_LABEL[m]}</button>)}
+                        {mets.length > 1 && <span style={{ fontSize: 12, fontWeight: 700 }}>Técnica:</span>}
+                        {mets.length > 1 && mets.map((m) => <button key={m} type="button" onClick={() => setMet(m)} style={{ padding: '5px 12px', borderRadius: 20, border: '2px solid #b7791f', cursor: 'pointer', fontWeight: 800, fontSize: 12, fontFamily: 'inherit', background: metVisto === m ? '#b7791f' : 'white', color: metVisto === m ? 'white' : '#b7791f' }}>{METODO_LABEL[m]}</button>)}
                     </div>
                     {e.cat === 'clasicos' && <div style={{ marginBottom: 10, overflowX: 'auto' }}><Llave filas={e.filas} size="1.15rem" /></div>}
-                    <Pasos key={`${e.id}-${met}`} pasos={pasos} />
+                    <Pasos key={`${e.id}-${metVisto}`} pasos={pasos} />
                     <div style={{ marginTop: 12, background: '#e1f7ec', border: '2px solid #2ed573', borderRadius: 12, padding: '10px 14px', color: '#1b7a45', fontWeight: 700 }}>✅ {e.explicacion || textoSolucion(e)}{e.descartadas?.length ? `  (se descarta ${e.descartadas.map((s) => `(${s.map(T).join(' ; ')})`).join(', ')})` : ''}</div>
                 </div>
             )}

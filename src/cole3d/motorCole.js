@@ -134,16 +134,26 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
         const w = h.ancho - 0.1, alto = h.alto - 0.06;
         const hoja = new THREE.Mesh(guardar(new THREE.BoxGeometry(w, alto, 0.045)), guardar(new THREE.MeshLambertMaterial({ color: h.color || '#8a5a33' })));
         hoja.position.set(w / 2, alto / 2, 0); pivote.add(hoja);
+        if (h.corredera) { // puerta de barrotes: la hoja se queda solo para pulsarla y se dibujan el marco y los barrotes
+            hoja.material.visible = false;
+            const piezas = [[w, 0.08, 0.06, w / 2, alto - 0.04], [w, 0.08, 0.06, w / 2, 0.12], [w, 0.05, 0.05, w / 2, alto * 0.55], [0.08, alto, 0.06, 0.04, alto / 2], [0.08, alto, 0.06, w - 0.04, alto / 2]];
+            for (let x = 0.16; x < w - 0.1; x += 0.12) piezas.push([0.025, alto - 0.1, 0.025, x, alto / 2]);
+            const g = mergeGeometries(piezas.map(([a, b, c, x, y]) => new THREE.BoxGeometry(a, b, c).translate(x, y, 0)));
+            const barrotes = new THREE.Mesh(guardar(g), guardar(new THREE.MeshLambertMaterial({ color: h.color || '#3e6b4a' }))); barrotes.raycast = () => { }; pivote.add(barrotes);
+            [-1, 1].forEach(k => { const r = new THREE.Mesh(geoManilla, metal); r.position.set(w / 2, 0.04, k * 0.05); r.scale.set(w / 0.13, 1, 1); pivote.add(r); }); // carril
+        }
         if (h.cristal) { // puerta de la calle: cristal arriba (como la de la foto)
             const c = new THREE.Mesh(guardar(new THREE.BoxGeometry(w - 0.3, alto * 0.38, 0.055)), matCristalPuerta); c.position.set(w / 2, alto * 0.7, 0); pivote.add(c);
             c.userData.puerta = null; c.raycast = () => { };
         }
         [-1, 1].forEach(s => { const a = new THREE.Mesh(geoManilla, metal); a.position.set(w - 0.12, 1.02, s * 0.04); pivote.add(a); });
         scene.add(eje);
-        const p = { pivote, sentido: h.abre || 1, bloque: col2d.puertas.get(clave), abierta: false, t: 0 };
+        // `corredera`: la hoja se desliza por fuera, a lo largo del muro (la puerta de la valla), en vez de girar
+        if (h.corredera) pivote.position.z = 0.11;
+        const p = { pivote, sentido: h.abre || 1, bloque: col2d.puertas.get(clave), abierta: false, t: 0, corredera: h.corredera ? h.ancho - 0.15 : 0 };
         hoja.userData.puerta = p; puertas.push(p); pulsables.push(hoja);
     }
-    const mGiro = new THREE.Matrix4();
+    const mGiro = new THREE.Matrix4(), mallas = [];
     /** Dibuja con `fn` girado `ang` alrededor de la bisagra (a `u` metros del inicio del muro). */
     function girada(u, ang, fn) { const antes = base.clone(); base.multiply(mGiro.makeRotationY(ang).setPosition(u, 0, 0)); fn(); base.copy(antes); }
     cole.muros.forEach((m, i) => {
@@ -151,7 +161,18 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
         const caras = m.colores || ['#f3ead7', '#f3ead7'];
         // Zócalo pintado: `bajo` = { alto, colores } (la pared cambia de color a esa altura)
         const bajo = m.bajo, tramo = (t, y0, y1, cs) => meter(solidas, new THREE.BoxGeometry(t.u1 - t.u0, y1 - y0, GROSOR), (t.u0 + t.u1) / 2, (y0 + y1) / 2, 0, null, cs);
-        d.trozos.forEach(t => {
+        if (m.malla) { // valla de malla de simple torsión: postes y tubo arriba macizos; la malla, una textura con huecos
+            const P = m.colores?.[0] || '#3e6b4a';
+            d.trozos.filter(t => t.y0 === 0).forEach(t => {
+                const L = t.u1 - t.u0, cx = (t.u0 + t.u1) / 2;
+                const g = new THREE.PlaneGeometry(L, t.y1).translate(cx, t.y1 / 2, 0), uv = g.attributes.uv;
+                for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * L * 5, uv.getY(k) * t.y1 * 5);
+                g.applyMatrix4(base); mallas.push(g);
+                for (let u = t.u0 + 0.05; u < t.u1; u += 2.5) caja(0.05, t.y1 + 0.05, 0.05, u, (t.y1 + 0.05) / 2, 0, P);
+                caja(0.05, t.y1 + 0.05, 0.05, t.u1 - 0.05, (t.y1 + 0.05) / 2, 0, P);
+                caja(L, 0.045, 0.045, cx, t.y1, 0, P); caja(L, 0.12, 0.08, cx, 0.06, 0, '#9a9488'); // tubo y bordillo
+            });
+        } else d.trozos.forEach(t => {
             if (bajo && t.y0 < bajo.alto && t.y1 > bajo.alto) { tramo(t, t.y0, bajo.alto, bajo.colores); tramo(t, bajo.alto, t.y1, caras); }
             else tramo(t, t.y0, t.y1, bajo && t.y1 <= bajo.alto ? bajo.colores : caras);
             if (t.y0 === 0) caja(t.u1 - t.u0, 0.09, GROSOR + 0.025, (t.u0 + t.u1) / 2, 0.045, 0, m.rodapie || '#8d8375');
@@ -160,7 +181,7 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
             const cx = h.en + h.ancho / 2, y0 = h.desde || 0, f = GROSOR + 0.05;
             const marco = h.marco || (h.tipo === 'puerta' ? '#7a6146' : '#e9edf0');
             [h.en + 0.02, h.en + h.ancho - 0.02].forEach(u => caja(0.05, h.alto, f, u, y0 + h.alto / 2, 0, marco));
-            caja(h.ancho - 0.09, 0.05, f, cx, y0 + h.alto - 0.02, 0, marco);
+            if (!h.corredera) caja(h.ancho - 0.09, 0.05, f, cx, y0 + h.alto - 0.02, 0, marco); // (la corredera de la valla, sin dintel)
             if (h.tipo === 'ventana') {
                 // `cajon` = alto del cajón de la persiana (arriba, macizo); `persiana` = parte del cristal tapada (0..1)
                 const cajon = h.cajon || 0, vid = h.alto - cajon, hojas = Math.max(1, Math.round(h.ancho / (h.hoja || 1.1)));
@@ -174,14 +195,18 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
                 if (h.rejas) for (let u = h.en + 0.1; u < h.en + h.ancho - 0.05; u += 0.11) caja(0.018, vid - 0.04, 0.018, u, y0 + vid / 2, (h.rejas === 1 ? 1 : -1) * (GROSOR / 2 + 0.02), '#2f3236');
                 meter(cristales, new THREE.BoxGeometry(h.ancho, vid, 0.01), cx, y0 + vid / 2, -0.02, '#cfeaf7');
             } else if (h.tipo === 'puerta' && h.fija) { // fija (las del resto del edificio): fundida con lo demás, abierta o cerrada
-                const alto = h.alto - 0.06, giro = h.abierta ? -(h.abre || 1) * 1.6 : 0, color = h.color || '#8a5a33';
+                // `montante` = alto de la hoja; encima, cristal hasta arriba del hueco (como las de las aulas)
+                const alto = (h.montante || h.alto) - 0.06, giro = h.abierta ? -(h.abre || 1) * 1.6 : 0, color = h.color || '#8a5a33';
+                if (h.montante) { caja(h.ancho - 0.09, 0.06, f, cx, h.montante, 0, marco); meter(cristales, new THREE.BoxGeometry(h.ancho - 0.1, h.alto - h.montante - 0.08, 0.01), cx, (h.alto + h.montante) / 2, 0, '#cfeaf7'); }
+                // `cristal`: dos cuarterones de cristal translúcido en la hoja (biblioteca, plástica…)
+                const cristal = w => { if (!h.cristal) return; [[alto * 0.62, alto * 0.42], [alto * 0.22, alto * 0.3]].forEach(([y, a]) => caja(w - 0.22, a, 0.055, 0, y, 0, '#e6eef0')); };
                 if (h.doble) {
                     const w = h.ancho / 2 - 0.06;
-                    girada(h.en + 0.045, giro, () => caja(w, alto, 0.045, w / 2, alto / 2, 0, color));
-                    girada(h.en + h.ancho - 0.045, -giro, () => caja(w, alto, 0.045, -w / 2, alto / 2, 0, color));
+                    girada(h.en + 0.045, giro, () => { caja(w, alto, 0.045, w / 2, alto / 2, 0, color); girada(w / 2, 0, () => cristal(w)); });
+                    girada(h.en + h.ancho - 0.045, -giro, () => { caja(w, alto, 0.045, -w / 2, alto / 2, 0, color); girada(-w / 2, 0, () => cristal(w)); });
                 } else {
                     const w = h.ancho - 0.1;
-                    girada(h.en + 0.045, giro, () => { caja(w, alto, 0.045, w / 2, alto / 2, 0, color); caja(0.13, 0.025, 0.1, w - 0.12, 1.02, 0, '#c9cdd0'); });
+                    girada(h.en + 0.045, giro, () => { caja(w, alto, 0.045, w / 2, alto / 2, 0, color); caja(0.13, 0.025, 0.1, w - 0.12, 1.02, 0, h.manilla || '#c9cdd0'); girada(w / 2, 0, () => cristal(w)); });
                 }
             } else if (h.tipo === 'puerta') crearPuerta(h, d, `${i}-${k}`);
         });
@@ -272,6 +297,14 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
     const fija = fundir(solidas, new THREE.MeshLambertMaterial({ vertexColors: true }));
     fundir(luces, new THREE.MeshBasicMaterial({ vertexColors: true }));
     fundir(cristales, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.18, depthWrite: false }));
+    if (mallas.length) { // rombos de alambre verde (se ve a través)
+        const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+        g.strokeStyle = '#3f5f48'; g.lineWidth = 3.2; g.beginPath(); g.moveTo(0, 0); g.lineTo(64, 64); g.moveTo(64, 0); g.lineTo(0, 64); g.stroke();
+        const t = guardar(new THREE.CanvasTexture(c)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+        const g2 = guardar(mergeGeometries(mallas)); mallas.forEach(x => x.dispose());
+        const malla = new THREE.Mesh(g2, guardar(new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.4, transparent: false, side: THREE.DoubleSide })));
+        malla.matrixAutoUpdate = false; scene.add(malla);
+    }
 
     // ── Carteles (texto o imagen) ────────────────────────────────────────────
     function texturaTexto(k) {
@@ -368,7 +401,7 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
 
     // ── Objetos de la clase conjunta (los diseñan los alumnos en /objeto3d) ──
     // Los de «mesa», encima de los pupitres; los de «suelo» (o si no quedan pupitres), en cole.huecosObjetos.
-    const sitiosMesa = cole.muebles.filter(m => m.tipo === 'pupitre').map((m, k) => ({ k, x: m.x, z: m.z, y: 0.745 * (m.escala || 1), giro: (m.giro || 0) + 180, max: 0.4 }));
+    const sitiosMesa = cole.muebles.filter(m => m.tipo === 'pupitre' && !m.otra).map((m, k) => ({ k, x: m.x, z: m.z, y: 0.745 * (m.escala || 1), giro: (m.giro || 0) + 180, max: 0.4 }));
     const sitiosSuelo = (cole.huecosObjetos || []).map(h => ({ ...h, y: 0, max: h.max || 1 }));
     let objetosClase = [];
     function quitarObjetos() {
@@ -562,6 +595,8 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
         if (renderer.xr.isPresenting) moverCabezaA(d.x, d.z); else ir(d);
         cb.onPlanta?.(d.planta);
     }
+    let saltosOn = true; // el simulacro los apaga mientras recorre el camino él solo
+    const alPaso = new Set(); // funciones de módulos de fuera (simulacro) que se llaman cada fotograma
     let enSalto = null; // zona de escalera en la que está (para saltar solo al entrar)
     function mirarSaltos() {
         if (!cole.saltos?.length || anim) return;
@@ -959,13 +994,16 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
             controlesVR(dt);
         } else if (anim) pasoAnimacion(dt);
         else if (!sentado) controlesNormales(dt);
-        if (!sentado) mirarSaltos();
+        if (!sentado && saltosOn) mirarSaltos();
+        for (const f of alPaso) f(dt, t);
         animarPersonas(dt);
         for (const e of objetosClase) e.obj.paso(dt);
         for (const e of modelosAula) if (e.gira && e.giro) e.giro.rotation.y += dt * 0.35;
         for (const p of puertas) {
             const o = p.abierta ? 1 : 0; p.t += Math.sign(o - p.t) * Math.min(Math.abs(o - p.t), dt * 1.8);
-            p.pivote.rotation.y = -p.sentido * (p.t * p.t * (3 - 2 * p.t)) * 1.6; p.bloque.activo = p.t < 0.6;
+            const k = p.t * p.t * (3 - 2 * p.t);
+            if (p.corredera) p.pivote.position.x = -k * p.corredera; else p.pivote.rotation.y = -p.sentido * k * 1.6;
+            p.bloque.activo = p.t < 0.6;
         }
         const h = cabeza();
         iconos.forEach((m, i) => { m.position.y = (m.userData.info.y || 1.35) + Math.sin(t / 600 + i) * 0.03; m.rotation.y = Math.atan2(h.x - m.position.x, h.z - m.position.z); });
@@ -978,6 +1016,14 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
 
     return {
         irASala, entrarVR, levantarse, joystick(x, y) { joy.x = x; joy.y = y; },
+        /** Para módulos que dibujan y animan cosas en la escena (simulacro de incendio). */
+        interno: {
+            THREE, scene, camera, col2d, cole, cabeza: () => cabeza().clone(), ir, encuadrar, alPaso,
+            enVR: () => renderer.xr.isPresenting,
+            saltos(v) { saltosOn = v; }, abrirPuertas(v) { puertas.forEach(p => { p.abierta = v; }); },
+            ojos(h) { alturaOjos = h ?? (yo ? yo.ojos.pie : OJOS); },
+            verPersonas(v) { personas.forEach(p => { p.malla.visible = v ? (p === profe ? !!yo : p !== yo) : false; }); },
+        },
         /** La pizarra de tiza (ver pizarraTiza.js), o null si el cole no tiene. */
         pizarra: tizas[0]?.pz || null,
         /** Ir a la pizarra de tiza a escribir. */

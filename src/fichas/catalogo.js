@@ -95,6 +95,8 @@ export const CATALOGO_MATES = [
         [['sistemas', 'potencias', 1, 4], ['sistemas', 'potencias', 2, 4], ['sistemas', 'raices', 1, 4], ['sistemas', 'racionales', 1, 4]]),
     C('e-sistemasNoLinGraf', 'Sistemas no lineales: solución gráfica', 'eso', ['4.º'], 'Rectas, parábolas, circunferencias e hipérbolas que se cortan',
         [['sistemas', 'potencias', 1, 4, 'sol'], ['sistemas', 'potencias', 2, 2, 'enun'], ['sistemas', 'racionales', 2, 2, 'sol']]),
+    C('e-sistemas3', 'Sistemas de tres incógnitas (Gauss)', 'eso', ['4.º'], 'Método de Gauss con ecuaciones, paso a paso, y problemas de tres incógnitas',
+        [['sistemas', 'sistema3x3', 1, 4, 'gaussEc'], ['sistemas', 'sistema3x3', 2, 2, 'gaussEc'], ['sistemas', 'problemas', 2, 2, 'tres']]),
     C('e-sistemasProb4', 'Problemas de áreas, volúmenes y proporcionalidad inversa', 'eso', ['3.º', '4.º'], 'Se plantean con sistemas no lineales',
         [['sistemas', 'problemas', 2, 3, 'areas'], ['sistemas', 'problemas', 2, 2, 'volumenes'], ['sistemas', 'problemas', 2, 3, 'inversa'], ['sistemas', 'problemas', 3, 1, 'cifras']]),
     C('e-sistemasFQ', 'Problemas de sistemas en Física, Química y Economía', 'eso', ['3.º', '4.º'], 'Movimiento, muelles, palancas, circuitos, mezclas, isótopos, oferta y demanda…',

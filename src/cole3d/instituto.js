@@ -34,7 +34,9 @@ const giroDe = (nX, nY) => Math.round(Math.atan2(nY, -nX) * 180 / Math.PI);
 const ARRIBA = '#f0ede7', BAJO = '#bcb3a6', FACHADA = '#e2d6c2';
 const ESTILO = {
     aula: { arriba: ARRIBA, bajo: BAJO, suelo: 'terrazo', color: '#cbb89f' },
-    pasillo: { arriba: ARRIBA, bajo: BAJO, suelo: 'terrazo', color: '#cbb89f' },
+    pasillo: { arriba: '#f4f4f1', bajo: '#e6dfcf', suelo: 'terrazo', color: '#d3c6b0' },
+    vestibulo: { arriba: '#3fb1b3', bajo: '#38a2a5', suelo: 'terrazo', color: '#ddd3c0' },
+    cabina: { arriba: '#dfe4e6', bajo: '#c7ced2', suelo: 'terrazo', color: '#cbb89f', ventana: 'alta' },
     escalera: { arriba: ARRIBA, bajo: BAJO, suelo: 'terrazo', color: '#c2b6a2' },
     aseo: { arriba: '#eef2f3', bajo: '#c9dbe2', suelo: 'baldosa', color: '#d5dade', ventana: 'alta' },
     despacho: { arriba: '#f3efe6', bajo: '#c8bda9', suelo: 'terrazo', color: '#cbb89f' },
@@ -44,7 +46,7 @@ const ESTILO = {
     taller: { arriba: '#eeeae2', bajo: '#9fb0bf', suelo: 'baldosa', color: '#b8bec4' },
     porche: { arriba: FACHADA, bajo: '#c9b89c', suelo: 'terrazo', color: '#bfb3a0', ventana: false },
 };
-const EMOJI = { aula: '🏫', pasillo: '🚶', escalera: '🪜', aseo: '🚻', despacho: '🗂️', almacen: '📦', biblioteca: '📚', lab: '🧪', taller: '🛠️', porche: '🌳' };
+const EMOJI = { vestibulo: '🚶', cabina: '🛎️', aula: '🏫', pasillo: '🚶', escalera: '🪜', aseo: '🚻', despacho: '🗂️', almacen: '📦', biblioteca: '📚', lab: '🧪', taller: '🛠️', porche: '🌳' };
 
 // ── Las salas, planta por planta ─────────────────────────────────────────────
 // [id, nombre, tipo, x0, y0, x1, y1, { puertas: [[lado n|s|e|w, centro en px, ancho m?, 'salida'|'doble'?]], abierto, oculta, propia }]
@@ -62,24 +64,24 @@ const SALAS = {
         ['vestuario', 'Aseo y vestuario', 'aseo', 155, 2230, 385, 2470, { puertas: [['e', 2268]] }],
         ['ascensor1', 'Ascensor', 'almacen', 385, 'Cs', 500, 2470, { oculta: true }],
         ['pasooeste1', 'Paso a la escalera oeste', 'pasillo', 500, 'Cs', 645, 'S', { abierto: true }],
-        ['a101', 'Aula 101', 'aula', 645, 'N', 1235, 'Cn', { puertas: a2(645, 1235) }],
-        ['a102', 'Aula 102', 'aula', 1235, 'N', 1835, 'Cn', { puertas: a2(1235, 1835) }],
-        ['a103', 'Aula 103', 'aula', 1835, 'N', 2420, 'Cn', { puertas: a2(1835, 2420) }],
+        ['a101', '2º A', 'aula', 645, 'N', 1235, 'Cn', { puertas: a2(645, 1235), mesas: 25, tablero: 'e' }],
+        ['a102', '1º B', 'aula', 1235, 'N', 1835, 'Cn', { puertas: a2(1235, 1835), mesas: 22, tablero: 'e' }],
+        ['a103', '1º A', 'aula', 1835, 'N', 2420, 'Cn', { puertas: a2(1835, 2420), mesas: 27, tablero: 'e' }],
         ['cuarto1', 'Cuarto', 'almacen', 2420, 'N', 2750, 1830, { oculta: true }],
         ['aseosf1', 'Aseos de chicas', 'aseo', 2420, 1830, 2585, 'Cn', { puertas: [['s', 2500]] }],
         ['aseosm1', 'Aseos de chicos', 'aseo', 2585, 1830, 2750, 'Cn', { puertas: [['s', 2670]] }],
-        ['a104', 'Aula 104', 'aula', 2750, 'N', 3310, 'Cn', { puertas: a2(2750, 3310) }],
-        ['aula', 'Mi aula', 'aula', 3310, 'N', 3860, 'Cn', { propia: true }],
+        ['a104', '3º B', 'aula', 2750, 'N', 3310, 'Cn', { puertas: a2(2750, 3310), mesas: 17, tablero: 'e' }],
+        ['aula', '3º A', 'aula', 3310, 'N', 3860, 'Cn', { propia: true }],
         ['pasillo', 'Pasillo', 'pasillo', 385, 'Cn', 2420, 'Cs', { abierto: true }],
         ['vestibulo1', 'Vestíbulo (planta primera)', 'pasillo', 2420, 'Cn', 2750, 2405, { abierto: true }],
         ['pasilloe1', 'Pasillo este', 'pasillo', 2750, 'Cn', 3720, 'Cs', { abierto: true }],
         ['despacho1', 'Despacho', 'despacho', 3720, 'Cn', 3860, 'Cs', { puertas: [['w', 2250]] }],
-        ['informatica', 'Aula de informática', 'aula', 645, 'Cs', 1230, 'S', { puertas: n2(645, 1230) }],
-        ['a106', 'Aula 106', 'aula', 1230, 'Cs', 1835, 'S', { puertas: n2(1230, 1835) }],
-        ['a107', 'Aula 107', 'aula', 1835, 'Cs', 2120, 'S', { puertas: [['n', 1977]] }],
-        ['a108', 'Aula 108', 'aula', 2120, 'Cs', 2420, 'S', { puertas: [['n', 2270]] }],
-        ['a109', 'Aula 109', 'aula', 2750, 'Cs', 3310, 'S', { puertas: n2(2750, 3310) }],
-        ['a110', 'Aula 110', 'aula', 3310, 'Cs', 3860, 'S', { puertas: [['n', 3378], ['n', 3650]] }],
+        ['informatica', 'Informática', 'aula', 645, 'Cs', 1230, 'S', { puertas: n2(645, 1230), mesas: 24, tablero: 'e', pc: true, sinTablero: true }],
+        ['a106', '2º B', 'aula', 1230, 'Cs', 1835, 'S', { puertas: n2(1230, 1835), mesas: 21, tablero: 'w' }],
+        ['a107', '2º PAI', 'aula', 1835, 'Cs', 2120, 'S', { puertas: [['n', 1977]], mesas: 18, tablero: 'w' }],
+        ['a108', '1º PAI', 'aula', 2120, 'Cs', 2420, 'S', { puertas: [['n', 2270, 1.35, 'doble']], mesas: 6, tablero: 'w' }],
+        ['a109', '4º B', 'aula', 2750, 'Cs', 3310, 'S', { puertas: n2(2750, 3310), mesas: 15, tablero: 'e' }],
+        ['a110', '4º A', 'aula', 3310, 'Cs', 3860, 'S', { puertas: [['n', 3378], ['n', 3650]], mesas: 23, tablero: 'e' }],
     ],
     0: [
         ['aseosf0', 'Aseos de chicas', 'aseo', 170, 'N', 400, 580, { puertas: [['e', 530]] }],
@@ -90,26 +92,26 @@ const SALAS = {
         ['direccion', 'Dirección', 'despacho', 170, 'Cn', 390, 1090, { puertas: [['e', 845]] }],
         ['vestoeste0', 'Vestíbulo oeste', 'pasillo', 390, 'Cn', 650, 1210, { abierto: true }],
         ['despachooeste0', 'Despacho', 'despacho', 390, 1210, 650, 'S', { puertas: [['n', 520]] }],
-        ['a001', 'Aula 001', 'aula', 670, 'N', 1240, 'Cn', { puertas: a2(670, 1240) }],
-        ['laboratorio', 'Laboratorio', 'lab', 1240, 'N', 1835, 'Cn', { puertas: a2(1240, 1835) }],
+        ['a001', '4º DIV', 'aula', 670, 'N', 1240, 'Cn', { puertas: a2(670, 1240), mesas: 9, tablero: 'e' }],
+        ['laboratorio', 'Laboratorio', 'lab', 1240, 'N', 1835, 'Cn', { puertas: a2(1240, 1835), puerta: 'pino' }],
         ['porche', 'Porche', 'porche', 1835, 'N', 2005, 'Cn', { puertas: [['s', 1920, 1.5, 'doble'], ['n', 1920, 1.5, 'salida']] }],
         ['almacen1', 'Almacén', 'almacen', 2005, 'N', 2420, 515, { puertas: [['w', 430]] }],
         ['almacen2', 'Almacén', 'almacen', 2005, 515, 2420, 655, { puertas: [['w', 585]] }],
-        ['aseo0', 'Aseo', 'aseo', 2005, 655, 2420, 'Cn', { puertas: [['s', 2300]] }],
-        ['acceso', 'Entrada', 'pasillo', 2420, 'N', 2740, 550, { puertas: [['n', 2580, 1.6, 'salida'], ['s', 2580, 1.6, 'doble']] }],
-        ['vestibulo0', 'Vestíbulo', 'pasillo', 2420, 550, 2740, 1000, { abierto: true }],
+        ['aseo0', 'Conserjería', 'cabina', 2005, 655, 2420, 'Cn', { puertas: [['s', 2300]] }],
+        ['acceso', 'Entrada', 'vestibulo', 2420, 'N', 2740, 550, { puertas: [['n', 2580, 1.6, 'salida'], ['s', 2580, 1.6, 'doble']] }],
+        ['vestibulo0', 'Vestíbulo', 'vestibulo', 2420, 550, 2740, 1000, { abierto: true }],
         ['aseosf0b', 'Aseos de chicas', 'aseo', 2740, 'N', 2885, 'Cn', { puertas: [['s', 2812]] }],
         ['aseosm0b', 'Aseos de chicos', 'aseo', 2885, 'N', 3025, 'Cn', { puertas: [['s', 2955]] }],
         // el taller llega hasta el pasillo y tiene dentro la salida de emergencia del este (se entra desde el pasillo)
         ['taller', 'Taller de tecnología', 'taller', 3025, 'N', 3845, 'Cn', { puertas: [['s', 3400, 1.5, 'doble'], ['e', 720, 1.0, 'salida']] }],
         ['pasillo0', 'Pasillo (planta baja)', 'pasillo', 650, 'Cn', 2420, 'Cs', { abierto: true }],
         ['pasilloe0', 'Pasillo este (planta baja)', 'pasillo', 2740, 'Cn', 3560, 'Cs', { abierto: true }],
-        ['despachoeste0', 'Despacho', 'despacho', 3560, 'Cn', 3845, 'Cs', { puertas: [['w', 845]] }],
-        ['musica', 'Aula de música', 'aula', 650, 'Cs', 1240, 'S', { puertas: n2(650, 1240) }],
-        ['plastica', 'Aula de plástica', 'aula', 1240, 'Cs', 1835, 'S', { puertas: n2(1240, 1835) }],
-        ['biblioteca', 'Biblioteca', 'biblioteca', 1835, 'Cs', 2420, 'S', { puertas: [['n', 1910], ['n', 2340, 1.5, 'doble']] }],
-        ['conserjeria', 'Conserjería', 'despacho', 2740, 'Cs', 3020, 'S', { puertas: [['n', 2880]] }],
-        ['a002', 'Aula 002', 'aula', 3020, 'Cs', 3300, 'S', { puertas: [['n', 3160]] }],
+        ['despachoeste0', 'Secretaría', 'despacho', 3560, 'Cn', 3845, 'Cs', { puertas: [['w', 845]] }],
+        ['musica', 'Música', 'aula', 650, 'Cs', 1240, 'S', { puertas: n2(650, 1240), tablero: 'e', soloMonitor: true, puerta: 'pino' }],
+        ['plastica', 'Plástica', 'aula', 1240, 'Cs', 1835, 'S', { puertas: n2(1240, 1835), tablero: 'e', soloMonitor: true, puerta: 'pino' }],
+        ['biblioteca', 'Biblioteca', 'biblioteca', 1835, 'Cs', 2420, 'S', { puertas: [['n', 1910], ['n', 2340, 1.5, 'doble']], puerta: 'pino' }],
+        ['conserjeria', 'Administración', 'despacho', 2740, 'Cs', 3020, 'S', { puertas: [['n', 2880]] }],
+        ['a002', '3º DIV', 'aula', 3020, 'Cs', 3300, 'S', { puertas: [['n', 3160]], mesas: 6, tablero: 'w' }],
         ['salaprof', 'Sala del profesorado', 'despacho', 3300, 'Cs', 3845, 'S', { puertas: [['n', 3380], ['n', 3500]] }],
     ],
 };
@@ -161,6 +163,38 @@ function ventana(en, ancho, tipo, fuera) {
     return { tipo: 'ventana', en, ancho, desde: 0.85, alto: 1.6, cajon: 0.3, persiana: 0.4, hoja: 0.55, marco: '#7b3f1f', colorCajon: '#8a4524', colorPersiana: '#f1efe9' };
 }
 
+/** Texto de la placa verde de la puerta. */
+const placa = s => (/chicas/i.test(s.nombre) ? 'SERVICIO CHICAS' : /chicos/i.test(s.nombre) ? 'SERVICIO CHICOS' : s.nombre.toUpperCase());
+
+// ── Aulas: pupitres, mesa del profe, pizarra (PI) y monitor interactivo (MI) ──
+// `tablero` = pared de la pizarra ('e' | 'w'); la pizarra va del lado del pasillo y el monitor del de las ventanas (como en
+// nuestra aula). Los pupitres, por parejas mirando al tablero. Todo se calcula en el plano y se pasa con L().
+const MESA = '#d5d9a4', SILLA = '#a9c38a', METAL = '#557d3c';
+function amueblar(s) {
+    if (!s.tablero) return [];
+    const [X0, Y0, X1, Y1] = s.r, k = s.tablero === 'e' ? 1 : -1, Xb = k > 0 ? X1 : X0;
+    const norte = (Y0 % 300) < 6.3, ventana = norte ? Y0 : Y1, pasillo = norte ? Y1 : Y0, haciaDentro = norte ? 1 : -1;
+    const g = plan => ((plan + 90) % 360 + 360) % 360; // giro del plano → del aula
+    const mira = k > 0 ? 90 : 270, alProfe = k > 0 ? 270 : 90;
+    const out = [], pos = (X, Y) => L(X, Y);
+    const pared = (Yc, tipo, extra) => { const [x, z] = pos(Xb - k * (tipo === 'pantalla' ? 0.11 : 0.09), Yc); out.push({ tipo, x, z, giro: g(alProfe), ...extra }); };
+    pared(ventana + haciaDentro * 3.0, 'pantalla', { y: 1.45 });
+    if (!s.soloMonitor && !s.sinTablero) pared(pasillo - haciaDentro * 1.15, 'pizarra', { y: 1.5, ancho: 1.9, alto: 1.2 });
+    if (s.soloMonitor && !s.mesas) return out;
+    { const [x, z] = pos(Xb - k * 1.15, ventana + haciaDentro * 1.35); out.push({ tipo: 'mesaProfe', x, z, giro: g(alProfe) }); const [sx, sz] = pos(Xb - k * 0.6, ventana + haciaDentro * 1.35); out.push({ tipo: 'silla', x: sx, z: sz, giro: g(alProfe) }); }
+    const cols = [0.9, 1.6, 2.85, 3.55, 4.8, 5.5], largo = X1 - X0, filas = Math.max(1, Math.floor((largo - 2.0 - 0.75) / 1.1) + 1);
+    let n = Math.min(s.mesas || 0, filas * cols.length);
+    for (let f = 0; f < filas && n > 0; f++) {
+        const q = Math.min(n, cols.length), salto = Math.floor((cols.length - q) / 2), X = Xb - k * (2.05 + f * 1.1);
+        for (let i = 0; i < q; i++) {
+            const Y = ventana + haciaDentro * cols[salto + i], [x, z] = pos(X, Y), [sx, sz] = pos(X - k * 0.42, Y);
+            out.push({ tipo: s.pc ? 'puestoPC' : 'pupitre', x, z, giro: g(mira), color: MESA, metal: METAL, otra: true }, { tipo: 'silla', x: sx, z: sz, giro: g(mira), color: SILLA, metal: METAL });
+        }
+        n -= q;
+    }
+    return out;
+}
+
 /** Una planta: salas, paredes, carteles, escaleras y saltos entre plantas. */
 function planta(pl) {
     const salas = SALAS[pl].map(([id, nombre, tipo, x0, y0, x1, y1, o = {}]) => ({ id, nombre, tipo, ...o, r: [Xm(pl, x0), Ym(pl, y0), Xm(pl, x1), Ym(pl, y1)] }));
@@ -168,7 +202,7 @@ function planta(pl) {
         const [x0, y0, x1, y1] = e.p[pl];
         salas.push({ id: `esc_${e.id}_${pl}`, nombre: e.nombre, tipo: 'escalera', abierto: true, oculta: true, r: [Xm(pl, x0), Ym(pl, y0), Xm(pl, x1), Ym(pl, y1)] });
     });
-    const muros = generar(salas), carteles = [], muebles = [];
+    const muros = generar(salas), carteles = [], muebles = salas.flatMap(amueblar);
     // Puertas (en la pared que las contiene) y un cartel con el nombre por fuera de cada sala
     const huecos = new Map();
     salas.forEach(s => (s.puertas || []).forEach(([lado, centro, ancho = 0.92, tipo], k) => {
@@ -185,14 +219,22 @@ function planta(pl) {
             abre: (salida ? !haciaCara0 : haciaCara0) ? 1 : -1, color: salida ? '#7a4a2a' : '#7a3420', marco: '#b0703a' };
         // puertas de la calle: de madera con cristal, cerradas; se abren al pulsarlas (hacia fuera) y se sale al patio
         if (salida) Object.assign(h, { fija: false, abierta: false, doble: false, cristal: true });
+        // como en las fotos: aulas en crema con cristal encima (montante); biblioteca, plástica… de pino con cristal; el resto, madera oscura
+        else Object.assign(h, s.puerta === 'pino' ? { color: '#a8652e', cristal: true, manilla: '#c9a43a', marco: '#8a4f22' }
+            : s.tipo === 'cabina' ? { color: '#dfe3e6', cristal: true, manilla: '#55595c', marco: '#c9cdd0' }
+            : s.tipo === 'aula' ? { color: '#efe2bf', montante: 2.05, alto: 2.42, manilla: '#e8e8e8', marco: '#8a5a33' }
+            : { color: '#7a3f22', manilla: '#c9a43a', marco: '#6b3a20' });
         if (!huecos.has(m)) huecos.set(m, []); huecos.get(m).push(h);
         // cartel encima: por fuera de la sala (en las salidas, por dentro y en verde)
         const fuera = (dentroMas ? -1 : 1) * (salida ? -1 : 1), nX = H ? 0 : fuera, nY = H ? fuera : 0;
         const X = H ? u : c, Y = H ? c : u;
-        if (salida || k === 0) {
-            const [x, z] = L(X + nX * 0.095, Y + nY * 0.095), texto = salida ? 'SALIDA' : s.nombre;
-            carteles.push({ x, y: salida ? 2.4 : 2.3, z, giro: giroDe(nX, nY), ancho: Math.min(1.9, Math.max(0.7, 0.3 + texto.length * 0.07)), alto: 0.2,
-                marco: salida ? '#1f7a3a' : '#7a3420', fondo: salida ? '#1f9d4a' : '#ffffff', color: salida ? '#ffffff' : '#24323c', texto });
+        if (salida) {
+            const [x, z] = L(X + nX * 0.095, Y + nY * 0.095);
+            carteles.push({ x, y: 2.4, z, giro: giroDe(nX, nY), ancho: 0.9, alto: 0.2, marco: '#1f7a3a', fondo: '#1f9d4a', color: '#ffffff', texto: 'SALIDA' });
+        } else if (k === 0) { // la placa verde con el nombre, en la pared junto a la puerta (como en el instituto)
+            const texto = placa(s), ancho = Math.min(1.4, Math.max(0.5, 0.25 + texto.length * 0.06)), du = ancho / 2 + h.ancho / 2 + 0.35;
+            const [x, z] = L((H ? u - du : X) + nX * 0.09, (H ? Y : u - du) + nY * 0.09);
+            carteles.push({ x, y: 1.95, z, giro: giroDe(nX, nY), ancho, alto: 0.1, marco: '#145c32', fondo: '#1f8a4c', color: '#ffffff', texto });
         }
     }));
     // Paredes al formato del motor (coordenadas del aula)
@@ -228,7 +270,7 @@ function planta(pl) {
         const llegada = on ? L((o.X0 + o.X1) / 2, o.Y0 - 1.3) : L(o.X1 + 1.3, o.Y0 + 0.9); // (la del oeste solo se abre por su mitad norte)
         const ir = { x: llegada[0], z: llegada[1], giro: on ? 90 : 0, planta: otra }; // mirando al norte (−x) o al este (−z)
         const za = L(zona[0], zona[1]), zb = L(zona[2], zona[3]);
-        saltos.push({ rect: [Math.min(za[0], zb[0]), Math.min(za[1], zb[1]), Math.max(za[0], zb[0]), Math.max(za[1], zb[1])], ir });
+        saltos.push({ id: e.id, rect: [Math.min(za[0], zb[0]), Math.min(za[1], zb[1]), Math.max(za[0], zb[0]), Math.max(za[1], zb[1])], ir });
         const ce = n ? cx : Y0 + 0.9, [ix, iz] = n ? L(cx, Y0 + 0.35) : L(X1 - 0.35, ce);
         const texto = pl === 1 ? 'Bajar a la planta baja' : 'Subir a la planta primera';
         info.push({ id: `ir_${e.id}_${pl}`, x: ix, z: iz, y: 1.75, titulo: `${pl === 1 ? '⬇️' : '⬆️'} ${texto}`, texto: '', portal: ir, flecha: pl === 1 ? '↓' : '↑' });
@@ -238,8 +280,8 @@ function planta(pl) {
     const P = PLANTAS[pl];
     const salasMotor = salas.filter(s => !s.propia).map(s => {
         const e = ESTILO[s.tipo], [X0, Y0, X1, Y1] = s.r, a = L(X0, Y0), b = L(X1, Y1);
-        return { id: s.id, nombre: s.nombre, emoji: EMOJI[s.tipo], rect: [a[0], b[1], b[0], a[1]], alto: ALTO, suelo: s.sinSuelo ? 'ninguno' : e.suelo, color: e.color,
-            luces: 'tubo', planta: pl, cota: P.cota, oculta: !!s.oculta };
+        return { id: s.id, nombre: s.tipo === 'aula' && /^d/.test(s.nombre) ? `Aula ${s.nombre}` : s.nombre, emoji: EMOJI[s.tipo], rect: [a[0], b[1], b[0], a[1]], alto: ALTO, suelo: s.sinSuelo ? 'ninguno' : e.suelo, color: e.color,
+            luces: 'tubo', planta: pl, cota: P.cota, oculta: !!s.oculta, evacuable: ['aula', 'lab', 'taller', 'biblioteca'].includes(s.tipo) };
     });
     return { salas: salasMotor, muros: paredes, carteles, muebles, saltos, info };
 }
@@ -269,23 +311,26 @@ function adornos(dx = 0, dy = 0) {
         ...[-12, -2, 8, 18, 28, 38, 48].map((z, i) => m('arbol', D + ANCHO_ED + 3.6, z, { alto: 6 + (i % 2), color: '#4e8344' })),
         ...[18, 34, 50].map(z => m('farola', D - 1.2, z)),
         m('gimnasio', D + ANCHO_ED + 17, 22, { ancho: 18, fondo: 30, alto: 7.5 }),
-        m('losa', D - 4, Z_OESTE + 13, { ancho: 90, fondo: 8, color: '#4b4f55', y: -0.03 }), // la avenida
-        m('losa', D - 4, Z_OESTE + 9.3, { ancho: 90, fondo: 1.4, color: '#b9b5ad', y: 0.08 }), // acera
     ];
     // bajo la planta primera no hay salas de exterior: el suelo del recinto va como losas
-    if (dy) out.push(m('losa', D - 11.15, 20.5, { ancho: 62, fondo: 73, color: '#bdb3a2' }), m('losa', D - 14, 20.5, { ancho: 28, fondo: 73, color: '#cdc8be', y: 0.01 }));
+    // la avenida y su acera: en la planta baja son salas (se sale por la puerta corredera); aquí, losas
+    if (dy) out.push(m('losa', D - 4, Z_OESTE + 13.2, { ancho: 90, fondo: 6.9, color: '#4b4f55' }), m('losa', D - 4, Z_OESTE + 8.9, { ancho: 90, fondo: 2.4, color: '#b9b5ad' }),m('losa', D - 11.15, 20.5, { ancho: 62, fondo: 73, color: '#bdb3a2' }), m('losa', D - 14, 20.5, { ancho: 28, fondo: 73, color: '#cdc8be', y: 0.01 }));
     return out;
 }
 const EXTERIOR = [ // salas sin techo alrededor del edificio (planta baja)
     { id: 'patio', nombre: 'Patio', emoji: '🌳', rect: [D - 28, Z_ESTE - 7.4, D, Z_OESTE + 7.7], suelo: 'hormigon', color: '#cdc8be' },
     { id: 'trasera', nombre: 'Parte de atrás', emoji: '🌳', rect: [D + ANCHO_ED, Z_ESTE - 7.4, D + ANCHO_ED + 5.7, Z_OESTE + 7.7], suelo: 'grava', color: '#bdb3a2', oculta: true },
     { id: 'ladooeste', nombre: 'Lado de la calle', emoji: '🌳', rect: [D, Z_OESTE, D + ANCHO_ED, Z_OESTE + 7.7], suelo: 'grava', color: '#bdb3a2', oculta: true },
+    { id: 'acera', nombre: 'Salida a la calle', emoji: '🚪', rect: [D - 36, Z_OESTE + 7.7, D + ANCHO_ED + 14, Z_OESTE + 10.1], suelo: 'hormigon', color: '#b9b5ad' },
+    { id: 'avenida', nombre: 'Avenida', emoji: '🛣️', rect: [D - 36, Z_OESTE + 10.1, D + ANCHO_ED + 14, Z_OESTE + 16.6], suelo: 'grava', color: '#55595f', oculta: true },
     { id: 'ladoeste', nombre: 'Lado del taller', emoji: '🌳', rect: [D, Z_ESTE - 7.4, D + ANCHO_ED, Z_ESTE], suelo: 'grava', color: '#bdb3a2', oculta: true },
 ].map(s => ({ ...s, alto: 3, techo: false, planta: 0, cota: 0 }));
 function valla() { // valla verde alrededor del recinto
     const [x0, z0, x1, z1] = [D - 28, Z_ESTE - 7.4, D + ANCHO_ED + 5.7, Z_OESTE + 7.7], V = '#3e6b4a';
     return [[[x0, z0], [x1, z0]], [[x1, z0], [x1, z1]], [[x0, z1], [x1, z1]], [[x0, z0], [x0, z1]]]
-        .map(([a, b]) => ({ a, b, alto: 1.3, colores: [V, V], rodapie: '#5c6b5f', huecos: [] }));
+        .map(([a, b], i) => ({ a, b, alto: 1.6, malla: true, colores: [V, V], rodapie: '#5c6b5f',
+            // puerta corredera de salida a la calle, junto al jardincito (se abre al pulsarla)
+            huecos: i === 2 ? [{ tipo: 'puerta', en: r2(D - 12.5 - x0), ancho: 4.2, alto: 1.6, corredera: true, color: '#3e6b4a', marco: '#2f5139' }] : [] }));
 }
 
 /** El instituto con nuestra aula montada como diga `opciones` (las de montarAula). */
@@ -301,16 +346,22 @@ export function montarInstituto(opciones = {}) {
         nombre: 'Nuestro instituto',
         exterior: 'campo', // sin bloques de pisos alrededor: el instituto está a las afueras (árboles y el pabellón)
         plantas: { 1: PLANTAS[1].nombre, 0: PLANTAS[0].nombre },
-        salas: [...aula.salas.map(s => ({ ...s, nombre: s.id === 'aula' ? 'Mi aula' : s.nombre, planta: 1, cota: PLANTAS[1].cota })), ...p1.salas, ...p0.salas, ...EXTERIOR],
+        salas: [...aula.salas.map(s => ({ ...s, nombre: s.id === 'aula' ? 'Mi aula' : s.nombre, planta: 1, cota: PLANTAS[1].cota, evacuable: s.id === 'aula' })), ...p1.salas, ...p0.salas, ...EXTERIOR],
         muros: [...aula.muros, ...p1.muros, ...p0.muros, ...arriba, ...valla()],
         muebles: [...aula.muebles, ...p1.muebles, ...p0.muebles, ...adornos(), ...adornos(-D, -H1),
             // la entrada de la foto: balcón encima de la puerta y chimenea en el tejado
             { tipo: 'balcon', x: D - 0.08, z: zEntrada, y: H1, giro: 270, ancho: 4.4, fondo: 1.4 },
             { tipo: 'chimenea', x: D + 3.2, z: zEntrada + 1.5, y: H1 + ALTO + 0.25 + 0.75 }],
         tejados: [{ rect: [D - 0.6, Z_ESTE - 0.6, D + ANCHO_ED + 0.6, Z_OESTE + 0.6], y: H1 + ALTO + 0.25, alto: 2.3, color: '#a8553a' }],
-        // «Mi aula» encima de su puerta de delante, por el lado del pasillo
-        carteles: [...aula.carteles, { x: 6.495, y: 2.3, z: -5.74, giro: 90, ancho: 0.9, alto: 0.2, marco: '#c2410c', fondo: '#ffffff', color: '#c2410c', texto: 'Mi aula' }, ...p1.carteles, ...p0.carteles],
+        // placa verde «3º A» junto a su puerta de delante, por el lado del pasillo
+        carteles: [...aula.carteles, { x: 6.49, y: 1.95, z: -4.65, giro: 90, ancho: 0.5, alto: 0.1, marco: '#145c32', fondo: '#1f8a4c', color: '#ffffff', texto: '3º A' }, ...p1.carteles, ...p0.carteles],
         info: [...aula.info, ...p1.info, ...p0.info],
         saltos: [...p1.saltos, ...p0.saltos],
+        // simulacro de incendio: punto de encuentro en el patio (lejos de la fachada) y escaleras con nombre
+        puntoEncuentro: { x: D - 16, z: 8 },
+        escaleras: ESCALERAS.map(e => ({ id: e.id, nombre: e.nombre })),
+        // escalera de cada clase según el plano de evacuación: en la planta primera, las del oeste del núcleo central (aseos
+        // y vestíbulo) bajan por la escalera oeste; las del este, por la central
+        escaleraDe: sala => ((sala.rect[1] + sala.rect[3]) / 2 > r2(XW - Xm(1, 2420)) ? 'oeste' : 'central'),
     };
 }

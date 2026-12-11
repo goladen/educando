@@ -566,7 +566,8 @@ const LISTA = [
         const { titulo, s, inc, uni, M, e, esc = 1 } = crear();
         const sol = s.map((v) => v * esc), c = M.map((f) => f.reduce((t, v, i) => t + v * sol[i], 0)), V3 = ['x', 'y', 'z'];
         const filas = M.map((f, i) => fila(f, c[i], V3));
-        return { titulo, enunciado: e(c), vars: V3, incognitas: inc, unidades: uni, filas, sols: [sol], pasos: [{ t: 'Planteamos el sistema:', sis: filas }, ...gauss(M.map((f, i) => [...f, c[i]]), V3).pasos], explicacion: `Solución: ${inc.map((n, i) => `${n.toLowerCase()} ${dec(sol[i])}${uni[i] === '°' ? '°' : uni[i] ? ` ${uni[i]}` : ''}`).join('; ')}.` };
+        return { titulo, enunciado: e(c), vars: V3, incognitas: inc, unidades: uni, filas, sols: [sol], pasos: [{ t: 'Planteamos el sistema:', sis: filas }, ...gauss(M.map((f, i) => [...f, c[i]]), V3, true).pasos], metodos: ['gaussEc', 'gauss'],
+            pasosPor: (m) => [{ t: 'Planteamos el sistema:', sis: filas }, ...gauss(M.map((f, i) => [...f, c[i]]), V3, m !== 'gauss').pasos], explicacion: `Solución: ${inc.map((n, i) => `${n.toLowerCase()} ${dec(sol[i])}${uni[i] === '°' ? '°' : uni[i] ? ` ${uni[i]}` : ''}`).join('; ')}.` };
     })),
 ];
 

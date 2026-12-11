@@ -54,7 +54,7 @@ export function crearColisiones(cole, huellas) {
     });
     cole.muebles.forEach(m => {
         const h = typeof huellas[m.tipo] === 'function' ? huellas[m.tipo](m) : huellas[m.tipo], e = m.escala || 1; // `escala`: muebles más pequeños
-        if (h) bloques.push(bloque(m.x, m.z, rad(m.giro), h[0] * e, h[1] * e, false));
+        if (h) { const b = bloque(m.x, m.z, rad(m.giro), h[0] * e, h[1] * e, false); b.tipo = m.tipo; bloques.push(b); } // tipo: el simulacro no cuenta las sillas
     });
     const enSala = (x, z) => cole.salas.find(({ rect: r }) => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]) || null;
     const libre = (x, z, r = 0.2) => !!enSala(x, z) && !bloques.some(b => b.activo && dentro(b, x, z, r));

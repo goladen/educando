@@ -437,10 +437,17 @@ export default function ComunidadesPublico({ onExit }) {
     const [user, setUser]     = useState(undefined); // undefined = comprobando sesión
     const [forzarPublica, setForzarPublica] = useState({}); // { [comId]: true } → vista pública aunque sea miembro
 
-    useEffect(() => auth.onAuthStateChanged(u => {
-        setUser(u || null);
-        if (u) limpiarVolverAComunidad(); // ya estamos de vuelta en la comunidad con sesión
-    }), []);
+    useEffect(() => {
+        // En navegadores integrados (WhatsApp, Instagram…) o con IndexedDB bloqueado, Firebase Auth
+        // puede no responder nunca: tras 3 s se sigue como visitante (la vista pública no necesita sesión).
+        const t = setTimeout(() => setUser(u => (u === undefined ? null : u)), 3000);
+        const off = auth.onAuthStateChanged(u => {
+            clearTimeout(t);
+            setUser(u || null);
+            if (u) limpiarVolverAComunidad(); // ya estamos de vuelta en la comunidad con sesión
+        });
+        return () => { clearTimeout(t); off(); };
+    }, []);
     const verPublica = (id, si) => setForzarPublica(f => ({ ...f, [id]: si }));
 
     // ¿El usuario es miembro de la comunidad abierta? (en vivo). Se guarda junto a su comId para que,
@@ -450,9 +457,12 @@ export default function ComunidadesPublico({ onExit }) {
         const comId = estado.comId;
         if (!comId || user === undefined) return;
         if (!user) { setMiembro({ comId, val: false }); return; }
-        return onSnapshot(doc(db, 'comunidades', comId),
-            s => setMiembro({ comId, val: (s.data()?.miembros || []).includes(user.uid) }),
-            () => setMiembro({ comId, val: false }));
+        // Si la comprobación tarda demasiado, se muestra la vista pública; si luego resulta ser miembro, cambia sola
+        const t = setTimeout(() => setMiembro(m => (m?.comId === comId ? m : { comId, val: false })), 4000);
+        const off = onSnapshot(doc(db, 'comunidades', comId),
+            s => { clearTimeout(t); setMiembro({ comId, val: (s.data()?.miembros || []).includes(user.uid) }); },
+            () => { clearTimeout(t); setMiembro({ comId, val: false }); });
+        return () => { clearTimeout(t); off(); };
     }, [estado.comId, user?.uid]); // eslint-disable-line react-hooks/exhaustive-deps
     const esMiembro = miembro?.comId === estado.comId ? miembro.val : null; // null = comprobando
 

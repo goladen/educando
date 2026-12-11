@@ -20,6 +20,7 @@ import { nombreSeguro, textoInapropiado } from '../utils/filtroNombres';
 import { sonidoFinal } from '../utils/sonidosFeedback';
 import PanelModelos, { modeloParaAula } from './PanelModelos';
 import PanelCompartir from './PanelCompartir';
+import PanelSimulacro from './PanelSimulacro';
 
 // El Visor 3D de siempre, abierto encima de la clase (lazy: three + loaders en su chunk)
 const Visor3D = lazy(() => import('../Visor3D'));
@@ -123,6 +124,7 @@ export default function VisitaCole({ cole: coleFijo, onExit }) {
     const [guardadas, setGuardadas] = useState(() => leerLocal(CLAVE_LECCIONES, []));
     const lienzoDiapo = useRef(null), nav = useRef({});
     const [vrOk, setVrOk] = useState(false);
+    const [panelSim, setPanelSim] = useState(false), [motorN, setMotorN] = useState(0); // motorN: cambia al rehacer el motor (el simulacro se engancha al nuevo)
     const [dentro, setDentro] = useState(false);
     const [sala, setSala] = useState('');
     const [info, setInfo] = useState(null);
@@ -162,7 +164,7 @@ export default function VisitaCole({ cole: coleFijo, onExit }) {
                 },
                 onVR: v => { if (v) { setDentro(true); setInfo(null); } },
             }, vuelta.current);
-            motor.current = m;
+            motor.current = m; setMotorN(n => n + 1);
             // al rehacer la clase, sigue en el sitio del mismo alumno (si aún existe)
             if (yoId.current != null && !m.serPersona(yoId.current)) { yoId.current = null; setYo(null); }
             if (import.meta.env.DEV) window.__cole = m;
@@ -475,6 +477,7 @@ export default function VisitaCole({ cole: coleFijo, onExit }) {
                     {!c3d && <button style={{ ...boton, pointerEvents: 'auto', ...(panelModelos ? { background: NARANJA, color: '#fff' } : {}) }} onClick={() => { cerrarInfo(); setMontando(false); setPersonaSel(null); setPanelCC(false); setPanelPantalla(false); setPanelCompartir(false); setPanelModelos(v => !v); }}>🧊 Modelos 3D</button>}
                     {!c3d && <button style={{ ...boton, pointerEvents: 'auto', ...(panelPantalla ? { background: NARANJA, color: '#fff' } : {}) }} onClick={() => { cerrarInfo(); setMontando(false); setPersonaSel(null); setPanelCC(false); setPanelModelos(false); setPanelCompartir(false); setPanelPantalla(v => !v); }}>📺 Pantalla</button>}
                     {motor.current?.pizarra && <button style={{ ...boton, pointerEvents: 'auto' }} onClick={() => { cerrarInfo(); setMontando(false); motor.current?.irAPizarra(); }}>✏️ Pizarra</button>}
+                    {cole.saltos?.length > 0 && <button style={{ ...boton, pointerEvents: 'auto', ...(panelSim ? { background: '#b91c1c', color: '#fff' } : {}) }} onClick={() => { cerrarInfo(); setMontando(false); setPersonaSel(null); setPanelCC(false); setPanelPantalla(false); setPanelModelos(false); setPanelCompartir(false); setPanelSim(v => !v); }}>🔥 Simulacro</button>}
                     {!c3d && <button style={{ ...boton, pointerEvents: 'auto', ...(panelCompartir ? { background: NARANJA, color: '#fff' } : {}) }} onClick={() => { cerrarInfo(); setMontando(false); setPersonaSel(null); setPanelCC(false); setPanelPantalla(false); setPanelModelos(false); setPanelCompartir(v => !v); }}>🔗 Compartir</button>}
                     {c3d && ordenados.some(o => o.dialogo?.length || o.ensenar) && <button style={{ ...boton, pointerEvents: 'auto', background: '#7c3aed', color: '#fff' }} disabled={escena.estado !== 'parada'} onClick={reproducirLaEscena}>🎭 {escena.estado === 'preparando' ? escena.progreso || 'Preparando…' : 'Ver la escena'}</button>}
                     {!c3d && <button style={{ ...boton, pointerEvents: 'auto', background: '#1f2937', color: '#fff' }} onClick={() => { cerrarInfo(); setMontando(false); setPersonaSel(null); setPanelCC(false); setPanelPantalla(false); setEstudio(true); }}>🎬 Grabar vídeo</button>}
@@ -658,6 +661,7 @@ export default function VisitaCole({ cole: coleFijo, onExit }) {
                     </details>
                 </div>
             )}
+            {dentro && !estudio && panelSim && !sentado && motor.current && <PanelSimulacro key={motorN} motor={motor.current} sala={sala} onCerrar={() => setPanelSim(false)} />}
             {dentro && !estudio && panelCC && !sentado && <PanelConjunta user={user} codigo={conjunta} onCodigo={setConjunta} objetos={objetosCC} auto={autoCC} onAuto={setAutoCC}
                 sinSitio={sinSitio} onVer={id => motor.current?.irAObjeto(id)} onCerrar={() => setPanelCC(false)} escena={datosEscena} />}
             {subtitulo && (

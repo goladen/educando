@@ -2,13 +2,14 @@
 // del mismo motor que los ejercicios («🎲 Otro ejemplo») y cada tema enlaza con la práctica.
 // Solo estilos en línea: así la impresión puede copiar el HTML tal cual.
 import React, { useMemo, useRef, useState } from 'react';
-import { generarSistema, pasosDe, textoSolucion, CURSOS_SIS } from './motorSistemas.js';
+import { generarSistema, pasosDe, textoSolucion, metodosDe, METODO_LABEL, CURSOS_SIS } from './motorSistemas.js';
 import { GraficaSistema, Llave, Mates, Matriz, Pasos, Paso, VistaSistema, tieneGrafica } from './UISistemas.jsx';
 
 const P = ({ children }) => <p style={{ margin: '0 0 10px', lineHeight: 1.6 }}>{children}</p>;
 const M = ({ children }) => <Mates v={children} size="1.08em" />;
 const Lista = ({ items, ol }) => { const T = ol ? 'ol' : 'ul'; return <T style={{ margin: '0 0 12px', paddingLeft: 24, lineHeight: 1.65 }}>{items.map((t, i) => <li key={i} style={{ marginBottom: 4 }}>{t}</li>)}</T>; };
 const Sis = ({ filas }) => <div style={{ padding: '6px 0 12px 12px', overflowX: 'auto' }}><Llave filas={filas} size="1.25rem" /></div>;
+const H = ({ children }) => <h3 style={{ margin: '18px 0 8px', color: '#6c5ce7', fontSize: '1.08rem' }}>{children}</h3>;
 const Ojo = ({ children }) => <div style={{ background: '#fff4e6', borderRadius: 12, padding: '10px 14px', color: '#8a4b00', margin: '0 0 12px', lineHeight: 1.55 }}><b>⚠️ Cuidado: </b>{children}</div>;
 const Tabla = ({ cab, filas }) => (
     <div style={{ overflowX: 'auto', marginBottom: 12 }}>
@@ -20,20 +21,28 @@ const Tabla = ({ cab, filas }) => (
 );
 
 // Ejemplo resuelto, con otros números cada vez
-function Ejemplo({ tipo, dif = 'facil', metodo, opc, grafica = false, imprimir }) {
+function Ejemplo({ tipo, dif = 'facil', metodo, opc, grafica = false, imprimir, titulo = 'Ejemplo resuelto', comparar = false }) {
     const [k, setK] = useState(0);
+    const [met, setMet] = useState(metodo);
     const e = useMemo(() => generarSistema(tipo, dif, opc), [tipo, dif, opc, k]); // eslint-disable-line react-hooks/exhaustive-deps
-    const pasos = useMemo(() => pasosDe(e, metodo), [e, metodo]);
+    const mets = comparar ? metodosDe(e) || [] : [];
+    const pasos = useMemo(() => pasosDe(e, met), [e, met]);
     return (
         <div style={{ border: '2px solid #fbd38d', background: '#fffaf0', borderRadius: 14, padding: 14, margin: '0 0 16px', color: '#4a3a10', breakInside: 'avoid' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
-                <b>Ejemplo resuelto</b>
+                <b>{titulo}</b>
                 {!imprimir && <button type="button" onClick={() => setK((n) => n + 1)} style={{ padding: '5px 12px', borderRadius: 20, border: '2px solid #b7791f', background: 'white', color: '#b7791f', fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' }}>🎲 Otro ejemplo</button>}
             </div>
             {e.enunciado ? <P><b>{e.enunciado}</b></P> : <div style={{ padding: '4px 0 10px 8px', overflowX: 'auto' }}>{e.pregunta && <P>{e.pregunta}</P>}<VistaSistema e={e} size="1.3rem" color="#4a3a10" /></div>}
+            {mets.length > 1 && !imprimir && (
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginBottom: 8, fontSize: '0.85rem' }}>
+                    <span>Resolverlo por:</span>
+                    {mets.map((m) => <button key={m} type="button" onClick={() => setMet(m)} style={{ padding: '4px 10px', borderRadius: 20, border: '2px solid #b7791f', background: (mets.includes(met) ? met : mets[0]) === m ? '#b7791f' : 'white', color: (mets.includes(met) ? met : mets[0]) === m ? 'white' : '#b7791f', fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.8rem' }}>{METODO_LABEL[m]}</button>)}
+                </div>
+            )}
             {imprimir
                 ? <ol style={{ margin: 0, paddingLeft: 24 }}>{pasos.map((p, i) => <li key={i} style={{ marginBottom: 6 }}><Paso p={p} /></li>)}</ol>
-                : <Pasos key={k} pasos={pasos} inicial={pasos.length} />}
+                : <Pasos key={`${k}-${met}`} pasos={pasos} inicial={pasos.length} />}
             <div style={{ marginTop: 8, fontWeight: 800, color: '#1b7a45' }}>✅ {e.explicacion || textoSolucion(e)}</div>
             {grafica && tieneGrafica(e) && <div style={{ maxWidth: 300, marginTop: 10 }}><GraficaSistema e={e} ancho={300} /></div>}
         </div>
@@ -101,15 +110,33 @@ const TEMAS = [
         <Ejemplo tipo="problemas" dif="medio" opc="inversa" imprimir={imp} />
         <Ejemplo tipo="problemas" dif="medio" opc="fisica" imprimir={imp} />
     </>) },
-    { id: 'nolineales', cursos: ['3', '4', 'b1'], titulo: 'Sistemas no lineales con potencias', modo: 'nlPot', cuerpo: (imp) => (<>
-        <P>Son los que tienen <M>x²</M>, <M>y²</M>, <M>xy</M>… Pueden tener <b>varias soluciones</b>, y cada una es una pareja. Según cómo sean:</P>
-        <Tabla cab={['Si ves…', 'Haz…']} filas={[
-            ['Una ecuación de primer grado', 'Sustitución: despeja en ella y sustituye en la otra. Saldrá una ecuación de 2.º grado.'],
-            [<>Solo <M>x²</M> e <M>y²</M></>, <>Reducción, tomando <M>x²</M> e <M>y²</M> como incógnitas. Al final, raíz con ±.</>],
-            [<><M>x² − y²</M> y una recta</>, <>Factoriza: <M>(x + y)(x − y)</M>.</>],
-            [<><M>x² + y²</M> y <M>xy</M></>, <>Suma y resta <M>2xy</M> para formar <M>(x + y)²</M> y <M>(x − y)²</M>, o sustituye (bicuadrada).</>]]} />
-        <Ojo>no olvides el ± de las raíces ni mezcles las x de una solución con las y de otra. Y no dividas entre una incógnita: pierdes la solución 0.</Ojo>
-        <Ejemplo tipo="nlPot" dif="medio" grafica imprimir={imp} />
+    { id: 'nolineales', cursos: ['3', '4', 'b1'], titulo: 'Sistemas no lineales: tres técnicas', modo: 'nlPot', cuerpo: (imp) => (<>
+        <P>Son los que tienen <M>x²</M>, <M>xy</M>, raíces, incógnitas en el denominador, potencias… Pueden tener <b>varias soluciones</b> (cada una es una pareja) y algunas pueden ser <b>falsas</b>, así que hay que comprobarlas. Se resuelven con las mismas ideas que los lineales, aplicadas con cabeza:</P>
+        <Tabla cab={['Técnica', 'En qué consiste', 'Cuándo conviene']} filas={[
+            [<b key="1">1. Sustitución</b>, 'Despejar en una ecuación una incógnita, o una expresión entera, y sustituirla en la otra.', 'Si hay una ecuación de primer grado, o si una expresión (x + y, xy…) aparece en las dos.'],
+            [<b key="2">2. Reducción</b>, 'Sumar o restar las ecuaciones, multiplicando antes alguna por un número, para que desaparezca un término.', <>Si los mismos términos (<M>x²</M> e <M>y²</M>, <M>{'SQRT(x)'}</M>, <M>xy</M>…) están en las dos ecuaciones.</>],
+            [<b key="3">3. Cambio de variable</b>, <>Llamar <M>u</M>, <M>v</M> a los bloques que se repiten, resolver el sistema (lineal) en u y v y <b>deshacer el cambio</b>.</>, <>Si el sistema es «lineal en bloques»: <M>{'SQRT(x)'}</M> y <M>{'SQRT(y)'}</M>, <M>{'FRAC(1,x)'}</M> y <M>{'FRAC(1,y)'}</M>, <M>{'2^{x}'}</M> y <M>{'3^{y}'}</M>, log x y log y…</>]]} />
+
+        <H>1. Despejar y sustituir</H>
+        <P>Se despeja la incógnita más fácil (casi siempre en la ecuación de primer grado) y se sustituye en la otra; normalmente sale una ecuación de segundo grado. Después se calcula la otra incógnita <b>con el despeje</b> para cada solución.</P>
+        <Ejemplo titulo="Despejando una incógnita" tipo="nlPot" dif="medio" opc="circ" grafica imprimir={imp} />
+        <P>A veces no hace falta despejar una letra: se sustituye una <b>expresión</b> entera que aparece en las dos ecuaciones.</P>
+        <Ejemplo titulo="Sustituyendo una expresión" tipo="nlPot" dif="medio" opc="factor" imprimir={imp} comparar />
+        <Ojo>calcula la otra incógnita con el despeje (de primer grado). Si la calculas con una ecuación con cuadrados, aparecen soluciones que no son del sistema.</Ojo>
+
+        <H>2. Sumar o restar las ecuaciones</H>
+        <P>Si los términos difíciles son iguales en las dos ecuaciones, se multiplica una (o las dos) por un número y se suman o restan para que se vaya uno de ellos, como en el método de reducción.</P>
+        <Ejemplo titulo="Con x² e y²" tipo="nlPot" dif="medio" opc="cuadrados" imprimir={imp} comparar />
+        <Ejemplo titulo="Sumando el doble de una ecuación" tipo="nlPot" dif="medio" opc="simetrico" imprimir={imp} comparar />
+        <Ojo>al final, la raíz cuadrada da <b>dos signos</b>: <M>x² = 9 ⇒ x = ±3</M>. Combinando signos puede haber hasta cuatro soluciones.</Ojo>
+
+        <H>3. Cambio de variable</H>
+        <Lista ol items={[<>Busca los bloques que se repiten y ponles nombre: <M>{'u = FRAC(1,x)'}</M>, <M>{'v = FRAC(1,y)'}</M>.</>, 'Escribe el sistema en u y v: suele quedar lineal.', 'Resuélvelo por el método que quieras.', <>Deshaz el cambio: si <M>{'u = FRAC(1,x) = 2'}</M>, entonces <M>{'x = FRAC(1,2)'}</M>.</>]} />
+        <Ejemplo titulo="Con x en el denominador" tipo="nlFrac" dif="medio" opc="inversas" metodo="cambio" imprimir={imp} comparar />
+        <Ejemplo titulo="Con raíces" tipo="nlRad" dif="dificil" opc="cambio" metodo="cambio" imprimir={imp} comparar />
+        <Ejemplo titulo="Exponencial" tipo="nlExp" dif="medio" opc="cambio" metodo="cambio" imprimir={imp} comparar />
+        <Ojo>no te olvides de deshacer el cambio: la solución del sistema es x, y, no u, v. Y revisa las condiciones: <M>{'t = SQRT(x)'}</M> no puede ser negativa.</Ojo>
+        <P>Los tres caminos llevan a la misma solución. Con los botones «Resolverlo por» de los ejemplos puedes comparar las técnicas en el mismo sistema.</P>
     </>) },
     { id: 'raices', cursos: ['4', 'b1'], titulo: 'Sistemas con raíces', modo: 'nlRad', cuerpo: (imp) => (<>
         <Lista items={[<>Si cada raíz aparece igual en las dos ecuaciones, haz un <b>cambio de variable</b>: <M>{'u = SQRT(x)'}</M>, <M>{'v = SQRT(y)'}</M>.</>, 'Si no, aísla la raíz y eleva al cuadrado los dos miembros (o sustituye antes con la otra ecuación).']} />
@@ -129,10 +156,16 @@ const TEMAS = [
         <Ojo>solo existen logaritmos de números positivos: descarta las demás soluciones.</Ojo>
         <Ejemplo tipo="nlLog" dif="medio" imprimir={imp} />
     </>) },
-    { id: 'gauss', cursos: ['4', 'b1', 'b2'], titulo: 'Tres incógnitas: método de Gauss', modo: '3x3', metodo: 'gauss', cuerpo: (imp) => (<>
-        <P>Se escribe la <b>matriz ampliada</b> y se hacen ceros debajo de la diagonal con transformaciones que no cambian las soluciones: intercambiar filas, multiplicar una fila por un número distinto de 0 y sumar a una fila un múltiplo de otra.</P>
-        <P>Cuando queda escalonada se despeja de abajo arriba. Si sale una fila <M>0 0 0 | 0</M> sobra una ecuación (infinitas soluciones); si sale <M>0 0 0 | k</M> con <M>k ≠ 0</M>, es incompatible.</P>
-        <Ejemplo tipo="3x3" dif="medio" metodo="gauss" imprimir={imp} />
+    { id: 'gauss', cursos: ['4', 'b1', 'b2'], titulo: 'Tres incógnitas: método de Gauss', modo: '3x3', metodo: 'gaussEc', cuerpo: (imp) => (<>
+        <P>La idea es <b>escalonar</b> el sistema: quitar una incógnita de cada ecuación hasta que la última tenga una sola. Después se despeja de abajo arriba.</P>
+        <Sis filas={['ax + by + cz = d', 'ey + fz = g', 'hz = i']} />
+        <H>Con ecuaciones (4.º de ESO)</H>
+        <Lista ol items={['Numera las ecuaciones (1), (2), (3). Si conviene, cámbialas de orden para que la (1) tenga x con coeficiente 1.', 'Combina la (1) con la (2) y con la (3) para quitar la x de las dos: por ejemplo, (2) − 2·(1).', 'Combina las dos nuevas para quitar la y de la última.', 'Despeja z en la última, sustituye en la segunda para hallar y, y en la primera para hallar x.']} />
+        <Ejemplo titulo="Gauss con ecuaciones" tipo="3x3" dif="facil" metodo="gaussEc" imprimir={imp} comparar />
+        <H>Con matrices (Bachillerato)</H>
+        <P>Es lo mismo, pero sin escribir las letras: se trabaja con la <b>matriz ampliada</b> (coeficientes y, tras la raya, los términos independientes). Se permiten tres transformaciones, que no cambian las soluciones: intercambiar filas, multiplicar una fila por un número distinto de 0 y sumar a una fila un múltiplo de otra.</P>
+        <Ejemplo titulo="Gauss con matrices" tipo="3x3" dif="medio" metodo="gauss" imprimir={imp} comparar />
+        <P>Si al escalonar sale una fila <M>0 0 0 | 0</M> (la ecuación <M>0 = 0</M>), sobra una ecuación: infinitas soluciones. Si sale <M>0 0 0 | k</M> con <M>k ≠ 0</M> (<M>0 = k</M>), es incompatible.</P>
     </>) },
     { id: 'cramer', cursos: ['b1', 'b2'], titulo: 'Regla de Cramer', modo: '3x3', metodo: 'cramer', cuerpo: (imp) => (<>
         <P>Si hay tantas ecuaciones como incógnitas y el determinante de la matriz de coeficientes no es 0, el sistema es compatible determinado y cada incógnita es un cociente de determinantes:</P>

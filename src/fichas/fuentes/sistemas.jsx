@@ -49,7 +49,7 @@ const gen = (t) => (nv, cat) => {
     let e = generarSistema(t.id, dif, opc);
     // para dibujarlas a mano, rectas con solución entera y cercana
     for (let i = 0; cat === 'enun' && t.id === '2x2' && i < 200 && e.sols[0].some((v) => !Number.isInteger(v) || Math.abs(v) > 5); i++) e = generarSistema(t.id, dif);
-    const metodo = t.metodos?.includes(cat) ? cat : t.id === '3x3' ? 'gauss' : t.metodos ? pick(['reduccion', 'sustitucion']) : undefined;
+    const metodo = t.metodos?.includes(cat) ? cat : t.id === '3x3' ? 'gaussEc' : t.metodos ? pick(['reduccion', 'sustitucion']) : undefined;
     return apartado(e, metodo, cat === 'enun' || cat === 'sol' ? cat : 'no');
 };
 const ANCHO1 = ['visual', 'problemas'];

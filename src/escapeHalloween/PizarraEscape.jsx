@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { infoPrueba, compruebaCandado, normalizar } from './bancoEscape';
 import { LETRAS, candadoParaPapel } from './partidaFija';
-import { DISFRACES, ACCESORIOS } from './avatares3d';
+import { disfracesTema, accesoriosTema } from './avatares3d';
 import Mansion3D, { AvatarPreview3D } from './Mansion3D';
 import { BotonTutorialMandos } from '../mandos/TutorialMandos.jsx';
 import ChipAntena from '../mandos/ChipAntena.jsx';
@@ -9,6 +9,8 @@ import GuardarResultadosMandos from '../mandos/GuardarResultadosMandos.jsx';
 import { descargarPdfEscape } from './FichasEscape';
 import { crearAudio, Ambiente, Confeti, Zombi, Corazones, BarraVidaZombi, MapaMansion, mmss, useNarrador, idNarracionFase, Subtitulo } from './comunes';
 import { tr } from './i18n';
+import { infoTema } from './tema';
+import SalaJuego from './juegos/SalaJuego';
 import {
     MODOS, setModoMandos, escucharMandos, feedbackMando, nuevaPreguntaMandos, simularPulsacion,
 } from '../mandos/mandosMicrobit.js';
@@ -45,7 +47,7 @@ const guardarNombreMando = (id, nombre) => {
 const nombreMando = (id, nombres) => nombres[id] || (id > 900 ? tr("Virtual {0}", [id - 900]) : tr("Mando {0}", [id]));
 const jugadorMando = (id, nombres) => ({
     nombre: nombreMando(id, nombres), mando: id, aciertos: 0, puntos: 0,
-    avatar: { disfraz: DISFRACES[(id * 5 + 3) % DISFRACES.length].id, color: null, accesorio: ACCESORIOS[1 + (id % (ACCESORIOS.length - 1))].id },
+    avatar: { disfraz: disfracesTema()[(id * 5 + 3) % disfracesTema().length].id, color: null, accesorio: accesoriosTema()[1 + (id % (accesoriosTema().length - 1))].id },
 });
 
 function claseFicticia(n = 7) {
@@ -53,7 +55,7 @@ function claseFicticia(n = 7) {
     for (let i = 0; i < n; i++) {
         j[`c${i}`] = {
             nombre: '', sinEtiqueta: true, aciertos: 0,
-            avatar: { disfraz: DISFRACES[(i * 5 + 3) % DISFRACES.length].id, color: null, accesorio: ACCESORIOS[1 + (i % (ACCESORIOS.length - 1))].id },
+            avatar: { disfraz: disfracesTema()[(i * 5 + 3) % disfracesTema().length].id, color: null, accesorio: accesoriosTema()[1 + (i % (accesoriosTema().length - 1))].id },
         };
     }
     return j;
@@ -194,7 +196,7 @@ export default function PizarraEscape({ config, titulo = '', onSalir }) {
     const info = infos[salaIdx] || infos[0];
     const pp = partida.pruebas[salaIdx];
     const cand = candadoParaPapel(pp?.candado);
-    const enSalas = ['RETOS', 'CANDADO', 'ABIERTA'].includes(fase);
+    const enSalas = ['RETOS', 'CANDADO', 'ABIERTA', 'JUEGO'].includes(fase);
     const enPelea = ['BATALLA', 'VICTORIA', 'DERROTA'].includes(fase);
     const restante = tiempoFin ? tiempoFin - penal * 1000 - (pausa ?? ahora) : config.minutos * 60000;
     const abiertas = pruebas.map((p, i) => (amuletos.includes(p.id) ? i : -1)).filter(i => i >= 0);
@@ -204,7 +206,8 @@ export default function PizarraEscape({ config, titulo = '', onSalir }) {
         quitarDestacado();
         setSalaIdx(i); setQIdx(0); setRevelada(false); setCodigoTxt(''); setMsg('');
         if (!tiempoFin) setTiempoFin(Date.now() + config.minutos * 60000);
-        if (!partida.pruebas[i]?.preguntas.length) { setFase('CANDADO'); audio.campana(); } else setFase('RETOS');
+        if (pruebas[i]?.tipo === 'JUEGO') setFase('JUEGO');
+        else if (!partida.pruebas[i]?.preguntas.length) { setFase('CANDADO'); audio.campana(); } else setFase('RETOS');
     };
 
     const empezarBatalla = (agotado = false) => {
@@ -460,6 +463,18 @@ export default function PizarraEscape({ config, titulo = '', onSalir }) {
                 <div className="eh-barra" style={{ height: 30, borderRadius: 15 }}><div style={{ width: `${pct}%` }} /></div>
             </div>
         );
+    } else if (fase === 'JUEGO') {
+        // Sala de juego: se resuelve en la pizarra; cada intento fallido resta tiempo
+        panel = <>
+            {cabSala}
+            <p style={{ fontSize: 'clamp(1rem,1.5vw,1.3rem)', lineHeight: 1.4, margin: 0 }}>{info.historia}</p>
+            <SalaJuego key={salaIdx} prueba={pruebas[salaIdx]} onResuelto={() => abrirPuerta('')}
+                onFallo={() => { setPenal(p => p + PENAL_PREGUNTA); audio.fallo(); setFlash('rojo'); setTimeout(() => setFlash(null), 700); }} />
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 'auto' }}>
+                <button className="eh-btn2" onClick={() => abrirPuerta(tr("El profe"))}>{tr('🔓 Abrir sin resolver')}</button>
+                <span style={{ alignSelf: 'center', opacity: .75, fontSize: '.9rem' }}>{tr('Cada intento fallido resta {0} s.', [PENAL_PREGUNTA])}</span>
+            </div>
+        </>;
     } else if (fase === 'CANDADO' && cand) {
         panel = <>
             {cabSala}
@@ -609,7 +624,7 @@ export default function PizarraEscape({ config, titulo = '', onSalir }) {
                     </>
                 )}
                 {mandos && <button className="eh-btn2" onClick={() => setVerVirtuales(v => !v)} title={tr("Mandos virtuales para probar sin placas")}>🧪</button>}
-                <button className="eh-btn2" onClick={cambiar3D} title={tr("Mostrar u ocultar la mansión 3D")}>{usar3D ? '🏚️ 3D' : '🖼️ 2D'}</button>
+                <button className="eh-btn2" onClick={cambiar3D} title={tr("Mostrar u ocultar la mansión 3D")}>{usar3D ? `${infoTema().casa} 3D` : '🖼️ 2D'}</button>
                 {mandos && <ChipAntena />}
                 <button className="eh-btn2" onClick={() => setSonido(s => !s)} title={sonido ? tr("Silenciar sonido y música") : tr("Activar sonido y música")}>{sonido ? '🔊' : '🔇'}</button>
             </div>
@@ -633,13 +648,13 @@ export default function PizarraEscape({ config, titulo = '', onSalir }) {
                     ))}
                 </div>
             )}
-            <div className="eh-layout3d" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.25fr)' }}>
-                <div className="eh-escena3d">
+            <div className="eh-layout3d" style={{ gridTemplateColumns: fase === 'JUEGO' ? 'minmax(0,1fr)' : 'minmax(0,1fr) minmax(0,1.25fr)' }}>
+                <div className="eh-escena3d" style={fase === 'JUEGO' ? { display: 'none' } : undefined}>
                     {usar3D
                         ? <Mansion3D pruebas={infos} fase={fase} salaIdx={salaIdx} abiertas={abiertas} jugadores={jugadores}
                             batalla={batalla ? { golpes: batalla.golpes, ataqueN: batalla.ataqueN, bloqueado: false } : null} alto="100%" />
                         : <div className="eh-panel" style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '6rem' }}>
-                            {enPelea ? <Zombi estado={zEstado} size={260} /> : <span className="eh-flota">{fase === 'LOBBY' || fase === 'INTRO' ? '🏚️' : info.emoji}</span>}
+                            {enPelea ? <Zombi estado={zEstado} size={260} /> : <span className="eh-flota">{fase === 'LOBBY' || fase === 'INTRO' ? infoTema().casa : info.emoji}</span>}
                         </div>}
                     {banda && <div className="eh-banda">{banda}</div>}
                 </div>

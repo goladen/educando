@@ -42,7 +42,8 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
     const solidas = [], cristales = [], luces = [];
     const base = new THREE.Matrix4(), m4 = new THREE.Matrix4(), col = new THREE.Color();
     function meter(lista, geo, x, y, z, color, caras) {
-        const g = geo.toNonIndexed(); geo.dispose();
+        const g = geo.index ? geo.toNonIndexed() : geo; if (g !== geo) geo.dispose();
+        if (!g.attributes.normal) g.computeVertexNormals(); // (tejados: geometría propia, normales planas)
         g.deleteAttribute('uv');
         const n = g.attributes.normal, c = new Float32Array(n.count * 3);
         for (let i = 0; i < n.count; i++) {
@@ -70,6 +71,13 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
                 g.fillStyle = `rgba(60,30,5,${0.04 + rnd() * 0.16})`; g.fillRect(0, y * 32, 256, 32);
                 g.fillStyle = 'rgba(50,25,5,.4)'; g.fillRect(0, y * 32, 256, 1.5); g.fillRect(rnd() * 256, y * 32, 2, 32);
             }
+        } else if (tipo === 'grava' || tipo === 'hormigon') { // exterior: grava suelta u hormigón con juntas cada 2 m
+            const grava = tipo === 'grava';
+            for (let i = 0; i < (grava ? 2600 : 700); i++) {
+                g.fillStyle = `rgba(${rnd() < 0.5 ? '60,55,48' : '255,255,250'},${rnd() * (grava ? 0.45 : 0.18)})`;
+                const t = grava ? 1.5 + rnd() * 3.5 : 1 + rnd() * 2; g.fillRect(rnd() * 256, rnd() * 256, t, t);
+            }
+            if (!grava) { g.fillStyle = 'rgba(80,80,80,.25)'; g.fillRect(0, 0, 1.5, 256); g.fillRect(0, 0, 256, 1.5); }
         } else {
             for (let i = 0; i < (tipo === 'terrazo' ? 900 : 250); i++) {
                 g.fillStyle = `rgba(${rnd() < 0.5 ? '70,60,50' : '255,255,255'},${rnd() * 0.3})`;
@@ -82,14 +90,20 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
         t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
         return t;
     }
-    const suelos = [];
+    // Los suelos del mismo tipo y color van en UNA malla (un instituto tiene decenas de salas); `suelo: 'ninguno'` = sin
+    // suelo (el hueco de una escalera que baja). UV = metros del mundo: 1 repetición por metro.
+    const suelos = [], gruposSuelo = new Map();
     cole.salas.forEach(sala => {
         const [x0, z0, x1, z1] = sala.rect, w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-        const geo = guardar(new THREE.PlaneGeometry(w, d)), uv = geo.attributes.uv;
-        for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w, uv.getY(i) * d); // 1 repetición por metro
-        const suelo = new THREE.Mesh(geo, guardar(new THREE.MeshLambertMaterial({ map: texturaSuelo(sala.suelo, sala.color) })));
-        suelo.rotation.x = -Math.PI / 2; suelo.position.set(cx, 0, cz); scene.add(suelo); suelos.push(suelo);
+        if (sala.suelo !== 'ninguno') {
+            const geo = new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(cx, 0, cz), pos = geo.attributes.position, uv = geo.attributes.uv;
+            for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i), -pos.getZ(i));
+            const k = `${sala.suelo}|${sala.color}`;
+            if (!gruposSuelo.has(k)) gruposSuelo.set(k, { sala, geos: [] });
+            gruposSuelo.get(k).geos.push(geo);
+        }
         base.identity();
+        if (sala.techo === false) return; // exterior: sin techo ni luces
         caja(w, 0.1, d, cx, sala.alto + 0.05, cz, '#f4f2ec');
         const nx = Math.max(1, Math.round(w / 3)), nz = Math.max(1, Math.round(d / 3));
         // luces: 'panel' (por defecto) o 'tubo' (fluorescente, en filas a lo largo de la sala)
@@ -102,10 +116,16 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
             meter(luces, new THREE.BoxGeometry(lx, ly, lz), px, sala.alto - 0.04 - ly / 2, pz, '#fffdf2');
         }
     });
+    for (const { sala, geos } of gruposSuelo.values()) {
+        const geo = guardar(geos.length > 1 ? mergeGeometries(geos) : geos[0]); if (geos.length > 1) geos.forEach(g => g.dispose());
+        const suelo = new THREE.Mesh(geo, guardar(new THREE.MeshLambertMaterial({ map: texturaSuelo(sala.suelo, sala.color) })));
+        suelo.matrixAutoUpdate = false; scene.add(suelo); suelos.push(suelo);
+    }
 
     // ── Muros, puertas y ventanas ────────────────────────────────────────────
     const col2d = crearColisiones(cole, Object.fromEntries(Object.entries(MUEBLES).map(([k, v]) => [k, v.huella])));
     const puertas = [], pulsables = [];
+    const matCristalPuerta = guardar(new THREE.MeshLambertMaterial({ color: '#b9d3e0' }));
     const metal = guardar(new THREE.MeshLambertMaterial({ color: '#c9cdd0' })), geoManilla = guardar(new THREE.BoxGeometry(0.13, 0.025, 0.02));
     function crearPuerta(h, d, clave) {
         const eje = new THREE.Group(); // bisagra en el inicio del hueco
@@ -114,13 +134,20 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
         const w = h.ancho - 0.1, alto = h.alto - 0.06;
         const hoja = new THREE.Mesh(guardar(new THREE.BoxGeometry(w, alto, 0.045)), guardar(new THREE.MeshLambertMaterial({ color: h.color || '#8a5a33' })));
         hoja.position.set(w / 2, alto / 2, 0); pivote.add(hoja);
+        if (h.cristal) { // puerta de la calle: cristal arriba (como la de la foto)
+            const c = new THREE.Mesh(guardar(new THREE.BoxGeometry(w - 0.3, alto * 0.38, 0.055)), matCristalPuerta); c.position.set(w / 2, alto * 0.7, 0); pivote.add(c);
+            c.userData.puerta = null; c.raycast = () => { };
+        }
         [-1, 1].forEach(s => { const a = new THREE.Mesh(geoManilla, metal); a.position.set(w - 0.12, 1.02, s * 0.04); pivote.add(a); });
         scene.add(eje);
         const p = { pivote, sentido: h.abre || 1, bloque: col2d.puertas.get(clave), abierta: false, t: 0 };
         hoja.userData.puerta = p; puertas.push(p); pulsables.push(hoja);
     }
+    const mGiro = new THREE.Matrix4();
+    /** Dibuja con `fn` girado `ang` alrededor de la bisagra (a `u` metros del inicio del muro). */
+    function girada(u, ang, fn) { const antes = base.clone(); base.multiply(mGiro.makeRotationY(ang).setPosition(u, 0, 0)); fn(); base.copy(antes); }
     cole.muros.forEach((m, i) => {
-        const d = datosMuro(m); situar(m.a[0], m.a[1], d.ang);
+        const d = datosMuro(m); situar(m.a[0], m.a[1], d.ang, m.y || 0); // `y`: pared que empieza en alto (no choca)
         const caras = m.colores || ['#f3ead7', '#f3ead7'];
         // Zócalo pintado: `bajo` = { alto, colores } (la pared cambia de color a esa altura)
         const bajo = m.bajo, tramo = (t, y0, y1, cs) => meter(solidas, new THREE.BoxGeometry(t.u1 - t.u0, y1 - y0, GROSOR), (t.u0 + t.u1) / 2, (y0 + y1) / 2, 0, null, cs);
@@ -141,7 +168,21 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
                 if (cajon) caja(h.ancho - 0.09, cajon, f, cx, y0 + vid + cajon / 2, 0, h.colorCajon || marco);
                 for (let u = 1; u < hojas; u++) caja(0.05, vid - 0.05, 0.07, h.en + u * h.ancho / hojas, y0 + vid / 2, 0, marco);
                 if (h.persiana) caja(h.ancho - 0.1, vid * h.persiana, 0.015, cx, y0 + vid - vid * h.persiana / 2, 0.025, h.colorPersiana || '#ddd2b4');
+                // `fondo`: oscuro detrás del cristal (fachadas sin nada dentro); `lamas`: celosía blanca por fuera; `rejas`: barrotes
+                if (h.fondo) caja(h.ancho - 0.06, vid - 0.04, 0.02, cx, y0 + vid / 2, h.fondoLado === 1 ? 0.05 : -0.05, h.fondo);
+                if (h.lamas) for (let y = y0 + 0.06; y < y0 + vid - 0.03; y += 0.13) caja(h.ancho - 0.04, 0.07, 0.03, cx, y, (h.lamas === 1 ? 1 : -1) * (GROSOR / 2 + 0.03), '#f3f3ef');
+                if (h.rejas) for (let u = h.en + 0.1; u < h.en + h.ancho - 0.05; u += 0.11) caja(0.018, vid - 0.04, 0.018, u, y0 + vid / 2, (h.rejas === 1 ? 1 : -1) * (GROSOR / 2 + 0.02), '#2f3236');
                 meter(cristales, new THREE.BoxGeometry(h.ancho, vid, 0.01), cx, y0 + vid / 2, -0.02, '#cfeaf7');
+            } else if (h.tipo === 'puerta' && h.fija) { // fija (las del resto del edificio): fundida con lo demás, abierta o cerrada
+                const alto = h.alto - 0.06, giro = h.abierta ? -(h.abre || 1) * 1.6 : 0, color = h.color || '#8a5a33';
+                if (h.doble) {
+                    const w = h.ancho / 2 - 0.06;
+                    girada(h.en + 0.045, giro, () => caja(w, alto, 0.045, w / 2, alto / 2, 0, color));
+                    girada(h.en + h.ancho - 0.045, -giro, () => caja(w, alto, 0.045, -w / 2, alto / 2, 0, color));
+                } else {
+                    const w = h.ancho - 0.1;
+                    girada(h.en + 0.045, giro, () => { caja(w, alto, 0.045, w / 2, alto / 2, 0, color); caja(0.13, 0.025, 0.1, w - 0.12, 1.02, 0, '#c9cdd0'); });
+                }
             } else if (h.tipo === 'puerta') crearPuerta(h, d, `${i}-${k}`);
         });
     });
@@ -181,24 +222,45 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
     if (opc.pizarra && tizas[0]) tizas[0].pz.cargar(opc.pizarra);
 
     // Exterior que se ve por las ventanas
-    base.identity();
-    const xs = cole.salas.flatMap(s => [s.rect[0], s.rect[2]]), zs = cole.salas.flatMap(s => [s.rect[1], s.rect[3]]);
-    const X0 = Math.min(...xs), X1 = Math.max(...xs), Z0 = Math.min(...zs), Z1 = Math.max(...zs);
-    caja(160, 0.1, 160, (X0 + X1) / 2, -0.12, (Z0 + Z1) / 2, '#8fb573');
-    for (let x = X0 - 6, i = 0; x < X1 + 8; x += 4.5, i++) [Z0 - 9 - (i % 3) * 2, Z1 + 9 + (i % 2) * 3].forEach(z => {
-        cil(0.2, 2.4, x, 1.2, z, '#7a5535'); cil(1.7, 3.6, x, 3.6, z, i % 2 ? '#5b9350' : '#6fa35c', 0.15);
+    (cole.tejados || []).forEach(t => {
+        const [x0, z0, x1, z1] = t.rect, y = t.y, h = t.alto || 2, enZ = z1 - z0 >= x1 - x0;
+        // en el sistema del tejado: u = a lo ancho (sube hacia la cumbrera), v = a lo largo
+        const P = (u, v, yy) => (enZ ? [u, yy, v] : [v, yy, u]);
+        const u0 = enZ ? x0 : z0, u1 = enZ ? x1 : z1, v0 = enZ ? z0 : x0, v1 = enZ ? z1 : x1, um = (u0 + u1) / 2;
+        const pts = [P(u0, v0, y), P(u0, v1, y), P(um, v0, y + h), P(um, v1, y + h), P(u1, v0, y), P(u1, v1, y)].flat();
+        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+        const tri = [0, 2, 1, 1, 2, 3, 4, 5, 2, 2, 5, 3, 0, 4, 2, 1, 3, 5, 0, 1, 4, 1, 5, 4];
+        geo.setIndex([...tri, ...tri.map((_, i) => tri[i - (i % 3) + 2 - (i % 3)])]); // las dos caras (el orden de los vértices da igual)
+        base.identity(); meter(solidas, geo, 0, 0, 0, t.color || '#a8553a');
+        for (let v = v0 + 0.25; v < v1; v += 0.5) [[u0, um], [um, u1]].forEach(([a, b]) => { // filas de teja
+            const g2 = new THREE.BufferGeometry(), e = 0.02;
+            g2.setAttribute('position', new THREE.Float32BufferAttribute([P(a, v, y + (a === u0 ? 0 : h) + e), P(a, v + 0.06, y + (a === u0 ? 0 : h) + e), P(b, v, y + (b === u1 ? 0 : h) + e), P(b, v + 0.06, y + (b === u1 ? 0 : h) + e)].flat(), 3));
+            g2.setIndex([0, 2, 1, 1, 2, 3, 0, 1, 2, 1, 3, 2]); meter(solidas, g2, 0, 0, 0, '#8e4330');
+        });
     });
-    if (cole.exterior === 'ciudad') { // bloques de pisos alrededor, por encima de los árboles
-        const LADRILLO = ['#b7765a', '#c98f6a', '#a9654b', '#d2b48c'];
-        const cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2, R = Math.max(X1 - X0, Z1 - Z0) / 2 + 16;
-        for (let i = 0; i < 14; i++) {
-            const a = i / 14 * Math.PI * 2, r = R + (i % 3) * 5, ancho = 9 + (i % 4) * 3, alto = 9 + (i * 7 % 5) * 3;
-            const px = cx + Math.cos(a) * r, pz = cz + Math.sin(a) * r;
-            situar(px, pz, -a); caja(6, alto, ancho, 0, alto / 2, 0, LADRILLO[i % 4]);
-            for (let p = 1; p * 3 < alto - 1; p++) for (let v = -ancho / 2 + 1.5; v < ancho / 2 - 1; v += 2.5) caja(0.05, 1.2, 1.3, -3, p * 3, v, '#2f3a44');
-        }
+    // Cada planta (`sala.planta`) tiene su exterior; `sala.cota` = altura del piso sobre la calle (planta primera: se ve desde arriba)
+    const plantas = new Map();
+    cole.salas.forEach(s => { const k = s.planta || 0; if (!plantas.has(k)) plantas.set(k, []); plantas.get(k).push(s); });
+    for (const lista of plantas.values()) {
         base.identity();
+        const xs = lista.flatMap(s => [s.rect[0], s.rect[2]]), zs = lista.flatMap(s => [s.rect[1], s.rect[3]]), Y = -(lista[0].cota || 0);
+        const X0 = Math.min(...xs), X1 = Math.max(...xs), Z0 = Math.min(...zs), Z1 = Math.max(...zs);
+        caja(160, 0.1, 160, (X0 + X1) / 2, Y - 0.12, (Z0 + Z1) / 2, '#8fb573');
+        const arbol = (x, z, i) => { cil(0.2, 2.4, x, Y + 1.2, z, '#7a5535'); cil(1.7, 3.6, x, Y + 3.6, z, i % 2 ? '#5b9350' : '#6fa35c', 0.15); };
+        for (let x = X0 - 6, i = 0; x < X1 + 8; x += 4.5, i++) [Z0 - 9 - (i % 3) * 2, Z1 + 9 + (i % 2) * 3].forEach(z => arbol(x, z, i));
+        if (Z1 - Z0 > 20) for (let z = Z0 + 2, i = 0; z < Z1 - 2; z += 5, i++) [X0 - 9 - (i % 3) * 2, X1 + 9 + (i % 2) * 3].forEach(x => arbol(x, z, i)); // edificio largo
+        if (cole.exterior === 'ciudad') { // bloques de pisos alrededor, por encima de los árboles
+            const LADRILLO = ['#b7765a', '#c98f6a', '#a9654b', '#d2b48c'];
+            const cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2, R = Math.max(X1 - X0, Z1 - Z0) / 2 + 16;
+            for (let i = 0; i < 14; i++) {
+                const a = i / 14 * Math.PI * 2, r = R + (i % 3) * 5, ancho = 9 + (i % 4) * 3, alto = 9 + (i * 7 % 5) * 3;
+                const px = cx + Math.cos(a) * r, pz = cz + Math.sin(a) * r;
+                situar(px, pz, -a, Y); caja(6, alto, ancho, 0, alto / 2, 0, LADRILLO[i % 4]);
+                for (let p = 1; p * 3 < alto - 1; p++) for (let v = -ancho / 2 + 1.5; v < ancho / 2 - 1; v += 2.5) caja(0.05, 1.2, 1.3, -3, p * 3, v, '#2f3a44');
+            }
+        }
     }
+    base.identity();
 
     function fundir(lista, mat) {
         guardar(mat);
@@ -411,8 +473,20 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
         return { sinSitio };
     }
 
+    // Icono de escalera (verde, con flecha): al pulsarlo se cambia de planta
+    const matsFlecha = new Map();
+    function matFlecha(f) {
+        if (!matsFlecha.has(f)) {
+            const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+            [[62, '#ffffff'], [53, '#1f9d4a']].forEach(([r, k]) => { g.fillStyle = k; g.beginPath(); g.arc(64, 64, r, 0, 7); g.fill(); });
+            g.fillStyle = '#ffffff'; g.font = 'bold 80px "Segoe UI", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(f, 64, 68);
+            const t = guardar(new THREE.CanvasTexture(c)); t.colorSpace = THREE.SRGBColorSpace;
+            matsFlecha.set(f, guardar(new THREE.MeshBasicMaterial({ map: t, transparent: true })));
+        }
+        return matsFlecha.get(f);
+    }
     const iconos = (cole.info || []).map(inf => {
-        const m = new THREE.Mesh(geoI, matI); m.position.set(inf.x, inf.y || 1.35, inf.z);
+        const m = new THREE.Mesh(geoI, inf.flecha ? matFlecha(inf.flecha) : matI); m.position.set(inf.x, inf.y || 1.35, inf.z);
         // Se pulsa como una esfera: el rayo podía colarse por las aristas del círculo, y así cuesta menos apuntar
         m.raycast = (rc, hits) => {
             const point = rc.ray.intersectSphere(new THREE.Sphere(m.position, 0.22), new THREE.Vector3());
@@ -458,6 +532,7 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
             if (renderer.xr.isPresenting) postura(persona, { sentado: persona.sObj < 0.5 });
             else cb.onPersona?.(datosPersona(persona));
         }
+        else if (info?.portal) saltar(info.portal);
         else if (info) mostrarInfo(info);
         else if (pantalla) { // una web no se puede dibujar dentro de las gafas: se sale de VR y se usa en la pantalla
             const ses = renderer.xr.getSession();
@@ -479,6 +554,20 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
     function ir({ x, z, giro = 0 }) {
         destino = null; yaw = rad(giro); pitch = 0; alturaPlano = 0;
         if (renderer.xr.isPresenting) moverCabezaA(x, z); else rig.position.set(x, 0, z);
+    }
+    /** Escaleras: cambiar de planta (las plantas están lado a lado, lejos: es un salto). */
+    function saltar(d) {
+        if (sentado) { sentado = null; trazo = null; lienzo.style.pointerEvents = ''; lienzo.style.cursor = 'grab'; cb.onSentado?.(null); }
+        anim = null; destino = null; panel.mesh.visible = false;
+        if (renderer.xr.isPresenting) moverCabezaA(d.x, d.z); else ir(d);
+        cb.onPlanta?.(d.planta);
+    }
+    let enSalto = null; // zona de escalera en la que está (para saltar solo al entrar)
+    function mirarSaltos() {
+        if (!cole.saltos?.length || anim) return;
+        const h = cabeza(), z = cole.saltos.find(k => h.x > k.rect[0] && h.x < k.rect[2] && h.z > k.rect[1] && h.z < k.rect[3]) || null;
+        if (z && z !== enSalto) { enSalto = null; saltar(z.ir); return; }
+        enSalto = z;
     }
     function irASala(id) {
         const s = cole.salas.find(k => k.id === id); if (!s) return;
@@ -870,6 +959,7 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
             controlesVR(dt);
         } else if (anim) pasoAnimacion(dt);
         else if (!sentado) controlesNormales(dt);
+        if (!sentado) mirarSaltos();
         animarPersonas(dt);
         for (const e of objetosClase) e.obj.paso(dt);
         for (const e of modelosAula) if (e.gira && e.giro) e.giro.rotation.y += dt * 0.35;

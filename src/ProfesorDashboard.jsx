@@ -111,6 +111,25 @@ VIDEOQUIZZ: { id: 'VIDEOQUIZZ', label: 'VideoQuizz', color: '#DC2626', camposCon
 SOLAR_SYSTEM: { id: 'SOLAR_SYSTEM', label: 'Sistema Solar', color: '#0f0c29', camposConfig: [] },
 };
 
+// Descripción al pasar el ratón por los botones de editor: en qué juegos se usa ese tipo de recurso
+const DESC_EDITOR = {
+    PASAPALABRA: 'Rosco de letras (A-Z). Se juega en: Pasapalabra, Duelo pirata, Fútbol Quizz y pantalla dual.',
+    CAZABURBUJAS: 'Preguntas con 1 correcta y varias incorrectas (+ generador de operaciones y pregunta especial). Se juega en: Burbujas, Test, Pikatron, Plataformas, Bunker, Invasión Pi, Money Board, Luz roja·verde, Racing 3D, Karting, Pilota el avión, Tiro con arco, Mansión Pitagórica, Fútbol Quizz y mandos micro:bit.',
+    APAREJADOS: 'Parejas de conceptos (ej. país - capital). Se juega en: AparejaDOS y Fútbol Quizz.',
+    THINKHOOT: 'Quiz de 4 opciones. Se juega en: Pi-Live en vivo (con móviles, tarjetas o mandos), Pi-Live individual, Money Board, Luz roja·verde, Bunker y Fútbol Quizz.',
+    RULETA: 'Frase oculta + preguntas que dan pistas. Se juega en: La Ruleta, Money Board y Luz roja·verde.',
+    QUESTION_SENDER: 'Buzón: tus alumnos te envían preguntas desde su dispositivo y luego las pasas a un juego (Pasapalabra, Burbujas, Pi-Live, Ruleta, AparejaDOS).',
+    WORDLE: 'Lista de palabras. Se juega en: Wordle, Sopa de letras, Ahorcado y Fútbol Quizz.',
+    SINTAXIS: 'Oraciones para analizar. Se juega en: Sintaxis y el hub de Lengua.',
+    ETIQUETAS: 'Imagen con etiquetas que colocar. Se juega en: EtiquetaMe y se puede sacar en ficha PDF.',
+    LINEA_TIEMPO: 'Eventos con fecha. Se juega en: Línea del tiempo (ordenar arrastrando) y ficha PDF.',
+    LISTENING_RECURSO: 'Audio con preguntas de comprensión. Se juega en: Listening y ficha PDF.',
+    OMNINTERACTIVE: 'Hoja interactiva (huecos, crucigrama, sopa…). Se usa en: Omninteractive y Ficha en papel ↔ hoja interactiva.',
+    VIDEOQUIZZ: 'Vídeo de YouTube con preguntas en momentos concretos. Se juega en: VideoQuizz.',
+    SOLAR_SYSTEM: 'Tour guiado por el sistema solar 3D con narración. Se usa en: Sistema Solar.',
+    OLYMPICLIVE: 'Rondas de operaciones y minijuegos. Se juega en: Olympic Live (en vivo).',
+};
+
 // MENSAJES DE AYUDA VACÍO
 const INSTRUCCIONES_CREACION = {
     PASAPALABRA: "Para crear un Pasapalabra, define preguntas para cada letra del abecedario. Puedes hacerlo manual o usar la IA.",
@@ -278,6 +297,8 @@ function ProfesorDashboardInterno({ usuario, googleToken, abrirEnlaceJuego = fal
 
 
                 // En clásico mostramos los que NO sean de ningún tipo PRO
+                // (los antiguos Burbujas PRO se ven en Burbujas del Clásico: el editor PRO ya no está en el menú PRO)
+                if (r.tipo === 'PRO-BURBUJAS') return r.tipoJuego === 'CAZABURBUJAS';
                 return !r.tipo || (r.tipo !== 'PRO' && r.tipo !== 'PRO-BURBUJAS' && r.tipo !== 'OLYMPIC' && r.tipo !== 'SINTAXIS' && r.tipo !== 'ETIQUETAS' && r.tipo !== 'LINEA_TIEMPO' && r.tipo !== 'LISTENING_RECURSO' && r.tipo !== 'OMNI' && r.tipo !== 'VIDEOQUIZZ' && r.tipo !== 'SOLAR_SYSTEM');
             });
             setRecursos(docs);
@@ -301,7 +322,8 @@ function ProfesorDashboardInterno({ usuario, googleToken, abrirEnlaceJuego = fal
                         (r.tipoJuego === 'THINKHOOT' || r.tipoJuego === 'MATHLIVE' || r.tipoJuego === 'OLYMPICLIVE');
                 }
 
-                return !r.tipo || (r.tipo !== 'PRO' && r.tipo !== 'PRO-BURBUJAS' && r.tipo !== 'OLYMPIC');
+                if (r.tipo === 'PRO-BURBUJAS') return r.tipoJuego === 'CAZABURBUJAS';
+                return !r.tipo || (r.tipo !== 'PRO' && r.tipo !== 'OLYMPIC');
             });
             setBibliotecaRecursos(docs);
         } catch (e) { console.error(e); }
@@ -325,7 +347,7 @@ function ProfesorDashboardInterno({ usuario, googleToken, abrirEnlaceJuego = fal
     // Aplica los defaults de cada modo (sin tocar la URL)
     const aplicarModo = (destino) => {
         setModoDashboard(destino);
-        if (destino === 'PRO') setJuegoSeleccionado('CAZABURBUJAS');
+        if (destino === 'PRO') setJuegoSeleccionado('WORDLE'); // Burbujas solo en Clásico
         if (destino === 'CLASICO') setJuegoSeleccionado('PASAPALABRA');
         if (destino === 'LIVE') setJuegoSeleccionado('THINKHOOT');
         if (destino === 'INFORMES') setJuegoSeleccionado('PASAPALABRA'); // reset opcional
@@ -366,7 +388,7 @@ function ProfesorDashboardInterno({ usuario, googleToken, abrirEnlaceJuego = fal
 
     // Desde la campana: abre el juego/modo donde aparece el recurso compartido
     const abrirCompartido = (r) => {
-        const TIPOS_PRO = ['PRO', 'PRO-BURBUJAS', 'OLYMPIC', 'SINTAXIS', 'ETIQUETAS', 'LINEA_TIEMPO', 'LISTENING_RECURSO', 'OMNI', 'VIDEOQUIZZ', 'SOLAR_SYSTEM'];
+        const TIPOS_PRO = ['PRO', 'OLYMPIC', 'SINTAXIS', 'ETIQUETAS', 'LINEA_TIEMPO', 'LISTENING_RECURSO', 'OMNI', 'VIDEOQUIZZ', 'SOLAR_SYSTEM'];
         navegar(TIPOS_PRO.includes(r.tipo) || r.format === 'VTE' ? 'PRO' : 'CLASICO');
         if (r.tipoJuego) setJuegoSeleccionado(r.tipoJuego);
         setVista('MIS_RECURSOS');
@@ -651,7 +673,9 @@ function ProfesorDashboardInterno({ usuario, googleToken, abrirEnlaceJuego = fal
             const esProBurbujas = datosEditor.tipo === 'PRO-BURBUJAS';
             const tieneGeneradorMath = datosEditor.config?.mathCount > 0;
 
-            if (esProBurbujas && tieneGeneradorMath) {
+            // Burbujas clásico: generador o pregunta especial por hoja también valen sin preguntas manuales
+            const tieneExtrasHoja = datosEditor.hojas.some(h => parseInt(h.mathConfig?.mathCount || 0) > 0 || h.preguntaEspecial?.activo);
+            if ((esProBurbujas && tieneGeneradorMath) || tieneExtrasHoja) {
                 // Válido: Tiene generador matemático activado
             } else if (totalPreguntasManuales === 0) {
                 return alert("Añade preguntas manuales o configura el generador.");
@@ -1405,7 +1429,7 @@ function ProfesorDashboardInterno({ usuario, googleToken, abrirEnlaceJuego = fal
                         {Object.values(TIPOS_JUEGOS)
                             .filter(j => j.id !== 'WORDLE' && j.id !== 'OLYMPICLIVE' && j.id !== 'SINTAXIS' && j.id !== 'ETIQUETAS' && j.id !== 'LINEA_TIEMPO' && j.id !== 'LISTENING_RECURSO' && j.id !== 'OMNINTERACTIVE' && j.id !== 'VIDEOQUIZZ' && j.id !== 'SOLAR_SYSTEM')
                             .map(j => (
-                                <button key={j.id} onClick={() => setJuegoSeleccionado(j.id)} style={{ padding: '8px 16px', borderRadius: '20px', border: 'none', background: juegoSeleccionado === j.id ? j.color : 'white', color: juegoSeleccionado === j.id ? 'white' : '#555', cursor: 'pointer', fontWeight: 'bold', boxShadow: '0 2px 5px rgba(0,0,0,0.1)' }}>
+                                <button key={j.id} onClick={() => setJuegoSeleccionado(j.id)} title={DESC_EDITOR[j.id]} style={{ padding: '8px 16px', borderRadius: '20px', border: 'none', background: juegoSeleccionado === j.id ? j.color : 'white', color: juegoSeleccionado === j.id ? 'white' : '#555', cursor: 'pointer', fontWeight: 'bold', boxShadow: '0 2px 5px rgba(0,0,0,0.1)' }}>
                                     {j.label}
                                 </button>
                             ))}
@@ -1463,23 +1487,13 @@ function ProfesorDashboardInterno({ usuario, googleToken, abrirEnlaceJuego = fal
                                 <>
                                   
 
-                                    <button
-                                        onClick={() => setJuegoSeleccionado('CAZABURBUJAS')}
-                                        className="header-btn"
-                                        style={{
-                                            padding: '8px 20px', borderRadius: '20px',
-                                            background: juegoSeleccionado === 'CAZABURBUJAS' ? '#E91E63' : 'white',
-                                            color: juegoSeleccionado === 'CAZABURBUJAS' ? 'white' : '#555'
-                                        }}
-                                    >
-                                        <Gamepad2 size={16} /> <span className="btn-text">Burbujas</span>
-                                    </button>
+                                    {/* Burbujas: solo en Clásico (los recursos PRO-BURBUJAS antiguos se ven y editan allí) */}
 
                                   
 
                                     {/* --- AÑADE ESTO: NUEVO BOTÓN MATH WORDLE --- */}
                                     <button
-                                        onClick={() => setJuegoSeleccionado('WORDLE')}
+                                        onClick={() => setJuegoSeleccionado('WORDLE')} title={DESC_EDITOR.WORDLE}
                                         className="header-btn"
                                         style={{
                                             padding: '8px 20px', borderRadius: '20px',
@@ -1503,7 +1517,7 @@ function ProfesorDashboardInterno({ usuario, googleToken, abrirEnlaceJuego = fal
 
                             
                             <button
-                                onClick={() => setJuegoSeleccionado('SINTAXIS')}
+                                onClick={() => setJuegoSeleccionado('SINTAXIS')} title={DESC_EDITOR.SINTAXIS}
                                 className="header-btn"
                                 style={{
                                     padding: '8px 20px', borderRadius: '20px',
@@ -1513,7 +1527,7 @@ function ProfesorDashboardInterno({ usuario, googleToken, abrirEnlaceJuego = fal
                             >
                                 <FileText size={16} /> <span className="btn-text">Sintaxis</span>
                             </button>
-                                    <button onClick={() => setJuegoSeleccionado('ETIQUETAS')} className="header-btn"
+                                    <button onClick={() => setJuegoSeleccionado('ETIQUETAS')} title={DESC_EDITOR.ETIQUETAS} className="header-btn"
                                         style={{
                                             padding: '8px 20px', borderRadius: '20px',
                                             background: juegoSeleccionado === 'ETIQUETAS' ? '#e74c3c' : 'white',
@@ -1521,7 +1535,7 @@ function ProfesorDashboardInterno({ usuario, googleToken, abrirEnlaceJuego = fal
                                         }}>
                                         <Crosshair size={16} /> <span className="btn-text">Etiquetas</span>
                                     </button>
-                                    <button onClick={() => setJuegoSeleccionado('LINEA_TIEMPO')} className="header-btn"
+                                    <button onClick={() => setJuegoSeleccionado('LINEA_TIEMPO')} title={DESC_EDITOR.LINEA_TIEMPO} className="header-btn"
                                         style={{
                                             padding: '8px 20px', borderRadius: '20px',
                                             background: juegoSeleccionado === 'LINEA_TIEMPO' ? '#2980b9' : 'white',
@@ -1529,7 +1543,7 @@ function ProfesorDashboardInterno({ usuario, googleToken, abrirEnlaceJuego = fal
                                         }}>
                                         <Clock size={16} /> <span className="btn-text">Línea Tiempo</span>
                                     </button>
-                                    <button onClick={() => setJuegoSeleccionado('LISTENING_RECURSO')} className="header-btn"
+                                    <button onClick={() => setJuegoSeleccionado('LISTENING_RECURSO')} title={DESC_EDITOR.LISTENING_RECURSO} className="header-btn"
                                         style={{
                                             padding: '8px 20px', borderRadius: '20px',
                                             background: juegoSeleccionado === 'LISTENING_RECURSO' ? '#8E44AD' : 'white',
@@ -1537,7 +1551,7 @@ function ProfesorDashboardInterno({ usuario, googleToken, abrirEnlaceJuego = fal
                                         }}>
                                         <Headphones size={16} /> <span className="btn-text">Listening</span>
                                     </button>
-                                    <button onClick={() => setJuegoSeleccionado('OMNINTERACTIVE')} className="header-btn"
+                                    <button onClick={() => setJuegoSeleccionado('OMNINTERACTIVE')} title={DESC_EDITOR.OMNINTERACTIVE} className="header-btn"
                                         style={{
                                             padding: '8px 20px', borderRadius: '20px',
                                             background: juegoSeleccionado === 'OMNINTERACTIVE' ? '#6D28D9' : 'white',
@@ -1545,7 +1559,7 @@ function ProfesorDashboardInterno({ usuario, googleToken, abrirEnlaceJuego = fal
                                         }}>
                                         <FileText size={16} /> <span className="btn-text">Omni</span>
                                     </button>
-                                    <button onClick={() => setJuegoSeleccionado('VIDEOQUIZZ')} className="header-btn"
+                                    <button onClick={() => setJuegoSeleccionado('VIDEOQUIZZ')} title={DESC_EDITOR.VIDEOQUIZZ} className="header-btn"
                                         style={{
                                             padding: '8px 20px', borderRadius: '20px',
                                             background: juegoSeleccionado === 'VIDEOQUIZZ' ? '#DC2626' : 'white',
@@ -1553,7 +1567,7 @@ function ProfesorDashboardInterno({ usuario, googleToken, abrirEnlaceJuego = fal
                                         }}>
                                         <FileText size={16} /> <span className="btn-text">VideoQuizz</span>
                                     </button>
-                                    <button onClick={() => setJuegoSeleccionado('SOLAR_SYSTEM')} className="header-btn"
+                                    <button onClick={() => setJuegoSeleccionado('SOLAR_SYSTEM')} title={DESC_EDITOR.SOLAR_SYSTEM} className="header-btn"
                                         style={{
                                             padding: '8px 20px', borderRadius: '20px',
                                             background: juegoSeleccionado === 'SOLAR_SYSTEM' ? '#0f0c29' : 'white',
@@ -1574,7 +1588,7 @@ function ProfesorDashboardInterno({ usuario, googleToken, abrirEnlaceJuego = fal
 
                             {modoDashboard === 'LIVE' && (
                                 <>
-                                    <button onClick={() => setJuegoSeleccionado('THINKHOOT')} className="header-btn"
+                                    <button onClick={() => setJuegoSeleccionado('THINKHOOT')} title={DESC_EDITOR.THINKHOOT} className="header-btn"
                                         style={{
                                             padding: '8px 20px', borderRadius: '20px',
                                             background: juegoSeleccionado === 'THINKHOOT' ? '#9C27B0' : 'white',
@@ -1582,7 +1596,7 @@ function ProfesorDashboardInterno({ usuario, googleToken, abrirEnlaceJuego = fal
                                         }}>
                                         <Zap size={16} /> <span className="btn-text">Pi-Live</span>
                                     </button>
-                                    <button onClick={() => setJuegoSeleccionado('OLYMPICLIVE')} className="header-btn"
+                                    <button onClick={() => setJuegoSeleccionado('OLYMPICLIVE')} title={DESC_EDITOR.OLYMPICLIVE} className="header-btn"
                                         style={{
                                             padding: '8px 20px', borderRadius: '20px',
                                             background: juegoSeleccionado === 'OLYMPICLIVE' ? '#D32F2F' : 'white',
@@ -1918,7 +1932,7 @@ function ProfesorDashboardInterno({ usuario, googleToken, abrirEnlaceJuego = fal
             {recursoCompartir && <Suspense fallback={null}><ModalCompartirRecurso recurso={recursoCompartir} usuario={usuario} perfil={perfilProfesor}
                 onClose={() => setRecursoCompartir(null)}
                 onCambio={(cambios) => setRecursos(prev => prev.map(x => x.id === recursoCompartir.id ? { ...x, ...cambios } : x))} /></Suspense>}
-            {recursoInspeccionando && <ModalOverlay onClose={() => setRecursoInspeccionando(null)}><h2>{recursoInspeccionando.titulo}</h2><div style={{ maxHeight: '400px', overflowY: 'auto' }}>{recursoInspeccionando.hojas.map((h, i) => <div key={i}><h4>{h.nombreHoja}</h4><ul>{h.preguntas.map((p, j) => <li key={j}><b>{p.letra ? `Letra ${p.letra}: ` : ''}{p.pregunta}</b> &rarr; {p.respuesta || p.correcta}</li>)}</ul></div>)}</div><button onClick={() => { copiarRecurso(recursoInspeccionando); setRecursoInspeccionando(null) }} style={actionBtnStyle('#27ae60')}>Copiar</button></ModalOverlay>}
+            {recursoInspeccionando && <ModalOverlay onClose={() => setRecursoInspeccionando(null)}><h2>{recursoInspeccionando.titulo}</h2><div style={{ maxHeight: '400px', overflowY: 'auto' }}>{!(recursoInspeccionando.hojas || []).some(h => Array.isArray(h?.preguntas) && h.preguntas.length) && <p style={{ color: '#7f8c8d' }}>Este recurso no tiene preguntas para mostrar aquí (sopa, crucigrama, hoja interactiva…). Ábrelo o cópialo para verlo.</p>}{(recursoInspeccionando.hojas || []).filter(h => Array.isArray(h?.preguntas)).map((h, i) => <div key={i}><h4>{h.nombreHoja}</h4><ul>{h.preguntas.map((p, j) => <li key={j}><b>{p.letra ? `Letra ${p.letra}: ` : ''}{p.pregunta}</b> &rarr; {p.respuesta || p.correcta}</li>)}</ul></div>)}</div><button onClick={() => { copiarRecurso(recursoInspeccionando); setRecursoInspeccionando(null) }} style={actionBtnStyle('#27ae60')}>Copiar</button></ModalOverlay>}
             {mostrandoPerfil && (<UserProfile usuario={usuario} perfil={perfilProfesor} onClose={() => setMostrandoPerfil(false)} onUpdate={() => cargarPerfilProfesor()} />)}
             {/* --- MODAL SELECTOR DE JUEGO (PRO-BURBUJAS) --- */}
             {recursoParaElegirModo && (
@@ -2046,7 +2060,7 @@ const btnStyle = (bg, color) => ({ flex: 1, padding: '8px', background: bg, colo
 const actionBtnStyle = (bg) => ({ padding: '10px 20px', background: bg, color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px', fontWeight: 'bold' });
 const inputStyle = { width: '100%', padding: '10px', borderRadius: '5px', border: '1px solid #ccc', boxSizing: 'border-box', marginBottom: '10px' };
 const inputFilter = { padding: '8px', borderRadius: '5px', border: '1px solid #ccc', fontSize: '13px', width: '120px' };
-const styles = { menuButton: { position: 'absolute', top: '20px', left: '20px', background: '#ecf0f1', border: '1px solid #bdc3c7', borderRadius: '8px', padding: '8px', cursor: 'pointer', zIndex: 50 }, helpButtonTop: { background: 'white', border: 'none', borderRadius: '50%', width:'40px', height:'40px', display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', boxShadow:'0 2px 5px rgba(0,0,0,0.1)' }, menuOverlay: { position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(0, 0, 0, 0.5)', zIndex: 9999, display: 'flex', justifyContent: 'flex-start' }, menuPanel: { width: '80%', maxWidth: '300px', height: '100%', backgroundColor: 'white', boxShadow: '2px 0 10px rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', animation: 'slideIn 0.3s ease-out' }, menuHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '20px', borderBottom: '1px solid #eee' }, menuTitle: { margin: 0, color: '#2c3e50', fontSize: '1.5rem', fontWeight: 'bold' }, closeButton: { background: 'transparent', border: 'none', cursor: 'pointer' }, menuList: { listStyle: 'none', padding: '0', margin: '0', flex: 1 }, menuItem: { padding: '20px', borderBottom: '1px solid #f0f0f0', color: '#34495e', fontSize: '1.1rem', fontWeight: '500', cursor: 'pointer' }, menuFooter: { padding: '20px', textAlign: 'center', color: '#bdc3c7', fontSize: '0.8rem', borderTop: '1px solid #eee' }, menuFooterLink: { color: '#7f8c8d', cursor: 'pointer', textDecoration: 'underline' } };
+const styles = { menuButton: { position: 'absolute', top: '20px', left: '20px', background: '#ecf0f1', border: '1px solid #bdc3c7', borderRadius: '8px', padding: '8px', cursor: 'pointer', zIndex: 50 }, helpButtonTop: { background: 'white', border: 'none', borderRadius: '50%', width:'40px', height:'40px', display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', boxShadow:'0 2px 5px rgba(0,0,0,0.1)' }, menuOverlay: { position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(0, 0, 0, 0.5)', zIndex: 9999, display: 'flex', justifyContent: 'flex-start' }, menuPanel: { width: '80%', maxWidth: '300px', height: '100%', maxHeight: '100dvh', overflowY: 'auto', overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch', boxSizing: 'border-box', backgroundColor: 'white', boxShadow: '2px 0 10px rgba(0,0,0,0.3)', display: 'flex', flexDirection: 'column', animation: 'slideIn 0.3s ease-out' }, menuHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '20px', borderBottom: '1px solid #eee' }, menuTitle: { margin: 0, color: '#2c3e50', fontSize: '1.5rem', fontWeight: 'bold' }, closeButton: { background: 'transparent', border: 'none', cursor: 'pointer' }, menuList: { listStyle: 'none', padding: '0', margin: '0', flex: 1 }, menuItem: { padding: '20px', borderBottom: '1px solid #f0f0f0', color: '#34495e', fontSize: '1.1rem', fontWeight: '500', cursor: 'pointer' }, menuFooter: { padding: '20px', textAlign: 'center', color: '#bdc3c7', fontSize: '0.8rem', borderTop: '1px solid #eee' }, menuFooterLink: { color: '#7f8c8d', cursor: 'pointer', textDecoration: 'underline' } };
 const styleSheet = document.createElement("style"); styleSheet.innerText = `@keyframes slideIn { from { transform: translateX(-100%); } to { transform: translateX(0); } }`; document.head.appendChild(styleSheet);
 const ResponsiveStyles = () => (
     <style>{`

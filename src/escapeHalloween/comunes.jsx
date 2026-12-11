@@ -1,16 +1,21 @@
 import React, { useMemo, useState, useRef, useCallback, useEffect } from 'react';
 import { infoPrueba, pick } from './bancoEscape';
-import { NARRACION, urlNarracion, narracionSala, textoNarracion } from './narracion';
+import { NARRACION, urlNarracion, narracionSala, textoNarracion, CON_RISA, textoRisa, urlsRisa } from './narracion';
 import { idiomaEscape, IDIOMAS_ESCAPE } from './i18n';
 import { useLanguage } from '../i18n/LanguageContext';
 import { tr } from './i18n';
+import { esNavidad, infoTema } from './tema';
 
 // Piezas comunes del escape room (modo online y modo pizarra): sonido, estilos, ambiente, zombi 2D, barras, mapa y tarjeta de pregunta.
 
 export const mmss = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 // Sonido (efectos, música de suspense y narrador): en src/utils/audioTenebroso.js, compartido con La Mansión Pitagórica
-export { crearAudio, PROCESADO_VOZ } from '../utils/audioTenebroso';
+import { crearAudio as crearAudioBase } from '../utils/audioTenebroso';
+import { navidizarAudio } from '../utils/audioNavidad';
+export { PROCESADO_VOZ } from '../utils/audioTenebroso';
+/** Sonido del tema: Halloween (tenebroso) o Navidad (villancicos, cascabeles y la voz de Papá Noel menos procesada). */
+export const crearAudio = () => (esNavidad() ? navidizarAudio(crearAudioBase({ procesadoVoz: 0.2 })) : crearAudioBase());
 
 // =====================================================================
 //  ESTILOS
@@ -96,14 +101,54 @@ export const CSS = `
 @keyframes ehCae { to { transform: translateY(115vh) rotate(540deg); } }
 `;
 
+// 🎄 Navidad: mismos componentes con otros colores (se añade encima del CSS de Halloween)
+export const CSS_NAVIDAD = `
+@import url('https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&display=swap');
+.eh-root { color: #f1f7ff; background: radial-gradient(ellipse at 50% 0%, #1e3a6e 0%, #0b1a3a 45%, #050b1c 100%); }
+.eh-titulo { font-family: 'Mountains of Christmas', Georgia, serif; font-weight: 700; color: #ffe08a; text-shadow: 0 0 12px rgba(255,220,120,.6), 0 3px 0 #7f1d1d; }
+.eh-panel { background: rgba(10,24,52,.82); border-color: rgba(239,68,68,.45); box-shadow: 0 10px 40px rgba(0,0,0,.5), inset 0 0 30px rgba(34,197,94,.12); }
+.eh-btn { background: linear-gradient(180deg, #ef4444, #b91c1c); color: #fff; box-shadow: 0 4px 0 #7f1d1d, 0 0 18px rgba(239,68,68,.35); }
+.eh-btn:active { box-shadow: 0 2px 0 #7f1d1d; }
+.eh-btn2, .eh-chip { color: #eaf2ff; }
+.eh-chip.on { border-color: #22c55e; background: rgba(34,197,94,.22); box-shadow: 0 0 12px rgba(34,197,94,.35); }
+.eh-opcion { background: rgba(20,60,110,.75); }
+.eh-input { border-color: rgba(34,197,94,.6); }
+.eh-barra { border-color: rgba(250,204,21,.6); }
+.eh-barra > div { background: linear-gradient(90deg, #16a34a, #facc15); box-shadow: 0 0 16px rgba(250,204,21,.6); }
+.eh-banda { background: rgba(8,20,45,.9); border-color: rgba(239,68,68,.5); }
+.eh-luna { background: radial-gradient(circle at 35% 35%, #ffffff, #dbe7ff 60%, #9fb6e0); box-shadow: 0 0 60px 20px rgba(200,220,255,.25); }
+.eh-niebla { background: radial-gradient(ellipse at 30% 90%, rgba(255,255,255,.22), transparent 60%), radial-gradient(ellipse at 75% 95%, rgba(255,255,255,.18), transparent 60%); }
+.eh-copo { position: fixed; top: -24px; color: #fff; pointer-events: none; z-index: 0; animation: ehNieve linear infinite; opacity: .85; text-shadow: 0 0 6px rgba(255,255,255,.6); }
+@keyframes ehNieve { to { transform: translateY(112vh) translateX(40px) rotate(300deg); } }
+.eh-trineo { position: fixed; left: 0; font-size: 30px; pointer-events: none; animation: ehTrineo linear infinite; opacity: .9; z-index: 0; white-space: nowrap; }
+/* va de izquierda a derecha: se da la vuelta (scaleX(-1)) para que los renos tiren hacia delante */
+@keyframes ehTrineo { 0% { transform: translate(-30vw, 0) scaleX(-1); } 25% { transform: translate(20vw, -3vh) scaleX(-1); } 50% { transform: translate(50vw, 2vh) scaleX(-1); } 75% { transform: translate(80vw, -2vh) scaleX(-1); } 100% { transform: translate(115vw, 0) scaleX(-1); } }
+`;
+export const cssTema = () => (esNavidad() ? CSS + CSS_NAVIDAD : CSS);
+
 export function Ambiente({ murcielagos = 5, ligero = false }) {
+    const copos = useMemo(() => Array.from({ length: 34 }, (_, i) => ({
+        left: Math.random() * 100, dur: 9 + Math.random() * 12, delay: -Math.random() * 20, size: 10 + Math.random() * 16, id: i,
+    })), []);
     const bats = useMemo(() => Array.from({ length: murcielagos }, (_, i) => ({
         top: 5 + Math.random() * 45, dur: 14 + Math.random() * 16, delay: -Math.random() * 20, size: 18 + Math.random() * 18, id: i,
     })), [murcielagos]);
-    if (ligero) return <style>{CSS}</style>;
+    if (esNavidad()) {
+        if (ligero) return <style>{cssTema()}</style>;
+        return (
+            <>
+                <style>{cssTema()}</style>
+                <div className="eh-luna" />
+                {copos.map(c => <div key={c.id} className="eh-copo" style={{ left: `${c.left}%`, animationDuration: `${c.dur}s`, animationDelay: `${c.delay}s`, fontSize: c.size }}>❄</div>)}
+                <div className="eh-trineo" style={{ top: '9%', animationDuration: '26s', animationDelay: '-6s' }}>🦌🦌🛷🎅</div>
+                <div className="eh-niebla" />
+            </>
+        );
+    }
+    if (ligero) return <style>{cssTema()}</style>;
     return (
         <>
-            <style>{CSS}</style>
+            <style>{cssTema()}</style>
             <div className="eh-luna" />
             {bats.map(b => (
                 <div key={b.id} className="eh-murcielago" style={{ top: `${b.top}%`, animationDuration: `${b.dur}s`, animationDelay: `${b.delay}s`, fontSize: b.size }}>🦇</div>
@@ -115,7 +160,7 @@ export function Ambiente({ murcielagos = 5, ligero = false }) {
 
 export function Confeti() {
     const piezas = useMemo(() => Array.from({ length: 40 }, (_, i) => ({
-        i, left: Math.random() * 100, dur: 3 + Math.random() * 3, delay: Math.random() * 2.5, e: pick(['🎃', '🍬', '🍭', '✨', '🦇', '⭐']),
+        i, left: Math.random() * 100, dur: 3 + Math.random() * 3, delay: Math.random() * 2.5, e: pick(esNavidad() ? ['🎁', '❄️', '⭐', '🎄', '🍪', '🔔'] : ['🎃', '🍬', '🍭', '✨', '🦇', '⭐']),
     })), []);
     return piezas.map(p => <div key={p.i} className="eh-confeti" style={{ left: `${p.left}%`, animationDuration: `${p.dur}s`, animationDelay: `${p.delay}s` }}>{p.e}</div>);
 }
@@ -124,6 +169,7 @@ export function Confeti() {
 //  ZOMBI (SVG)
 // =====================================================================
 export function Zombi({ estado = 'idle', size = 260 }) {
+    if (esNavidad()) return <Grinch estado={estado} size={size} />;
     return (
         <svg viewBox="0 0 220 260" width={size} height={size * 260 / 220} className={`eh-zombi ${estado}`} style={{ overflow: 'visible' }}>
             <defs>
@@ -176,6 +222,50 @@ export function Zombi({ estado = 'idle', size = 260 }) {
     );
 }
 
+/** El Grinch (2D): pelo verde, ojos amarillos, traje de Papá Noel robado y el saco de los regalos. */
+export function Grinch({ estado = 'idle', size = 260 }) {
+    return (
+        <svg viewBox="0 0 220 260" width={size} height={size * 260 / 220} className={`eh-zombi ${estado}`} style={{ overflow: 'visible' }}>
+            <defs>
+                <radialGradient id="ehPelo" cx="45%" cy="40%" r="65%"><stop offset="0%" stopColor="#9ccc65" /><stop offset="100%" stopColor="#558b2f" /></radialGradient>
+                <linearGradient id="ehTraje" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#e53935" /><stop offset="100%" stopColor="#9b1c1c" /></linearGradient>
+            </defs>
+            {/* brazos */}
+            <rect x="14" y="134" width="74" height="24" rx="12" fill="url(#ehTraje)" transform="rotate(-18 50 145)" />
+            <rect x="132" y="134" width="74" height="24" rx="12" fill="url(#ehTraje)" transform="rotate(18 170 145)" />
+            <circle cx="22" cy="160" r="13" fill="#f8fafc" /><circle cx="198" cy="160" r="13" fill="#f8fafc" />
+            <path d="M10 166 q-10 4 -12 14 M16 172 q-6 8 -4 16 M24 172 q0 8 4 14" stroke="url(#ehPelo)" strokeWidth="6" fill="none" strokeLinecap="round" />
+            <path d="M210 166 q10 4 12 14 M204 172 q6 8 4 16 M196 172 q0 8 -4 14" stroke="url(#ehPelo)" strokeWidth="6" fill="none" strokeLinecap="round" />
+            {/* cuerpo con traje rojo, ribete blanco y cinturón */}
+            <path d="M60 126 Q110 110 160 126 L168 232 L52 232 Z" fill="url(#ehTraje)" />
+            <rect x="104" y="122" width="12" height="110" fill="#f8fafc" />
+            <rect x="54" y="186" width="112" height="16" fill="#111827" />
+            <rect x="100" y="183" width="20" height="22" rx="3" fill="none" stroke="#facc15" strokeWidth="5" />
+            <path d="M52 232 L168 232" stroke="#f8fafc" strokeWidth="12" strokeLinecap="round" />
+            {/* cabeza peluda */}
+            <path d="M58 64 Q52 16 110 14 Q168 16 162 64 Q166 104 110 112 Q54 104 58 64 Z" fill="url(#ehPelo)" />
+            <path d="M58 70 l-10 6 l10 2 l-8 8 l12 -2 M162 70 l10 6 l-10 2 l8 8 l-12 -2" stroke="#558b2f" strokeWidth="4" fill="none" strokeLinejoin="round" />
+            {/* cejas, ojos y sonrisa pícara */}
+            <path d="M68 46 Q86 30 104 46" stroke="#33691e" strokeWidth="7" fill="none" strokeLinecap="round" />
+            <path d="M116 44 Q134 26 154 40" stroke="#33691e" strokeWidth="7" fill="none" strokeLinecap="round" />
+            <ellipse cx="88" cy="60" rx="15" ry="11" fill="#facc15" /><ellipse cx="134" cy="58" rx="15" ry="11" fill="#facc15" />
+            <circle cx="92" cy="61" r="5" fill="#b91c1c"><animate attributeName="r" values="5;3.5;5" dur="2.4s" repeatCount="indefinite" /></circle>
+            <circle cx="130" cy="59" r="5" fill="#b91c1c" />
+            <path d="M74 84 Q110 112 150 80 Q140 104 110 104 Q82 102 74 84 Z" fill="#1b3a0e" />
+            <path d="M84 88 Q110 104 140 86" stroke="#fffbe6" strokeWidth="4" fill="none" />
+            {/* gorro de Papá Noel */}
+            <path d="M58 40 Q100 -10 160 30 Q182 46 196 30 Q168 0 120 -6 Q74 -8 58 40 Z" fill="#dc2626" />
+            <path d="M54 42 Q110 20 166 36" stroke="#f8fafc" strokeWidth="14" fill="none" strokeLinecap="round" />
+            <circle cx="198" cy="30" r="12" fill="#f8fafc" />
+            {/* saco de los regalos delante */}
+            <path d="M44 260 Q34 214 70 196 L150 196 Q186 214 176 260 Z" fill="#a16207" stroke="#713f12" strokeWidth="4" />
+            <rect x="74" y="178" width="30" height="26" fill="#22c55e" stroke="#14532d" strokeWidth="3" /><rect x="86" y="178" width="6" height="26" fill="#facc15" />
+            <rect x="112" y="172" width="34" height="30" fill="#3b82f6" stroke="#1e3a8a" strokeWidth="3" /><rect x="126" y="172" width="6" height="30" fill="#f8fafc" />
+            <path d="M80 214 Q110 224 140 214" stroke="#713f12" strokeWidth="4" fill="none" />
+        </svg>
+    );
+}
+
 export function Corazones({ vidas, max }) {
     return (
         <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', justifyContent: 'center' }}>
@@ -220,7 +310,7 @@ export function MapaMansion({ pruebas = [], salaIdx, amuletos = [], fase }) {
             <div style={{
                 width: 60, height: 60, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2rem',
                 background: fase === 'BATALLA' ? 'rgba(220,0,0,.35)' : 'rgba(0,0,0,.35)', border: `2px solid ${fase === 'BATALLA' ? '#ef4444' : 'rgba(255,255,255,.15)'}`,
-            }}>🧟</div>
+            }}>{infoTema().villano}</div>
         </div>
     );
 }
@@ -272,7 +362,7 @@ export function idNarracionFase(fase, salaIdx, total, agotado) {
     switch (fase) {
         case 'LOBBY': return 'bienvenida';
         case 'INTRO': return 'intro';
-        case 'RETOS': return narracionSala(salaIdx, total);
+        case 'RETOS': case 'JUEGO': return narracionSala(salaIdx, total);
         case 'CANDADO': return 'candado';
         case 'ABIERTA': return 'abierta';
         case 'BATALLA': return agotado ? 'agotado' : 'batalla';
@@ -288,16 +378,27 @@ export function useNarrador(audio, activo) {
     const activoRef = useRef(activo);
     activoRef.current = activo;
     const idioma = idiomaEscape();
-    useEffect(() => { audio.precargarVoces(Object.keys(NARRACION).map(urlNarracion)); }, [audio, idioma]);
+    useEffect(() => { audio.precargarVoces([...Object.keys(NARRACION).map(urlNarracion), ...(esNavidad() ? urlsRisa() : [])]); }, [audio, idioma]);
     useEffect(() => () => clearTimeout(t.current), []);
     useEffect(() => { if (!activo) { audio.callarNarrador(); setSubtitulo(''); } }, [activo, audio]);
     const decir = useCallback((id, retraso = 0) => {
-        const texto = textoNarracion(id);
+        const risa = esNavidad() && CON_RISA.includes(id);   // 🎅 «¡Jo, jo, jo!» grabado aparte, antes de la frase
+        const texto = risa ? `${textoRisa()} ${textoNarracion(id)}` : textoNarracion(id);
         if (!texto || !activoRef.current) return;
         clearTimeout(t.current);
         t.current = setTimeout(async () => {
             if (!activoRef.current) return;
             setSubtitulo(texto);
+            let durRisa = 0;
+            if (risa) {
+                // cada «jo» un poco más grave y más lento, sin los silencios de la grabación
+                const urls = urlsRisa();
+                for (let k = 0; k < urls.length && activoRef.current; k++) {
+                    const d = await audio.narrar(urls[k], { recortar: true, velocidad: urls.length > 1 ? 0.92 - k * 0.05 : 0.9 });
+                    if (d) { durRisa += d; await new Promise(r => setTimeout(r, d * 1000 + (k === urls.length - 1 ? 250 : 30))); }
+                }
+                if (!activoRef.current) return;
+            }
             const dur = await audio.narrar(urlNarracion(id));
             clearTimeout(t.current);
             // sin audio (archivo ausente o bloqueado), el subtítulo se lee igualmente

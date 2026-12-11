@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { crearAvatar3D, crearZombiJefe, liberar, etiquetaNombre } from './avatares3d';
+import { crearAvatar3D, crearZombiJefe, crearGrinchJefe, liberar, etiquetaNombre } from './avatares3d';
+import { esNavidad } from './tema';
 import { tr } from './i18n';
 
 /**
@@ -133,11 +134,12 @@ function construirCasa(pruebas) {
     const grupo = new THREE.Group();
     const L = distribucion(pruebas.length);
     const puertas = [], velas = [], candados = [];
-    const paredLat = mat('#22123a'), madera = mat('#3b2416'), suelo = mat('#4a2c17');
+    const nav = esNavidad();
+    const paredLat = mat(nav ? '#5a3418' : '#22123a'), madera = mat(nav ? '#6b3f1d' : '#3b2416'), suelo = mat(nav ? '#7a4a26' : '#4a2c17');
 
     pruebas.forEach((info, i) => {
         const { x, y, c } = L.salas[i];
-        const tinte = new THREE.Color('#2a1840').lerp(new THREE.Color(info.color || '#ff8c1a'), 0.18);
+        const tinte = new THREE.Color(nav ? '#5c3a1e' : '#2a1840').lerp(new THREE.Color(info.color || '#ff8c1a'), 0.18);
         grupo.add(caja(W, 0.16, D, suelo, x, y - 0.08, 0));
         grupo.add(caja(W, H, 0.15, mat(tinte), x, y + H / 2, -D / 2));
         grupo.add(caja(W, 0.9, 0.05, madera, x, y + 0.45, -D / 2 + 0.1));
@@ -173,8 +175,20 @@ function construirCasa(pruebas) {
     const topY = L.alto;
     grupo.add(caja(L.ancho + 0.3, 0.2, D + 0.3, madera, 0, topY, 0));
     const forma = new THREE.Shape(); forma.moveTo(-L.ancho / 2 - 0.6, 0); forma.lineTo(L.ancho / 2 + 0.6, 0); forma.lineTo(0, 2.4); forma.closePath();
-    const tejado = new THREE.Mesh(new THREE.ExtrudeGeometry(forma, { depth: D + 0.8, bevelEnabled: false }), mat('#1c1324'));
+    const tejado = new THREE.Mesh(new THREE.ExtrudeGeometry(forma, { depth: D + 0.8, bevelEnabled: false }), mat(nav ? '#eef4ff' : '#1c1324'));
     tejado.position.set(0, topY + 0.1, -D / 2 - 0.4); grupo.add(tejado);
+    if (nav) {
+        // guirnalda de luces de colores en el alero y bajo cada planta
+        const colores = ['#ef4444', '#22c55e', '#facc15', '#3b82f6'];
+        const luces = [];
+        const n = Math.max(10, Math.round(L.ancho * 2.4));
+        for (let i = 0; i <= n; i++) {
+            const x = -L.ancho / 2 - 0.5 + ((L.ancho + 1) * i) / n;
+            const b = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), brillo(colores[i % 4], 2.2));
+            b.position.set(x, topY + 0.05 - Math.abs(Math.sin(i * 1.2)) * 0.08, D / 2 + 0.45); grupo.add(b); luces.push(b);
+        }
+        grupo.userData.luces = luces;
+    }
     grupo.add(caja(0.6, 1.4, 0.6, mat('#3f2a2a'), L.ancho * 0.28, topY + 1.6, -0.6));
     const ventanaTecho = new THREE.Mesh(new THREE.CircleGeometry(0.4, 20), brillo('#ffb347', 1.6)); ventanaTecho.position.set(0, topY + 1.0, D / 2 + 0.41); grupo.add(ventanaTecho);
     // sótano
@@ -185,11 +199,21 @@ function construirCasa(pruebas) {
     grupo.add(caja(0.15, H, D, piedra, L.ancho / 2, -H / 2, 0));
     grupo.add(caja(L.ancho, 0.22, 0.22, madera, 0, -0.11, D / 2 - 0.1));
     [-1, 1].forEach(s => { const a = vela(s * (L.ancho / 2 - 0.6), -H + 1.3, -D / 2 + 0.3); a.scale.set(1.6, 1.6, 1.6); grupo.add(a); velas.push(a); });
-    const ataud = caja(1.0, 0.35, 2.3, mat('#3b2212'), 0.9, -H + 0.18, 0.2); grupo.add(ataud);
+    if (nav) {
+        // el almacén de regalos del Grinch
+        [['#dc2626', 0.6, 0], ['#16a34a', 1.3, 0.6], ['#2563eb', 0.9, -0.5], ['#facc15', 1.7, -0.1], ['#a855f7', 0.3, -0.6]].forEach(([c, x, z], i) => {
+            const t = 0.45 + (i % 3) * 0.15;
+            grupo.add(caja(t, t, t, mat(c), x, -H + t / 2, z));
+            grupo.add(caja(t * 0.18, t + 0.01, t + 0.01, brillo('#fef3c7', 0.4), x, -H + t / 2, z));
+        });
+    } else {
+        const ataud = caja(1.0, 0.35, 2.3, mat('#3b2212'), 0.9, -H + 0.18, 0.2); grupo.add(ataud);
+    }
     return { grupo, puertas, velas, candados, L };
 }
 
 function construirExterior(scene, L) {
+    if (esNavidad()) return construirExteriorNevado(scene, L);
     const cesped = mat('#16241a');
     const plano = (w, d, x, z) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), cesped); p.rotation.x = -Math.PI / 2; p.position.set(x, 0, z); scene.add(p); };
     plano(120, 60, 0, D / 2 + 30);
@@ -235,11 +259,77 @@ function construirExterior(scene, L) {
     return { calabazas };
 }
 
+/** 🎄 Exterior nevado: suelo de nieve, muñecos de nieve, abetos con luces, regalos que brillan y copos cayendo. */
+function construirExteriorNevado(scene, L) {
+    const nieve = mat('#e6eef8', { roughness: 0.95 });
+    const plano = (w, d, x, z) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), nieve); p.rotation.x = -Math.PI / 2; p.position.set(x, 0, z); scene.add(p); };
+    plano(120, 60, 0, D / 2 + 30); plano(120, 60, 0, -D / 2 - 30); plano(60, D, -(L.ancho / 2 + 30), 0); plano(60, D, L.ancho / 2 + 30, 0);
+    const camino = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 14), mat('#c7d3e3')); camino.rotation.x = -Math.PI / 2; camino.position.set(0, 0.01, D / 2 + 7); scene.add(camino);
+    // muñecos de nieve
+    const blanco = mat('#f8fafc');
+    [[-1, 4], [1, 7.5], [-1, 10]].forEach(([s, z], i) => {
+        const g = new THREE.Group();
+        const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 12), blanco); b1.position.y = 0.5; g.add(b1);
+        const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 12), blanco); b2.position.y = 1.2; g.add(b2);
+        const b3 = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 12), blanco); b3.position.y = 1.72; g.add(b3);
+        const nariz = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.25, 8), mat('#f97316')); nariz.rotation.x = Math.PI / 2; nariz.position.set(0, 1.72, 0.32); g.add(nariz);
+        const somb = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.3, 14), mat('#111')); somb.position.y = 2.0; g.add(somb);
+        const bufanda = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.07, 8, 18), mat(['#dc2626', '#16a34a', '#2563eb'][i])); bufanda.rotation.x = Math.PI / 2; bufanda.position.y = 1.48; g.add(bufanda);
+        g.position.set(s * (L.ancho / 2 + 1.8 + (i % 2) * 1.2), 0, D / 2 + z); g.rotation.y = s * -0.4; scene.add(g);
+    });
+    // regalos brillantes junto al camino (se animan como las calabazas)
+    const calabazas = [];
+    [[-1.6, 2], [1.6, 2], [-1.6, 5], [1.6, 5], [-1.6, 8], [1.6, 8]].forEach(([x, z], i) => {
+        const g = new THREE.Group();
+        const c = ['#dc2626', '#16a34a', '#2563eb'][i % 3];
+        const caj = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.4, 0.45), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.45 }));
+        caj.position.y = 0.2; g.add(caj);
+        g.add(caja(0.1, 0.41, 0.46, brillo('#facc15', 0.7), 0, 0.2, 0));
+        g.add(caja(0.46, 0.41, 0.1, brillo('#facc15', 0.7), 0, 0.2, 0));
+        g.position.set(x, 0, D / 2 + z); g.rotation.y = i * 0.5; scene.add(g); calabazas.push(g);
+    });
+    // abetos con bolas de luz
+    const verde = mat('#14532d'), tronco = mat('#4a2c17');
+    const luces = [];
+    [[-1, 13, 1.3], [1, 14, 1.1], [-1, -6, 1.6], [1, -5, 1.4], [-1, 2, 0.9]].forEach(([s, z, e], k) => {
+        const g = new THREE.Group();
+        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 0.8, 8), tronco); tr.position.y = 0.4; g.add(tr);
+        [[1.4, 1.6, 1.4], [1.1, 1.4, 2.3], [0.75, 1.2, 3.1]].forEach(([r, h, y]) => { const c = new THREE.Mesh(new THREE.ConeGeometry(r, h, 12), verde); c.position.y = y; g.add(c); });
+        for (let i = 0; i < 9; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), brillo(['#ef4444', '#facc15', '#3b82f6'][i % 3], 2)); const a = i * 2.1, y = 1.2 + (i / 9) * 2.4, r = 1.2 - (i / 9) * 0.9; b.position.set(Math.cos(a) * r, y, Math.sin(a) * r); g.add(b); luces.push(b); }
+        const estrella = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), brillo('#fde047', 2.5)); estrella.position.y = 3.85; g.add(estrella);
+        g.position.set(s * (L.ancho / 2 + 6 + (k % 2)), 0, z); g.scale.setScalar(e); scene.add(g);
+    });
+    // luna y estrellas
+    const luna = new THREE.Mesh(new THREE.SphereGeometry(3, 24, 16), new THREE.MeshBasicMaterial({ color: '#f1f5ff' }));
+    luna.position.set(-28, 26, -45); scene.add(luna);
+    const est = new THREE.BufferGeometry(); const pts = [];
+    for (let i = 0; i < 600; i++) { const r = 90, a = Math.random() * Math.PI * 2, b = Math.random() * Math.PI * 0.45; pts.push(Math.cos(a) * Math.cos(b) * r, Math.sin(b) * r + 5, Math.sin(a) * Math.cos(b) * r); }
+    est.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    scene.add(new THREE.Points(est, new THREE.PointsMaterial({ color: '#ffffff', size: 0.35, sizeAttenuation: true, fog: false })));
+    // copos de nieve que caen
+    const N = 900, copos = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) { copos[i * 3] = (Math.random() - 0.5) * 50; copos[i * 3 + 1] = Math.random() * 22 - 4; copos[i * 3 + 2] = (Math.random() - 0.5) * 30 + 4; }
+    const geoNieve = new THREE.BufferGeometry(); geoNieve.setAttribute('position', new THREE.Float32BufferAttribute(copos, 3));
+    const puntos = new THREE.Points(geoNieve, new THREE.PointsMaterial({ color: '#ffffff', size: 0.12, transparent: true, opacity: 0.9 }));
+    scene.add(puntos);
+    const animar = (dt, t) => {
+        const p = geoNieve.attributes.position.array;
+        for (let i = 0; i < N; i++) {
+            p[i * 3 + 1] -= dt * (0.8 + (i % 5) * 0.15);
+            p[i * 3] += Math.sin(t + i) * dt * 0.2;
+            if (p[i * 3 + 1] < -4) p[i * 3 + 1] = 18;
+        }
+        geoNieve.attributes.position.needsUpdate = true;
+        luces.forEach((b, i) => { b.material.emissiveIntensity = 1.4 + Math.sin(t * 3 + i * 1.3) * 0.9; });
+    };
+    return { calabazas, animar };
+}
+
 export default function Mansion3D(props) {
     const contRef = useRef(null);
     const propsRef = useRef(props);
     propsRef.current = props;
-    const firma = JSON.stringify((props.pruebas || []).map(p => [p.emoji, p.nombre, p.color, p.decor]));
+    const firma = JSON.stringify([esNavidad(), ...(props.pruebas || []).map(p => [p.emoji, p.nombre, p.color, p.decor])]);
 
     useEffect(() => {
         const cont = contRef.current; if (!cont) return;
@@ -253,14 +343,15 @@ export default function Mansion3D(props) {
         renderer.domElement.style.display = 'block';
 
         const scene = new THREE.Scene();
-        scene.background = new THREE.Color('#120726');
-        scene.fog = new THREE.FogExp2('#1a0b2e', 0.022);
+        const nav = esNavidad();
+        scene.background = new THREE.Color(nav ? '#0b1733' : '#120726');
+        scene.fog = new THREE.FogExp2(nav ? '#13264a' : '#1a0b2e', nav ? 0.018 : 0.022);
         const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 300);
 
-        scene.add(new THREE.HemisphereLight('#8f7cff', '#1a1030', 1.3));
+        scene.add(nav ? new THREE.HemisphereLight('#bcd4ff', '#2a3a5a', 1.4) : new THREE.HemisphereLight('#8f7cff', '#1a1030', 1.3));
         const lunaLuz = new THREE.DirectionalLight('#b8c4ff', 1.1); lunaLuz.position.set(-12, 20, 18); scene.add(lunaLuz);
         const luzSala = new THREE.PointLight('#ffb060', 30, 11, 1.3); scene.add(luzSala);
-        const luzSotano = new THREE.PointLight('#ff2a1a', 0, 14, 1.2); scene.add(luzSotano);
+        const luzSotano = new THREE.PointLight(nav ? '#4ade80' : '#ff2a1a', 0, 14, 1.2); scene.add(luzSotano);
 
         const pruebas = propsRef.current.pruebas || [];
         const casa = construirCasa(pruebas);
@@ -269,7 +360,7 @@ export default function Mansion3D(props) {
         const ext = construirExterior(scene, L);
         luzSotano.position.set(0, -H + 2.4, 0.8);
 
-        const zombi = crearZombiJefe();
+        const zombi = nav ? crearGrinchJefe() : crearZombiJefe();
         zombi.scale.setScalar(1.45);
         const zBase = new THREE.Vector3(0, -H, -0.9);
         zombi.position.copy(zBase); scene.add(zombi);
@@ -399,6 +490,8 @@ export default function Mansion3D(props) {
             casa.candados.forEach((c, i) => { c.visible = fase === 'CANDADO' && i === salaIdx; if (c.visible) c.scale.setScalar(0.7 + Math.sin(t * 5) * 0.08); });
             casa.velas.forEach((v, i) => { v.userData.llama.scale.set(1, 1.5 + Math.sin(t * 12 + i) * 0.25, 1); });
             ext.calabazas.forEach((c, i) => { c.children[0].material.emissiveIntensity = 0.45 + Math.sin(t * 3 + i) * 0.15; });
+            ext.animar?.(dt, t);
+            casa.grupo.userData.luces?.forEach((b, i) => { b.material.emissiveIntensity = 1.3 + Math.sin(t * 4 + i * 0.9) * 1.0; });
 
             // luz de la sala activa
             const sAct = L.salas[salaIdx];
@@ -460,7 +553,7 @@ export default function Mansion3D(props) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [firma]);
 
-    return <div ref={contRef} style={{ width: '100%', height: props.alto || 420, borderRadius: 18, overflow: 'hidden', position: 'relative', background: '#120726' }} />;
+    return <div ref={contRef} style={{ width: '100%', height: props.alto || 420, borderRadius: 18, overflow: 'hidden', position: 'relative', background: esNavidad() ? '#0b1733' : '#120726' }} />;
 }
 
 /** Vista previa giratoria de un avatar (editor de disfraces del alumno). */
@@ -478,10 +571,10 @@ export function AvatarPreview3D({ avatar, size = 220 }) {
         const scene = new THREE.Scene();
         const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 50);
         camera.position.set(0, 1.15, 4.2); camera.lookAt(0, 0.95, 0);
-        scene.add(new THREE.HemisphereLight('#c4b5fd', '#2e1065', 1.6));
+        scene.add(esNavidad() ? new THREE.HemisphereLight('#dbeafe', '#1e3a8a', 1.6) : new THREE.HemisphereLight('#c4b5fd', '#2e1065', 1.6));
         const d = new THREE.DirectionalLight('#ffffff', 1.6); d.position.set(2, 4, 3); scene.add(d);
         const luzN = new THREE.PointLight('#ff8c1a', 6, 6); luzN.position.set(-1.5, 0.6, 1.5); scene.add(luzN);
-        const peana = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.85, 0.12, 32), new THREE.MeshStandardMaterial({ color: '#3b1d5e' }));
+        const peana = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.85, 0.12, 32), new THREE.MeshStandardMaterial({ color: esNavidad() ? '#e2e8f0' : '#3b1d5e' }));
         peana.position.y = -0.06; scene.add(peana);
         const st = { renderer, scene, camera, modelo: null, raf: 0 };
         estado.current = st;

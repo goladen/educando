@@ -94,17 +94,27 @@ const ListeningRecursoGame = lazy(() => import('../ListeningRecursoGame'));
 const FichasMathWorld = lazy(() => import('../FichasMathWorld'));
 // Centros de fichas de materias (rutas /fichas/biologia, /fichas/geografia, /fichas/sintaxis, /fichas/musica)
 const FichasMaterias = lazy(() => import('../FichasMaterias'));
+// Misterios y pasatiempos (Centro PDF → Fichas → Lógica). Enlace público /fichas/pasatiempos?ficha=ID
+const FichasPasatiempos = lazy(() => import('../FichasPasatiempos'));
 // Icono de Math World en Herramientas: símbolo π (SVG en línea, igual en todos los dispositivos)
 const ICONO_PI = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#009688"/><text x="32" y="48" font-family="Georgia, \'Times New Roman\', serif" font-size="48" font-weight="700" fill="#ffffff" text-anchor="middle">π</text></svg>')}`;
 // Materia de la vista por materias → centro de fichas (MATEMATICAS abre el de Math World)
 const FICHAS_DE_MATERIA = {
     MATEMATICAS: { materia: null, titulo: 'Fichas de matemáticas', color: '#7b1fa2', emoji: '📚' },
     LENGUA: { materia: 'sintaxis', ruta: 'lengua', titulo: 'Fichas de lengua', color: '#7B1FA2', emoji: '📖' }, // sintaxis, ortografía, morfología y léxico
-    GEO_HISTORIA: { materia: 'geografia', titulo: 'Fichas de geografía', color: '#0d9488', emoji: '🌍' },
+    GEO_HISTORIA: [
+        { materia: 'geografia', titulo: 'Fichas de geografía', color: '#0d9488', emoji: '🌍' },
+        { materia: 'historia', titulo: 'Fichas de historia', color: '#92400e', emoji: '🏛️' }, // imperios y personajes históricos
+    ],
     BIOLOGIA: { materia: 'biologia', titulo: 'Fichas de biología', color: '#2E7D32', emoji: '🔬' },
     MUSICA: { materia: 'musica', titulo: 'Fichas de música', color: '#5E35B1', emoji: '🎵' },
+    // Idiomas tiene dos centros (array): inglés (tiempos, irregular verbs, banco ESO) y francés (conjugaison, vocabulaire, syntaxe, banco)
+    IDIOMAS: [
+        { materia: 'ingles', titulo: 'Fichas de inglés', color: '#1565C0', emoji: '🇬🇧' },
+        { materia: 'frances', titulo: 'Fichas de francés', color: '#1e3a8a', emoji: '🇫🇷' },
+    ],
 };
-const MATERIA_DE_FICHAS = { sintaxis: 'LENGUA', geografia: 'GEO_HISTORIA', biologia: 'BIOLOGIA', musica: 'MUSICA' };
+const MATERIA_DE_FICHAS = { sintaxis: 'LENGUA', geografia: 'GEO_HISTORIA', biologia: 'BIOLOGIA', musica: 'MUSICA', ingles: 'IDIOMAS', frances: 'IDIOMAS', historia: 'GEO_HISTORIA' };
 // /fichas/lengua es el centro de Lengua (clave interna «sintaxis»)
 const ALIAS_FICHAS = { lengua: 'sintaxis' };
 const OmninteractiveApp = lazy(() => import('../OmninteractiveApp'));
@@ -609,10 +619,10 @@ export const APPS = [
     },
     {
         id: 'ESCAPE_HALLOWEEN',
-        name: 'Escape Room Halloween',
-        desc: 'La mansión del zombi: toda la clase coopera para escapar.',
+        name: 'Escape Room',
+        desc: '🎃 Halloween o 🎄 Navidad: toda la clase coopera para escapar (también con salas de juegos).',
         color: '#ff8c1a',
-        emoji: '🎃',
+        emoji: [11, 0].includes(new Date().getMonth()) ? '🎄' : '🎃',
         isSpecial: true,
         shareable: true,
         shareUrl: `${window.location.origin}/escaperoom`
@@ -997,7 +1007,7 @@ export const GAME_INFO = {
         etapas: ['Primaria', 'ESO', 'Bachillerato'],
     },
     ESCAPE_HALLOWEEN: {
-        descripcion: 'Escape room cooperativo de Halloween, «La mansión del zombi». El profesor proyecta la mansión y la clase recorre sus salas, una por materia: Matemáticas (laboratorio del Dr. Calavera), Geografía (biblioteca de los mapas malditos), Biología (sala de los huesos), Historia (galería de retratos), Lengua (cripta de los pergaminos) e Inglés (desván de la bruja). Los aciertos de todos cargan la energía de cada puerta; después aparece un candado cuyas pistas están repartidas entre los móviles, así que hay que hablar y juntarlas. Cada sala da un amuleto (una vida más) para la batalla final de toda la clase contra un zombi. El profesor elige las pruebas una a una (puede repetir materia, p. ej. un escape room solo de Matemáticas con fracciones, ecuaciones…) y puede crear pruebas propias con su texto y un código que los alumnos buscan por el aula. Cada alumno se disfraza (fantasma, vampiro, bruja, calabaza, esqueleto…) y su personaje aparece en la mansión 3D proyectada, pasando de sala en sala hasta el sótano del zombi.',
+        descripcion: 'Dos ambientaciones: 🎃 Halloween y 🎄 Navidad («El Grinch roba la Navidad»: la cabaña nevada de Papá Noel, disfraces navideños, villancicos y narrador; cada sala recupera un regalo y al final hay que atrapar al Grinch). Además del modo clásico con preguntas, hay salas de juego para resolver en la pizarra: unir los puntos, relojes de arena, jarras, MathLe, letras revueltas, Enigmic y acertijos de ingenio. Escape room cooperativo de Halloween, «La mansión del zombi». El profesor proyecta la mansión y la clase recorre sus salas, una por materia: Matemáticas (laboratorio del Dr. Calavera), Geografía (biblioteca de los mapas malditos), Biología (sala de los huesos), Historia (galería de retratos), Lengua (cripta de los pergaminos) e Inglés (desván de la bruja). Los aciertos de todos cargan la energía de cada puerta; después aparece un candado cuyas pistas están repartidas entre los móviles, así que hay que hablar y juntarlas. Cada sala da un amuleto (una vida más) para la batalla final de toda la clase contra un zombi. El profesor elige las pruebas una a una (puede repetir materia, p. ej. un escape room solo de Matemáticas con fracciones, ecuaciones…) y puede crear pruebas propias con su texto y un código que los alumnos buscan por el aula. Cada alumno se disfraza (fantasma, vampiro, bruja, calabaza, esqueleto…) y su personaje aparece en la mansión 3D proyectada, pasando de sala en sala hasta el sótano del zombi.',
         tipoPreguntas: 'Opción múltiple generada al momento con los bancos de las apps de cada materia: cálculo (Primaria o ESO), banderas y capitales, anatomía, personajes históricos, ortografía y léxico, y verbos irregulares en inglés. Los candados se responden escribiendo: un código de 4 cifras, una capital, un órgano o hueso, un personaje, una palabra con las letras desordenadas o una contraseña en inglés.',
         biblioteca: 'No necesita recursos: usa los bancos de Geografía, Biología, Historia (¿Quién es quién? histórico), Lengua e Inglés de la plataforma. Los escape rooms se pueden guardar (privados o en la biblioteca pública) y volver a abrir. Además, cualquier sala puede usar las preguntas de un recurso creado por otro profe (opción múltiple, respuesta corta o rellenar hueco).',
         multiplayer: 'Toda la clase a la vez y en el mismo equipo: el profesor crea la sala (código + QR) y la proyecta, y cada alumno juega con su móvil. Se configuran la etapa, las salas, el tiempo, la duración de cada sala y la dificultad del zombi. Si se acaba el tiempo, el zombi despierta antes y con más vida; si gana el zombi, hay revancha. También se puede jugar SIN MÓVILES: modo pizarra con fichas en papel (cuadernillo con preguntas, candados y tarjetas de pistas recortables, y hoja de respuestas de media página), con las mismas preguntas que se proyectan y versiones con soluciones para el profe.',
@@ -2153,6 +2163,9 @@ function RestaurarRutaAlumno({ rutaRef }) {
 function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = null }) {
     const t = useT();
     const rutaAlumnoRef = useRef(null);
+    // checkURL vive en un efecto [] y necesita saber si hay sesión en cada popstate
+    const usuarioRef = useRef(usuario);
+    usuarioRef.current = usuario;
     // --- AÑADE ESTA LÍNEA AQUÍ ---
     const [zonaActiva, setZonaActiva] = useState('MAIN');
     // Página de juego (SpecificGamePage) para usuarios con sesión: el alumno
@@ -2314,6 +2327,8 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
                 setZonaActiva('MATH'); setJuegoActivo({ tipoJuego: 'ECUACION_SISTEMAS' });
             } else if (path === 'polinomios') {
                 setZonaActiva('MATH'); setJuegoActivo({ tipoJuego: 'POLINOMIOS' });
+            } else if (path === 'fichas/pasatiempos') {
+                setJuegoActivo({ tipoJuego: 'FICHAS_PASATIEMPOS' });
             } else if (path.startsWith('fichas/') && MATERIA_DE_FICHAS[ALIAS_FICHAS[path.slice(7)] || path.slice(7)]) {
                 setJuegoActivo({ tipoJuego: 'FICHAS_MATERIA', materia: ALIAS_FICHAS[path.slice(7)] || path.slice(7) });
             } else if (path === 'fichas' || path === 'primaria/fichas') {
@@ -2382,9 +2397,10 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
                 openById('THINKHOOT');
             } else if (path === '' || path === 'inicio') {
                 setZonaActiva('MAIN'); setJuegoActivo(null); setSubzonaMath(null);
-            } else if (!path.includes('/') && (enVistaAlumno() || APPS.some(a => a.id.toLowerCase() === path))) {
+            } else if (!path.includes('/') && (enVistaAlumno() || (usuarioRef.current && APPS.some(a => a.id.toLowerCase() === path)))) {
                 // /alumno/<id> puesto por conRutaAlumno, o enlace compartido pikt.es/<id> abierto
-                // con sesión: se abre la misma app
+                // con sesión: se abre la misma app. Sin sesión la ruta la lleva Login (si se
+                // abriera aquí, abrirJuegoBase haría pushState + popstate → bucle infinito).
                 if (enVistaAlumno()) rutaAlumnoRef.current = { ruta: window.location.pathname + window.location.search, anterior: '/alumno' };
                 openById(path.toUpperCase());
             }
@@ -3060,7 +3076,10 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
                 setAppPublicaActiva(appInfo);
                 return;
             }
-            window.history.pushState({}, '', `/${appInfo.name.toLowerCase()}`);
+            // Ya estamos en esa ruta (llamada desde checkURL): no volver a avisar o se entra en bucle
+            const ruta = `/${appInfo.name.toLowerCase()}`;
+            if (window.location.pathname.toLowerCase() === ruta) return;
+            window.history.pushState({}, '', ruta);
             window.dispatchEvent(new Event('popstate'));
         }
     };
@@ -3601,6 +3620,15 @@ LENGUA_SIGNOS:      () => setJuegoActivo({ tipoJuego: 'LENGUA_SIGNOS' }),
                             if (mat) { setMateriaActiva(mat); setTabPrincipal('MATERIA'); }
                             setJuegoActivo(null);
                         }} />
+                </Suspense>
+            </div>
+        );
+        if (juegoActivo.tipoJuego === 'FICHAS_PASATIEMPOS') return (
+            <div style={{ minHeight: '100vh', background: '#eef2f7', padding: 15, boxSizing: 'border-box', fontFamily: "'Segoe UI', Tahoma, sans-serif" }}>
+                <Suspense fallback={<div style={{ textAlign: 'center', color: '#6d28d9', fontWeight: 800, padding: 40 }}>Cargando fichas…</div>}>
+                    <FichasPasatiempos isMobile={typeof window !== 'undefined' && window.innerWidth <= 700}
+                        fichaPublicaId={new URLSearchParams(window.location.search).get('ficha')}
+                        onSalir={() => { window.history.pushState({}, '', '/pdf'); setJuegoActivo(null); window.dispatchEvent(new PopStateEvent('popstate')); }} />
                 </Suspense>
             </div>
         );
@@ -4649,10 +4677,9 @@ if (juegoActivo.tipoJuego === 'ROBOTICA_BLOQUES') {
                         </div>
 
                         {/* Acceso a las fichas imprimibles de la materia */}
-                        {FICHAS_DE_MATERIA[materiaActiva] && (() => {
-                            const fm = FICHAS_DE_MATERIA[materiaActiva];
-                            return (
-                                <div onClick={() => {
+                        {/* Puede haber varios centros por materia (Idiomas: inglés y francés) */}
+                        {[].concat(FICHAS_DE_MATERIA[materiaActiva] || []).map((fm) => (
+                                <div key={fm.materia || 'mates'} onClick={() => {
                                     if (fm.materia) { window.history.pushState({}, '', `/fichas/${fm.ruta || fm.materia}`); setJuegoActivo({ tipoJuego: 'FICHAS_MATERIA', materia: fm.materia }); }
                                     else { window.history.pushState({}, '', '/fichas'); setZonaActiva('MATH'); setJuegoActivo({ tipoJuego: 'FICHAS_MW' }); }
                                 }}
@@ -4664,8 +4691,7 @@ if (juegoActivo.tipoJuego === 'ROBOTICA_BLOQUES') {
                                     </span>
                                     <span style={{ background: 'white', color: fm.color, fontWeight: 900, borderRadius: 20, padding: '8px 16px' }}>Abrir ›</span>
                                 </div>
-                            );
-                        })()}
+                        ))}
 
                         {/* Herramientas específicas */}
                         {specificApps.length > 0 && (<>

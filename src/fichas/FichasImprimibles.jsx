@@ -1,9 +1,10 @@
 import { generarPdfBloques } from '../utils/pdfBloques';
-import React, { useState, useEffect, useRef, createContext, useContext } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, createContext, useContext } from 'react';
 import { db, auth } from '../firebase';
 import { collection, doc, setDoc, getDoc, getDocs, deleteDoc, query, where, limit } from 'firebase/firestore';
 import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from 'firebase/auth';
 import { sonidoCorrecto, sonidoIncorrecto, despertarAudio } from '../utils/sonidosFeedback';
+import Encajar from './Encajar';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  FICHAS IMPRIMIBLES (motor común) — el profesor compone una ficha con
@@ -56,6 +57,90 @@ const fichaVacia = (motor) => ({
     ejercicios: [nuevoEjercicio(motor, motor.ejercicioInicial)],
 });
 
+// Ficha con los ejercicios de una colección del catálogo (números o preguntas nuevas cada vez)
+const fichaDeColeccion = (motor, c) => ({
+    id: null, titulo: c.titulo,
+    subtitulo: `${motor.etapas?.[c.etapa]?.replace(/^\S+\s/, '') || ''} · ${c.cursos.join(', ')}`,
+    espacio: 'normal', solucionesPublicas: true, etapa: c.etapa, curso: c.cursos[0],
+    ejercicios: c.ejercicios.map(e => nuevoEjercicio(motor, e)),
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+//  ¿CABEN LOS APARTADOS EN SUS COLUMNAS?
+//  Si algún enunciado no cabe a su ancho natural en la columna (una ecuación
+//  larga), el ejercicio ENTERO pasa a un apartado por línea. Solo si ni así cabe,
+//  la expresión baja de línea por los signos (renderMathPartible) y, en último
+//  caso, se reduce (Encajar).
+// ═════════════════════════════════════════════════════════════════════════════
+
+// Enunciado + una copia invisible a su ancho natural para poder medirla
+export function EnunciadoMedido({ ap, size, marca = null }) {
+    const motor = useMotor();
+    return (
+        <div data-enun="" style={{ flex: 1, minWidth: 0, position: 'relative' }}>
+            <Encajar><motor.Enunciado ap={ap} size={size} marca={marca} /></Encajar>
+            {!motor.esTexto(ap) && (
+                <div data-natural="" aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0, width: 'max-content', visibility: 'hidden', pointerEvents: 'none' }}>
+                    <motor.Enunciado ap={ap} size={size} />
+                </div>
+            )}
+        </div>
+    );
+}
+
+// Devuelve [ref del contenedor, columnas que se usan]. reiniciar: lo que obliga a volver a medir.
+// fijo: apartados por línea elegidos por el profesor (ej.porLinea: 1 | 2); sin él, automático.
+export function useColumnasQueCaben(cols, reiniciar, fijo = null) {
+    const ref = useRef(null);
+    const [una, setUna] = useState(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    useLayoutEffect(() => { setUna(false); }, reiniciar);
+    useLayoutEffect(() => {
+        if (fijo || una || cols <= 1 || !ref.current) return;
+        const noCabe = [...ref.current.querySelectorAll('[data-enun]')].some((el) => {
+            const nat = [...el.children].find((c) => c.hasAttribute('data-natural'));
+            return nat && nat.offsetWidth > el.clientWidth + 2;
+        });
+        if (noCabe) setUna(true);
+    });
+    return [ref, fijo || (una ? 1 : cols)];
+}
+
+// Un ejercicio de la hoja del PDF, en bloques [data-bloque] (también la ficha mezclada)
+export function FilasEjercicioHoja({ ej, num = null, soluciones = false, factor = 1 }) {
+    const motor = useMotor();
+    const { cols: colsMotor, alto } = motor.layout(ej);
+    const [ref, cols] = useColumnasQueCaben(colsMotor, [ej.apartados, colsMotor, ej.porLinea], ej.porLinea);
+    const filas = [];
+    for (let i = 0; i < ej.apartados.length; i += cols) filas.push(ej.apartados.slice(i, i + cols).map((ap, k) => ({ ap, idx: i + k })));
+    return (
+        <div ref={ref}>
+            {filas.map((fila, fi) => (
+                <div key={fi} data-bloque="fila" style={{ padding: '4px 4px 8px' }}>
+                    {fi === 0 && num != null && (
+                        <div style={{ fontSize: 16, fontWeight: 800, margin: '4px 0 10px' }}>
+                            <span style={{ color: '#7b1fa2' }}>{num}.</span> {ej.titulo}
+                        </div>
+                    )}
+                    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: 14 }}>
+                        {fila.map(({ ap, idx }) => (
+                            <div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                                <div style={{ display: 'flex', alignItems: motor.esTexto(ap) ? 'flex-start' : 'stretch', gap: 8 }}>
+                                    <b style={{ fontSize: 15, color: '#7b1fa2', display: 'flex', alignItems: 'center', maxHeight: 50 }}>{LETRAS[idx]})</b>
+                                    <EnunciadoMedido ap={ap} size={motor.sizeHoja ? motor.sizeHoja(ap) : '1.3rem'} />
+                                </div>
+                                {soluciones
+                                    ? <div style={{ paddingLeft: 22, minWidth: 0 }}><Encajar><motor.Solucion ap={ap} size="1.2rem" /></Encajar></div>
+                                    : <div style={{ height: Math.round(alto * factor) }} />}
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            ))}
+        </div>
+    );
+}
+
 // ═════════════════════════════════════════════════════════════════════════════
 //  HOJA IMPRIMIBLE (se pinta fuera de pantalla y se pasa a PDF por bloques)
 // ═════════════════════════════════════════════════════════════════════════════
@@ -80,34 +165,7 @@ const HojaImprimible = React.forwardRef(({ ficha, soluciones }, ref) => {
                     </div>
                 )}
             </div>
-            {ficha.ejercicios.map((ej, ei) => {
-                const { cols, alto } = motor.layout(ej);
-                const filas = [];
-                for (let i = 0; i < ej.apartados.length; i += cols) filas.push(ej.apartados.slice(i, i + cols).map((ap, k) => ({ ap, idx: i + k })));
-                const titulo = (
-                    <div style={{ fontSize: 16, fontWeight: 800, margin: '4px 0 10px' }}>
-                        <span style={{ color: '#7b1fa2' }}>{ei + 1}.</span> {ej.titulo}
-                    </div>
-                );
-                return filas.map((fila, fi) => (
-                    <div key={`${ej.key}-${fi}`} data-bloque="fila" style={{ padding: '4px 4px 8px' }}>
-                        {fi === 0 && titulo}
-                        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 14 }}>
-                            {fila.map(({ ap, idx }) => (
-                                <div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                                    <div style={{ display: 'flex', alignItems: motor.esTexto(ap) ? 'flex-start' : 'center', gap: 8 }}>
-                                        <b style={{ fontSize: 15, color: '#7b1fa2' }}>{LETRAS[idx]})</b>
-                                        <div style={{ flex: 1, minWidth: 0 }}><motor.Enunciado ap={ap} size={motor.sizeHoja ? motor.sizeHoja(ap) : '1.3rem'} /></div>
-                                    </div>
-                                    {soluciones
-                                        ? <div style={{ paddingLeft: 22 }}><motor.Solucion ap={ap} size="1.2rem" /></div>
-                                        : <div style={{ height: Math.round(alto * factor) }} />}
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                ));
-            })}
+            {ficha.ejercicios.map((ej, ei) => <FilasEjercicioHoja key={ej.key} ej={ej} num={ei + 1} soluciones={soluciones} factor={factor} />)}
         </div>
     );
 });
@@ -244,7 +302,14 @@ function Pizarra({ ficha, onSalir }) {
     const [rev, setRev] = useState({}); // `${ei}-${ai}` → nº de pasos mostrados
     const ej = ficha.ejercicios[ei];
     const size = `${(2 * zoom).toFixed(2)}rem`;
-    const { cols } = motor.layout(ej);
+    // Si algún apartado no cabe en su columna, el ejercicio va con un apartado por línea
+    const [anchoVentana, setAnchoVentana] = useState(() => window.innerWidth);
+    useEffect(() => {
+        const r = () => setAnchoVentana(window.innerWidth);
+        window.addEventListener('resize', r);
+        return () => window.removeEventListener('resize', r);
+    }, []);
+    const [refRejilla, cols] = useColumnasQueCaben(motor.layout(ej).cols, [ei, ej.apartados, zoom, anchoVentana, ej.porLinea], ej.porLinea);
 
     const k = (ai) => rev[`${ei}-${ai}`] || 0;
     const fijar = (ai, v) => setRev(r => ({ ...r, [`${ei}-${ai}`]: v }));
@@ -282,7 +347,7 @@ function Pizarra({ ficha, onSalir }) {
                 <span style={{ color: '#7b1fa2' }}>{ei + 1}.</span> {ej.titulo}
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: cols === 1 ? '1fr' : `repeat(auto-fill, minmax(${Math.round(320 * zoom)}px, 1fr))`, gap: 14 }}>
+            <div ref={refRejilla} style={{ display: 'grid', gridTemplateColumns: cols === 1 ? 'minmax(0, 1fr)' : ej.porLinea === 2 ? 'repeat(2, minmax(0, 1fr))' : `repeat(auto-fill, minmax(${Math.round(320 * zoom)}px, 1fr))`, gap: 14 }}>
                 {ej.apartados.map((ap, ai) => {
                     const max = motor.pasosMax(ap), vis = k(ai);
                     return (
@@ -296,16 +361,16 @@ function Pizarra({ ficha, onSalir }) {
                                     </div>
                                 </div>
                             ) : (<>
-                            <div style={{ display: 'flex', gap: 10, alignItems: motor.esTexto(ap) ? 'flex-start' : 'center', flexWrap: 'wrap' }}>
-                                <b style={{ fontSize: size, color: '#7b1fa2' }}>{LETRAS[ai]})</b>
-                                <div style={{ flex: 1, minWidth: 0, overflowX: 'auto' }}>
-                                    <motor.Enunciado ap={ap} size={size} marca={motor.marcaEnunciado ? motor.marcaEnunciado(ap, vis) : null} />
-                                </div>
+                            <div style={{ display: 'flex', gap: 10, alignItems: motor.esTexto(ap) ? 'flex-start' : 'stretch', flexWrap: 'wrap' }}>
+                                {/* La letra va a la altura de la primera línea si el enunciado ocupa varias */}
+                                <b style={{ fontSize: size, color: '#7b1fa2', display: 'flex', alignItems: 'center', maxHeight: `calc(${size} * 2.4)` }}>{LETRAS[ai]})</b>
+                                {/* Se ve entero, sin scroll: un apartado por línea si no cabe → bajar de línea → reducir */}
+                                <EnunciadoMedido ap={ap} size={size} marca={motor.marcaEnunciado ? motor.marcaEnunciado(ap, vis) : null} />
                                 {motor.RespuestaInline && <motor.RespuestaInline ap={ap} vis={vis} size={size} />}
                             </div>
 
                             {/* Lo que se va revelando: pasos de las combinadas, preguntas de los problemas… */}
-                            {motor.Revelado && <motor.Revelado ap={ap} vis={vis} size={size} zoom={zoom} />}
+                            {motor.Revelado && <Encajar><motor.Revelado ap={ap} vis={vis} size={size} zoom={zoom} /></Encajar>}
 
                             <div style={{ display: 'flex', gap: 6, marginTop: 12, flexWrap: 'wrap' }}>
                                 {vis < max && (
@@ -410,9 +475,9 @@ export function EditorEjercicio({ ej, i, total, onChange, onMover, onBorrar, isM
                 </div>
                 {motor.usaNivel(ej.tipo, ej) && (
                     <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                        <span style={{ fontWeight: 800, fontSize: '0.82rem', color: '#555' }}>Nivel:</span>
-                        {[[1, '👶'], [2, '🤓'], [3, '🔥']].map(([n, e]) => (
-                            <button key={n} onClick={() => cambiar({ nivel: n }, true)} style={chip(ej.nivel === n, '#7b1fa2')}>{e} {n}</button>
+                        <span style={{ fontWeight: 800, fontSize: '0.82rem', color: '#555' }}>{motor.etiquetaNivel || 'Nivel:'}</span>
+                        {(motor.niveles || [[1, '👶 1'], [2, '🤓 2'], [3, '🔥 3']]).map(([n, e]) => (
+                            <button key={n} onClick={() => cambiar({ nivel: n }, true)} style={chip(ej.nivel === n, '#7b1fa2')}>{e}</button>
                         ))}
                     </div>
                 )}
@@ -423,19 +488,26 @@ export function EditorEjercicio({ ej, i, total, onChange, onMover, onBorrar, isM
                         ))}
                     </div>
                 )}
-                <button onClick={() => cambiar({}, true)} style={chip(false, '#3498db')}>🎲 Otros números</button>
+                <button onClick={() => cambiar({}, true)} style={chip(false, '#3498db')}>{motor.textoOtros || '🎲 Otros números'}</button>
+                {/* Apartados por línea en el PDF y en la pizarra. Auto: dos si caben; si alguno no cabe, uno */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 5 }} title="Auto: si algún apartado no cabe en media línea, va uno por línea">
+                    <span style={{ fontWeight: 800, fontSize: '0.82rem', color: '#555' }}>Por línea:</span>
+                    {[[null, 'Auto'], [1, '1'], [2, '2']].map(([v, l]) => (
+                        <button key={l} onClick={() => onChange({ ...ej, porLinea: v })} style={chip((ej.porLinea || null) === v, '#5d4037')}>{l}</button>
+                    ))}
+                </div>
             </div>
 
             <input value={ej.titulo} onChange={e => onChange({ ...ej, titulo: e.target.value, tituloAuto: false })}
                 placeholder="Enunciado del ejercicio"
                 style={{ width: '100%', boxSizing: 'border-box', padding: '9px 12px', borderRadius: 10, border: '2px solid #e1d5ee', fontSize: '0.92rem', fontWeight: 700, color: '#2c3e50', marginBottom: 10 }} />
 
-            <div style={{ display: 'grid', gridTemplateColumns: motor.layout(ej).cols === 1 || isMobile ? '1fr' : 'repeat(auto-fill, minmax(240px, 1fr))', gap: 8 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: (ej.porLinea || motor.layout(ej).cols) === 1 || isMobile ? 'minmax(0, 1fr)' : 'repeat(auto-fill, minmax(240px, 1fr))', gap: 8 }}>
                 {ej.apartados.map((ap, ai) => (
-                    <div key={ai} style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#faf8fc', borderRadius: 12, padding: '8px 10px', border: '1px solid #eee' }}>
-                        <b style={{ color: '#7b1fa2' }}>{LETRAS[ai]})</b>
-                        <div style={{ flex: 1, minWidth: 0, overflowX: 'auto' }}><motor.Enunciado ap={ap} size="1.05rem" /></div>
-                        <button onClick={() => regenerarUno(ai)} title="Cambiar este apartado" style={{ ...mini, width: 30, height: 30, flexShrink: 0 }}>🎲</button>
+                    <div key={ai} style={{ display: 'flex', alignItems: 'stretch', gap: 8, background: '#faf8fc', borderRadius: 12, padding: '8px 10px', border: '1px solid #eee' }}>
+                        <b style={{ color: '#7b1fa2', display: 'flex', alignItems: 'center', maxHeight: 40 }}>{LETRAS[ai]})</b>
+                        <div style={{ flex: 1, minWidth: 0, alignSelf: 'center' }}><Encajar><motor.Enunciado ap={ap} size="1.05rem" /></Encajar></div>
+                        <button onClick={() => regenerarUno(ai)} title="Cambiar este apartado" style={{ ...mini, width: 30, height: 30, flexShrink: 0, alignSelf: 'center' }}>🎲</button>
                     </div>
                 ))}
             </div>
@@ -452,9 +524,12 @@ export default function FichasImprimibles(props) {
 
 // nuevaInicial: abre directamente el editor con una ficha nueva (botón «Generar la tuya» del
 // Banco de recursos); al salir del editor se vuelve a quien lo abrió (onSalir).
-function FichasApp({ motor, isMobile, onSalir, fichaPublicaId = null, nuevaInicial = false }) {
+// coleccion: id de una colección del catálogo (desde los Temas o el generador PDF «Por temas»):
+// con nuevaInicial se abre en el editor para personalizarla; sin él, en su vista lista para imprimir.
+function FichasApp({ motor, isMobile, onSalir, fichaPublicaId = null, nuevaInicial = false, coleccion = null }) {
     const COLECCION = motor.coleccion;
     const soloEditor = nuevaInicial && !fichaPublicaId;
+    const colInicial = coleccion && (motor.catalogo || []).find(x => x.id === coleccion);
     const [vista, setVista] = useState(fichaPublicaId ? 'PUBLICA' : soloEditor ? 'EDITOR' : 'LISTA'); // LISTA | EDITOR | PIZARRA | PUBLICA
     const [meta, setMeta] = useState(null);      // ficha pública: { uid, autor, actualizada } | { error }
     const [enlace, setEnlace] = useState(null);  // { id, titulo } → modal del enlace público
@@ -462,7 +537,7 @@ function FichasApp({ motor, isMobile, onSalir, fichaPublicaId = null, nuevaInici
     const [user, setUser] = useState(() => auth.currentUser);
     const [fichas, setFichas] = useState([]);
     const [cargando, setCargando] = useState(false);
-    const [ficha, setFicha] = useState(() => (soloEditor ? fichaVacia(motor) : null));
+    const [ficha, setFicha] = useState(() => (soloEditor ? (colInicial ? fichaDeColeccion(motor, colInicial) : fichaVacia(motor)) : null));
     const [aviso, setAviso] = useState('');
     const [guardando, setGuardando] = useState(false);
     const [pdf, setPdf] = useState(null); // null | 'alumno' | 'soluciones'
@@ -552,12 +627,7 @@ function FichasApp({ motor, isMobile, onSalir, fichaPublicaId = null, nuevaInici
 
     // Colección lista para usar (catálogo): se genera con números nuevos
     const abrirCatalogo = (c) => {
-        setFicha({
-            id: null, titulo: c.titulo,
-            subtitulo: `${motor.etapas?.[c.etapa]?.replace(/^\S+\s/, '') || ''} · ${c.cursos.join(', ')}`,
-            espacio: 'normal', solucionesPublicas: true, publica: true, etapa: c.etapa, curso: c.cursos[0],
-            ejercicios: c.ejercicios.map(e => nuevoEjercicio(motor, e)),
-        });
+        setFicha({ ...fichaDeColeccion(motor, c), publica: true });
         setMeta({ catalogo: true, autor: 'Pikt' });
         setDesdeGaleria(true);
         setVista('PUBLICA');
@@ -566,7 +636,7 @@ function FichasApp({ motor, isMobile, onSalir, fichaPublicaId = null, nuevaInici
     // Colección abierta desde un tema (/fichas?col=e-ecuaciones1)
     useEffect(() => {
         if (fichaPublicaId || soloEditor) return;
-        const col = new URLSearchParams(window.location.search).get('col');
+        const col = coleccion || new URLSearchParams(window.location.search).get('col');
         const c = col && (motor.catalogo || []).find(x => x.id === col);
         if (c) abrirCatalogo(c);
     }, []); // eslint-disable-line react-hooks/exhaustive-deps

@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { registrarRespuesta } from '../utils/progreso';
 import { limpiar } from '../utils/normalizarPreguntas';
 import { sonidoCorrecto, sonidoIncorrecto } from '../utils/sonidosFeedback';
-import { motorMathWorld as motor } from './catalogoTemas';
+import { motorTemas as motor } from './catalogoTemas';
 import { btn, card, chip, C } from './ui';
 
 const Enunciado = ({ it }) => (it.tipo === 'ficha'

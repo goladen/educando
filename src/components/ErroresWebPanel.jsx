@@ -115,18 +115,38 @@ export default function ErroresWebPanel({ onClose }) {
     };
 
     // Resumen en texto para pegárselo a Claude (o a quien vaya a arreglarlo)
-    const copiar = async (g) => {
-        const ej = g.avisos.slice(0, 3).map((a, i) => [
-            `--- Ejemplo ${i + 1} (${fechaLarga(a.ms)})`,
-            `Ruta: ${a.ruta}`, `Navegador: ${a.navegador}`,
-            Object.keys(a.contexto || {}).length ? `Contexto: ${JSON.stringify(a.contexto)}` : '',
-            a.mensaje !== g.mensaje ? `Mensaje: ${a.mensaje}` : '',
-            a.stack ? `Stack:\n${a.stack}` : '',
-        ].filter(Boolean).join('\n')).join('\n');
-        const txt = `Error en pikt.es — servicio «${g.servicio}»\nMensaje: ${g.mensaje}\n`
+    const textoGrupo = (g, nEj = 3, maxLineasStack = 0) => {
+        const ej = g.avisos.slice(0, nEj).map((a, i) => {
+            let stack = a.stack || '';
+            if (stack && maxLineasStack) {
+                const l = stack.split('\n');
+                if (l.length > maxLineasStack) stack = l.slice(0, maxLineasStack).join('\n') + '\n    …';
+            }
+            return [
+                `--- Ejemplo ${i + 1} (${fechaLarga(a.ms)})`,
+                `Ruta: ${a.ruta}`, `Navegador: ${a.navegador}`,
+                Object.keys(a.contexto || {}).length ? `Contexto: ${JSON.stringify(a.contexto)}` : '',
+                a.mensaje !== g.mensaje ? `Mensaje: ${a.mensaje}` : '',
+                stack ? `Stack:\n${stack}` : '',
+            ].filter(Boolean).join('\n');
+        }).join('\n');
+        return `Error en pikt.es — servicio «${g.servicio}»${g.resuelto ? ' (marcado como resuelto)' : ''}\nMensaje: ${g.mensaje}\n`
             + `${g.avisos.length} avisos · ${g.uids.size} usuarios con sesión + ${g.anonimos} sin sesión · desde ${fechaLarga(g.primera)} hasta ${fechaLarga(g.ultima)}\n\n${ej}`;
-        try { await navigator.clipboard.writeText(txt); setCopiado(g.firma); setTimeout(() => setCopiado(null), 1800); }
+    };
+
+    const alPortapapeles = async (txt, clave) => {
+        try { await navigator.clipboard.writeText(txt); setCopiado(clave); setTimeout(() => setCopiado(null), 1800); }
         catch { window.prompt('Copia el resumen:', txt); }
+    };
+
+    const copiar = (g) => alPortapapeles(textoGrupo(g), g.firma);
+
+    // Todos los errores visibles (con el filtro actual) en un solo texto
+    const copiarTodo = () => {
+        if (!visibles.length) return;
+        const cab = `Fallos registrados en pikt.es (${visibles.length} errores distintos${filtro !== 'todos' ? `, servicio «${filtro}»` : ''}). Revísalos y corrígelos:\n`;
+        const cuerpo = visibles.map((g, i) => `\n########## ${i + 1}/${visibles.length} ##########\n${textoGrupo(g, 2, 12)}`).join('\n');
+        alPortapapeles(cab + cuerpo, '__todo__');
     };
 
     const chip = (activo, color = '#34495e') => ({
@@ -149,7 +169,11 @@ export default function ErroresWebPanel({ onClose }) {
                     {servicios.map(([s, n]) => (
                         <button key={s} onClick={() => setFiltro(s)} style={chip(filtro === s, colorServicio(s))}>{s} · {n}</button>
                     ))}
-                    <label style={{ marginLeft: 'auto', fontSize: '0.78rem', color: '#475569', display: 'flex', alignItems: 'center', gap: 5, cursor: 'pointer' }}>
+                    <button onClick={copiarTodo} disabled={!visibles.length} title="Copia todos los errores visibles para pegarlos en el chat de Claude"
+                        style={{ ...chip(copiado === '__todo__', '#27ae60'), marginLeft: 'auto', opacity: visibles.length ? 1 : 0.5, cursor: visibles.length ? 'pointer' : 'default' }}>
+                        {copiado === '__todo__' ? '✔ Copiado' : `📋 Copiar todo (${visibles.length})`}
+                    </button>
+                    <label style={{ fontSize: '0.78rem', color: '#475569', display: 'flex', alignItems: 'center', gap: 5, cursor: 'pointer' }}>
                         <input type="checkbox" checked={verResueltos} onChange={e => setVerResueltos(e.target.checked)} />
                         Ver resueltos ({nResueltos})
                     </label>
@@ -178,6 +202,8 @@ export default function ErroresWebPanel({ onClose }) {
                                             <b>{g.avisos.length}</b> {g.avisos.length === 1 ? 'vez' : 'veces'} · <b>{g.uids.size}</b> con sesión{g.anonimos ? ` + ${g.anonimos} sin sesión` : ''}
                                         </span>
                                         <span style={{ marginLeft: 'auto', fontSize: '0.74rem', color: '#64748b' }} title={`Primera vez: ${fechaLarga(g.primera)}`}>{haceCuanto(g.ultima)}</span>
+                                        <button onClick={e => { e.stopPropagation(); copiar(g); }} title="Copiar este error para pegarlo en el chat"
+                                            style={{ ...boton, padding: '2px 8px' }}>{copiado === g.firma ? '✔' : '📋'}</button>
                                     </div>
                                     <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: '0.82rem', color: '#1e293b', wordBreak: 'break-word', whiteSpace: abiertoG ? 'pre-wrap' : 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{g.mensaje}</div>
                                     {!abiertoG && <div style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: 3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{rutas.slice(0, 3).join(' · ')} — {navs.slice(0, 3).join(' · ')}</div>}

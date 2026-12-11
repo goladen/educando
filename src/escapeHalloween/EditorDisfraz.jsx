@@ -1,5 +1,5 @@
-import React from 'react';
-import { DISFRACES, COLORES_DISFRAZ, ACCESORIOS, AVATAR_POR_DEFECTO, disfrazDe } from './avatares3d';
+import React, { useEffect } from 'react';
+import { COLORES_DISFRAZ, AVATAR_POR_DEFECTO, disfrazDe, disfracesTema, accesoriosTema, avatarDelTema } from './avatares3d';
 import { AvatarPreview3D } from './Mansion3D';
 import { tr } from './i18n';
 
@@ -12,15 +12,16 @@ export function leerAvatarGuardado() {
 export function guardarAvatar(a) {
     try { localStorage.setItem(CLAVE_LS, JSON.stringify(a)); } catch { /* sin almacenamiento */ }
 }
-export const avatarAleatorio = () => ({
-    disfraz: DISFRACES[Math.floor(Math.random() * DISFRACES.length)].id,
-    color: null,
-    accesorio: ACCESORIOS[1 + Math.floor(Math.random() * (ACCESORIOS.length - 1))].id,
-});
+/** Avatar al azar con los disfraces del tema activo (Halloween o Navidad). */
+export const avatarAleatorio = () => avatarDelTema(null);
 
 /** Editor del disfraz de Halloween del alumno (vista previa 3D). */
 export default function EditorDisfraz({ avatar, onChange, onListo, textoListo = tr("🚪 ¡Listo, a la mansión!"), nombre }) {
-    const a = avatar || AVATAR_POR_DEFECTO;
+    // Si el disfraz guardado es de otro tema (p. ej. de Halloween y ahora es Navidad), se cambia por uno del tema
+    const a0 = avatar || AVATAR_POR_DEFECTO;
+    const enTema = disfracesTema().some(d => d.id === a0.disfraz);
+    const a = enTema ? a0 : { disfraz: disfracesTema()[0].id, color: null, accesorio: accesoriosTema()[1].id };
+    useEffect(() => { if (!enTema) onChange(a); }, [enTema]); // eslint-disable-line react-hooks/exhaustive-deps
     const def = disfrazDe(a.disfraz);
     const set = (cambios) => { const n = { ...a, ...cambios }; guardarAvatar(n); onChange(n); };
     const titulo = { fontWeight: 800, fontSize: '.9rem', margin: '14px 0 6px' };
@@ -36,7 +37,7 @@ export default function EditorDisfraz({ avatar, onChange, onListo, textoListo = 
 
             <div style={titulo}>{tr("🎭 Disfraz")}</div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(82px,1fr))', gap: 6 }}>
-                {DISFRACES.map(d => (
+                {disfracesTema().map(d => (
                     <button key={d.id} className={`eh-chip ${a.disfraz === d.id ? 'on' : ''}`} style={{ padding: '8px 4px', fontSize: '.78rem' }}
                         onClick={() => set({ disfraz: d.id, color: null })}>
                         <div style={{ fontSize: '1.6rem' }}>{d.emoji}</div>{d.nombre}
@@ -55,7 +56,7 @@ export default function EditorDisfraz({ avatar, onChange, onListo, textoListo = 
 
             <div style={titulo}>{tr("🎒 En la mano")}</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {ACCESORIOS.map(x => (
+                {accesoriosTema().map(x => (
                     <button key={x.id} className={`eh-chip ${a.accesorio === x.id ? 'on' : ''}`} style={{ padding: '7px 10px', fontSize: '.82rem' }} onClick={() => set({ accesorio: x.id })}>
                         {x.emoji} {x.nombre}
                     </button>

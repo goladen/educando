@@ -4,6 +4,7 @@ import { collection, query, where, getDocs, deleteDoc, doc } from 'firebase/fire
 import { db } from '../firebase'; // Asegúrate de importar db
 import PiTutorial from './PiTutorial';
 import PublicarModal from './PublicarModal';
+import ExtrasBurbujasHoja from './ExtrasBurbujasHoja';
 
 const TUTORIAL_CREAR_RECURSO = [
     { texto: '¡Hola! Soy Pi 👋 Para añadir preguntas, pulsa el botón "＋ Añadir Pregunta" en la parte inferior. Cada pregunta tiene un enunciado y una o varias respuestas según el tipo de juego.' },
@@ -686,6 +687,11 @@ Están AL FINAL de cada hoja (baja hasta abajo). Revísalas y pulsa Guardar para
                                 </button>
                             </div>
                         </div>
+                    )}
+
+                    {/* 1b. BURBUJAS: generador de operaciones + pregunta especial por hoja (antes solo en el editor PRO) */}
+                    {configJuego.id === 'CAZABURBUJAS' && datos.hojas?.[indiceHojaActiva] && (
+                        <ExtrasBurbujasHoja hoja={hojaActual} onChange={(nueva) => setDatos(prev => ({ ...prev, hojas: prev.hojas.map((h, i) => i === indiceHojaActiva ? nueva : h) }))} />
                     )}
 
                     {/* 2. LISTA DE PREGUNTAS (AHORA VISIBLE SIEMPRE DEBAJO) */}

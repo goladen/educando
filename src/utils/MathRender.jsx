@@ -81,6 +81,52 @@ function renderNodes(str, isMobile, kp = 'm') {
   return out;
 }
 
+// Cortes de una expresión larga, por prioridad: primero antes de « = » (cada miembro
+// en un bloque) y, solo si un miembro no cabe él solo, antes de « + » / « − ».
+// Nunca dentro de un paréntesis, una fracción o una raíz; el signo va con el término
+// que le sigue para que ninguna línea acabe colgando.
+function cortar(s, signos) {
+  const out = []; let d = 0, ini = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === '(' || c === '{') d++;
+    else if (c === ')' || c === '}') d--;
+    else if (d === 0 && i > ini && c === ' ' && signos.test(s[i + 1] || '') && s[i + 2] === ' ') {
+      out.push(s.slice(ini, i)); ini = i + 1;
+    }
+  }
+  out.push(s.slice(ini));
+  return out.map((t) => t.trim()).filter(Boolean);
+}
+
+// Como renderMath, pero si no cabe en el ancho baja a la línea siguiente (antes del «=»
+// y, si hace falta, antes de un «+»/«−»). Si aun así no cabe, fichas/Encajar.jsx la reduce.
+// Lo usan las fichas imprimibles (hoja del PDF y modo pizarra).
+export function renderMathPartible(text, isMobile, fontSize) {
+  if (text == null) return null;
+  const miembros = cortar(String(text), /=/).map((m) => cortar(m, /[+−-]/));
+  if (miembros.length < 2 && miembros[0]?.length < 2) return renderMath(text, isMobile, fontSize);
+  const trozo = { display: 'inline-block', whiteSpace: 'nowrap', verticalAlign: 'middle' };
+  return (
+    <span style={{ display: 'inline-block', maxWidth: '100%', fontFamily: '"Cambria Math", "Times New Roman", Georgia, serif', fontSize: fontSize || (isMobile ? '1.2rem' : '1.4rem'), lineHeight: 1.5, verticalAlign: 'middle', whiteSpace: 'normal' }}>
+      {miembros.map((terminos, i) => (
+        <React.Fragment key={i}>
+          {i > 0 && ' '}
+          {/* Un miembro: si cabe entero va en un bloque (el corte cae en el «=») */}
+          <span style={{ display: 'inline-block', maxWidth: '100%', verticalAlign: 'middle' }}>
+            {terminos.map((t, j) => (
+              <React.Fragment key={j}>
+                {j > 0 && ' '}
+                <span style={trozo}>{renderNodes(t, isMobile, `p${i}-${j}`)}</span>
+              </React.Fragment>
+            ))}
+          </span>
+        </React.Fragment>
+      ))}
+    </span>
+  );
+}
+
 export function renderMath(text, isMobile, fontSize) {
   if (text == null) return null;
   return (

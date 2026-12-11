@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ejemplosDeTema, motorMathWorld as motor } from './catalogoTemas';
+import { ejemplosDeTema, motorTemas as motor } from './catalogoTemas';
 import { IDEAS } from './ideasTeoria';
 import { barajar } from '../utils/normalizarPreguntas';
 import { btn, card } from './ui';
@@ -7,9 +7,9 @@ import { btn, card } from './ui';
 // Ideas clave + un ejemplo resuelto de cada tipo (Matemáticas) o preguntas resueltas (resto)
 export default function Teoria({ tema }) {
     const [vuelta, setVuelta] = useState(0);
-    const ejemplos = useMemo(() => (tema.clase === 'mates' ? ejemplosDeTema(tema) : []), [tema, vuelta]); // eslint-disable-line react-hooks/exhaustive-deps
+    const ejemplos = useMemo(() => (tema.ejercicios ? ejemplosDeTema(tema) : []), [tema, vuelta]); // eslint-disable-line react-hooks/exhaustive-deps
     const resueltas = useMemo(() => (tema.clase === 'banco' ? barajar(tema.preguntas).slice(0, 5) : []), [tema, vuelta]); // eslint-disable-line react-hooks/exhaustive-deps
-    const fuentes = tema.clase === 'mates' ? [...new Set(tema.ejercicios.map(e => e.fuente))].filter(f => IDEAS[f]) : [];
+    const fuentes = tema.ejercicios ? [...new Set(tema.ejercicios.map(e => e.fuente))].filter(f => IDEAS[f]) : [];
     return (
         <div style={{ display: 'grid', gap: 14 }}>
             {fuentes.map(f => <div key={f} style={card}><h3 style={{ margin: '0 0 8px' }}>💡 {motor.fuentes[f].nombre}</h3><ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.7 }}>{IDEAS[f].filter(x => !x.startsWith('Segundo grado') || tema.ejercicios.some(e => /segundoGrado|bicuad|probAreas|Avz/.test(e.tipo))).map(x => <li key={x}>{x}</li>)}</ul></div>)}

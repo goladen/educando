@@ -1,9 +1,12 @@
 // ─────────────────────────────────────────────────────────────────────────────
 //  TEMAS (/temas): «soy profe de 2.º ESO, hoy toca ecuaciones». No duplica contenido:
 //   · Matemáticas → colecciones de fichas (fichas/catalogo.js), con ejercicios generados
+//   · Inglés, Francés, Historia, Biología, Geografía, Lengua y Música → colecciones de fichas de
+//     materias (fichas/motorMaterias.jsx), también con ejercicios generados (se cargan aparte)
 //   · Lengua, idiomas y Tecnología → bancos de PiKT que llevan curso y tema
 //  Si se añade una colección o un tema a los bancos, aparece aquí solo.
 // ─────────────────────────────────────────────────────────────────────────────
+import { createElement } from 'react';
 import { CATALOGO_MATES } from '../fichas/catalogo';
 import { FUENTES, motorMathWorld } from '../fichas/motorMathWorld';
 import { cargarPreguntasPikt, ETIQUETAS_PIKT } from '../bancoPreguntas/recursosPikt';
@@ -27,11 +30,21 @@ const APP_FUENTE = {
     funciones: ['/funciones', 'Funciones'], geoAnalitica: ['/geometria_analitica', 'Geometría analítica'],
 };
 
+// Fuentes de las materias (Inglés, Historia…): llegan con cargarTemas(), en su propio chunk
+let FUENTES_MATERIAS = {};
+const fuenteDe = (id) => FUENTES[id] || FUENTES_MATERIAS[id];
+const delegar = (nombre) => function Delegado(props) {
+    const C = fuenteDe(props.ap?.fuente)?.[nombre];
+    return C ? createElement(C, props) : null;
+};
+/** Enunciado y solución de cualquier apartado (Matemáticas o materias). */
+export const motorTemas = { Enunciado: delegar('Enunciado'), Solucion: delegar('Solucion'), get fuentes() { return { ...FUENTES_MATERIAS, ...FUENTES }; } };
+
 const slug = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 export const claveEj = (e) => `m:${e.fuente}.${e.tipo}`;
-const limpiarLabel = (s) => String(s || '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
+const limpiarLabel = (s) => String(s || '').replace(/^[^\p{L}\p{N}¿¡]+/u, '').trim();
 export const nombreEj = (e) => {
-    const f = FUENTES[e.fuente];
+    const f = fuenteDe(e.fuente);
     return `${f?.nombre || e.fuente}: ${limpiarLabel(f?.tipos?.[e.tipo]?.label) || e.tipo}`;
 };
 
@@ -63,7 +76,35 @@ const temasMates = () => CATALOGO_MATES.map(c => {
         cursos: c.cursos.map(x => x.replace(/\D/g, '')), emoji: FUENTES[c.temas[0]]?.emoji || '🔢',
         ejercicios: c.ejercicios, apps,
         ficha: `${c.etapa === 'primaria' ? '/primaria/fichas' : '/fichas'}?col=${c.id}`,
+        generador: { coleccion: c.id }, // BotonFichas (generador PDF de Math World)
     };
+});
+
+// Colecciones de fichas de materias → temas. Clave de MATERIAS_FICHAS → materia de los filtros
+const MATERIA_FICHAS = { biologia: 'biologia', geografia: 'geografia', sintaxis: 'lengua', musica: 'musica', ingles: 'ingles', frances: 'frances', historia: 'historia' };
+const APP_MATERIA = {
+    biologia: ['/biologia', 'Biología'], geografia: ['/geografia', 'Geografía'],
+    sintaxis: ['/sintaxis', 'Sintaxis'], ortografia: ['/lengua', 'Lengua'], morfologia: ['/lengua', 'Lengua'], lexico: ['/lengua', 'Lengua'],
+    musica: ['/musica', 'Música'], tiempos: ['/idiomas', 'Idiomas'], inglesBanco: ['/idiomas', 'Idiomas'], irregulares: ['/irregular_verbs', 'Irregular Verbs'],
+    conjugaison: ['/idiomas', 'Idiomas'], vocabulaireFr: ['/idiomas', 'Idiomas'], syntaxeFr: ['/idiomas', 'Idiomas'], francesBanco: ['/idiomas', 'Idiomas'],
+    imperios: ['/imperios', 'Imperios'], personajes: ['/geohistoria', 'Geografía e Historia'],
+};
+const temasMaterias = (mod) => Object.entries(mod.MATERIAS_FICHAS).flatMap(([clave, m]) => {
+    const motor = mod.motorMateria(clave);
+    if (!motor) return [];
+    Object.assign(FUENTES_MATERIAS, motor.fuentes);
+    const materia = MATERIA_FICHAS[clave] || clave;
+    return (motor.catalogo || []).map(c => {
+        const apps = new Map();
+        c.ejercicios.forEach(e => { const a = APP_MATERIA[e.fuente]; if (a && !apps.has(a[0])) apps.set(a[0], a[1]); });
+        return {
+            id: c.id, clase: 'materia', materia, titulo: c.titulo, desc: c.desc, etapa: ETAPA_MATES[c.etapa],
+            cursos: c.cursos.map(x => x.replace(/\D/g, '')), emoji: m.opts.emoji || ETIQUETAS_PIKT.MATERIAS[materia]?.emoji || '📘',
+            ejercicios: c.ejercicios, apps: [...apps].map(([ruta, nombre]) => ({ ruta, nombre })),
+            ficha: `${m.opts.ruta}?col=${c.id}`,
+            generador: { materia: clave, coleccion: c.id }, // BotonFichas (generador PDF de la materia)
+        };
+    });
 });
 
 const temasBanco = (preguntas) => {
@@ -106,13 +147,15 @@ let promesa = null;
 /** Todos los temas. Si fallan los bancos, al menos salen los de Matemáticas. */
 export function cargarTemas() {
     if (!promesa) {
-        promesa = cargarPreguntasPikt().then(temasBanco).catch(e => { console.warn('[Temas]', e); promesa = null; return []; })
-            .then(b => [...temasMates(), ...b]);
+        const banco = cargarPreguntasPikt().then(temasBanco).catch(e => { console.warn('[Temas]', e); promesa = null; return []; });
+        const materias = import('../fichas/motorMaterias').then(temasMaterias).catch(e => { console.warn('[Temas]', e); promesa = null; return []; });
+        promesa = Promise.all([materias, banco]).then(([m, b]) => [...temasMates(), ...m, ...b]);
     }
     return promesa;
 }
 
-export const nombreMateria = (m) => ETIQUETAS_PIKT.MATERIAS[m]?.label || m;
+const OTRAS_MATERIAS = { musica: 'Música' };
+export const nombreMateria = (m) => ETIQUETAS_PIKT.MATERIAS[m]?.label || OTRAS_MATERIAS[m] || m;
 export const textoCurso = (t) => (CURSOS[t.etapa] && t.cursos.length === CURSOS[t.etapa].length && t.cursos.length > 2
     ? `Toda la ${ETAPAS[t.etapa]}`
     : `${t.cursos.map(c => `${c}.º`).join(', ')} ${ETAPAS[t.etapa]}`);
@@ -132,7 +175,7 @@ const contenidoEj = (e) => ({ clave: claveEj(e), nombre: nombreEj(e), ej: { fuen
 
 /** Un apartado que se puede corregir solo (null si este tipo no tiene respuesta comprobable). */
 function generarItem(e, vistos) {
-    const f = FUENTES[e.fuente];
+    const f = fuenteDe(e.fuente);
     if (!f?.tipos?.[e.tipo]) return null;
     const ej = { ...e, catProb: e.catProb || f.categorias?.(e.tipo)?.[0]?.[0] || 'todos' };
     for (let i = 0; i < 12; i++) {
@@ -168,7 +211,7 @@ const itemBanco = (p) => ({
     tipo: 'opciones', pregunta: p.pregunta, correcta: p.respuesta, opciones: barajar([p.respuesta, ...p.incorrectas]),
     contenido: { clave: `b:${p.materia}|${p.tema}`, nombre: `${nombreMateria(p.materia)}: ${p.tema}` },
 });
-export const itemsDeTema = (tema, n) => (tema.clase === 'mates'
+export const itemsDeTema = (tema, n) => (tema.ejercicios
     ? itemsDeEjercicios(tema.ejercicios, n) : barajar(tema.preguntas).slice(0, n).map(itemBanco));
 
 /** Repaso: primero las preguntas falladas y después ejercicios nuevos de los contenidos flojos. */
@@ -189,7 +232,8 @@ export function ejemplosDeTema(tema) {
     const vistos = new Set();
     return (tema.ejercicios || []).filter(e => { const k = claveEj(e); if (vistos.has(k)) return false; vistos.add(k); return true; })
         .map(e => {
-            const f = FUENTES[e.fuente];
+            const f = fuenteDe(e.fuente);
+            if (!f) return null;
             try {
                 const ap = f.generarApartados({ ...e, catProb: e.catProb || f.categorias?.(e.tipo)?.[0]?.[0] || 'todos' }, 1)?.[0];
                 return ap ? { nombre: nombreEj(e), titulo: f.titulos?.[e.tipo] || '', ap: { ...ap, fuente: e.fuente } } : null;
@@ -212,6 +256,47 @@ function textoDeApartado(p) {
 export function preguntasDeTema(tema) {
     if (tema.clase === 'banco') return tema.preguntas.map(p => ({ pregunta: p.pregunta, respuesta: p.respuesta, incorrectas: p.incorrectas, clave: `b:${p.materia}|${p.tema}`, nombre: `${nombreMateria(p.materia)}: ${p.tema}` }));
     const out = new Map();
+    if (tema.clase === 'materia') {
+        // Apartados de una sola respuesta y sin imagen: valen como pregunta A-D. Si la respuesta es escrita,
+        // las opciones incorrectas salen de las respuestas de otros apartados del mismo tipo.
+        tema.ejercicios.forEach(e => {
+            const f = fuenteDe(e.fuente);
+            if (!f) return;
+            let aps = [];
+            try { aps = f.generarApartados({ ...e, catProb: e.catProb || f.categorias?.(e.tipo)?.[0]?.[0] || 'todos' }, 10); } catch (err) { console.warn('[Temas]', e, err); }
+            const lote = [];
+            aps.forEach(ap => {
+                const r = f.respuestas(ap);
+                if (r.length !== 1 || ap.img || (ap.v && !ap.v.soloSolucion) || ap.sis || ap.m) return;
+                const q = r[0];
+                const v = Array.isArray(q.v) ? q.v[0] : q.v;
+                if (v != null && typeof v === 'object') return;
+                const correcta = String(q.tipo === 'opcion' ? v : (q.vTxt ?? v ?? '')).split(/\s+\/\s+/)[0].trim();
+                let malas = (q.tipo === 'opcion' ? (q.opciones || []).filter(o => o !== q.v) : (q.distractores || [])).map(String);
+                // Lista «a) … b) …» del papel dentro del enunciado: sus elementos son las opciones
+                const lista = [...String(ap.e || '').matchAll(/(?:^|\s)[a-h]\)\s+(.+?)(?=\s+[a-h]\)\s|$)/gs)].map(m => m[1].trim());
+                let enun = String(ap.e || '');
+                if (lista.length >= 2) {
+                    enun = enun.replace(/(?:^|\s)a\)\s[\s\S]*$/, '').trim();
+                    if (!(q.tipo === 'opcion' && q.opciones?.length)) {
+                        if (/^[a-h]+$/i.test(correcta) || !lista.includes(correcta)) return; // ordenar letras: no vale como A-D
+                        malas = lista.filter(x => x !== correcta);
+                    }
+                    if (!enun && malas.length < 3) return; // el enunciado era solo la lista (¿cuál fue antes?)
+                }
+                const titulo = f.titulos?.[e.tipo] || '';
+                const pregunta = [titulo && !enun.includes(titulo) ? titulo.replace(/[.:]+$/, ':') : '', enun, q.etiqueta ? `→ ${q.etiqueta}` : ''].filter(Boolean).join(' ').trim();
+                if (!correcta || /^[a-h]{2,}$/i.test(correcta) || correcta.length > 110 || pregunta.length > 260 || out.has(pregunta)) return;
+                lote.push({ pregunta, correcta, malas });
+            });
+            const pool = [...new Set(lote.map(x => x.correcta))];
+            lote.forEach(({ pregunta, correcta, malas }) => {
+                const otras = malas.length >= 3 ? malas : [...new Set([...malas, ...barajar(pool.filter(x => x !== correcta && !malas.includes(x)))])];
+                if (otras.length >= 3 && !out.has(pregunta)) out.set(pregunta, { pregunta, respuesta: correcta, incorrectas: barajar(otras).slice(0, 3), ...contenidoEj(e) });
+            });
+        });
+        return [...out.values()];
+    }
     tema.ejercicios.forEach(e => {
         generarPreguntasMates([{ tema: e.fuente, tipo: e.tipo }], Math.min(8, Math.max(4, e.n || 4)), { nivel: e.nivel || 1, numerico: false, maxNum: 9999 }).forEach(p => {
             const pregunta = textoDeApartado(p);

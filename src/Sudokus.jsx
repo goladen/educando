@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ArrowLeft, Play, RefreshCw, CheckCircle, BrainCircuit, Lock, Grid3X3, Eraser, Edit3, Clock } from 'lucide-react';
 import Confetti from 'react-confetti';
+import { isValidSudokuPlacement, generateSudoku } from './utils/sudoku';
 
 // ══════════════════════════════════════════════════════════════════════════════
 // 1. CONECTA LOS PUNTOS (FLOW FREE) - INTACTO
@@ -143,55 +144,7 @@ function ConectaPuntos({ levelData, onWin, onVolver }) {
 // 2. SUDOKU PROFESIONAL (UX Avanzada, Notas, Teclado, Highlighting)
 // ══════════════════════════════════════════════════════════════════════════════
 
-const isValidSudokuPlacement = (board, r, c, num) => {
-    for (let i = 0; i < 9; i++) {
-        if (board[r][i] === num && i !== c) return false;
-        if (board[i][c] === num && i !== r) return false;
-    }
-    const startR = Math.floor(r / 3) * 3;
-    const startC = Math.floor(c / 3) * 3;
-    for (let i = 0; i < 3; i++) {
-        for (let j = 0; j < 3; j++) {
-            if (board[startR + i][startC + j] === num && (startR + i !== r || startC + j !== c)) return false;
-        }
-    }
-    return true;
-};
-
-const solveSudoku = (board) => {
-    for (let r = 0; r < 9; r++) {
-        for (let c = 0; c < 9; c++) {
-            if (board[r][c] === 0) {
-                const nums = [1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5);
-                for (let n of nums) {
-                    if (isValidSudokuPlacement(board, r, c, n)) {
-                        board[r][c] = n;
-                        if (solveSudoku(board)) return true;
-                        board[r][c] = 0;
-                    }
-                }
-                return false;
-            }
-        }
-    }
-    return true;
-};
-
-const generateSudoku = (difficulty) => {
-    let board = Array(9).fill(0).map(() => Array(9).fill(0));
-    solveSudoku(board);
-    let initialBoard = board.map(row => [...row]);
-    let cellsToRemove = difficulty === 'FÁCIL' ? 35 : difficulty === 'MEDIO' ? 45 : 55;
-    while (cellsToRemove > 0) {
-        let r = Math.floor(Math.random() * 9);
-        let c = Math.floor(Math.random() * 9);
-        if (initialBoard[r][c] !== 0) {
-            initialBoard[r][c] = 0;
-            cellsToRemove--;
-        }
-    }
-    return { initial: initialBoard, full: board };
-};
+// Motor del sudoku en utils/sudoku.js (compartido con las fichas de Misterios y pasatiempos)
 
 const formatTime = (secs) => {
     const m = Math.floor(secs / 60).toString().padStart(2, '0');

@@ -105,14 +105,15 @@ function sentarAlumnos(puestos, chicas, estatura) {
 /**
  * El aula con `alumnos` puestos colocados según `distribucion` (clave de DISTRIBUCIONES).
  * `conAlumnos`: sienta a los alumnos (`chicas` de ellos son chicas) de `estatura` media; `profe`: 'profesora' | 'profesor'.
+ * `enEdificio`: el aula va dentro del instituto (instituto.js): sin el pasillo inventado (lo pone el edificio).
  */
-export function montarAula({ alumnos = 24, distribucion = 'parejas', conAlumnos = true, chicas = 12, estatura = 1.6, profe = 'profesora' } = {}) {
+export function montarAula({ alumnos = 24, distribucion = 'parejas', conAlumnos = true, chicas = 12, estatura = 1.6, profe = 'profesora', enEdificio = false } = {}) {
     const d = DISTRIBUCIONES[distribucion] || DISTRIBUCIONES.parejas;
     ESC = +Math.max(0.66, Math.min(1, estatura / 1.62)).toFixed(3);
     const puestos = d.colocar(Math.max(0, Math.min(d.max, Math.round(alumnos) || 0)));
     const personas = conAlumnos ? sentarAlumnos(puestos, chicas, estatura) : [];
     personas.push({ id: 'profe', profe: true, sexo: profe === 'profesor' ? 'chico' : 'chica', semilla: profe === 'profesor' ? 41 : 57, estatura: profe === 'profesor' ? 1.76 : 1.67, x: 4.35, z: -7.75, giro: 0, asiento: 0.465, pz: 0.3, sentado: false });
-    return {
+    const aula = {
         personas,
         nombre: 'Nuestra clase',
         exterior: 'ciudad',
@@ -124,7 +125,7 @@ export function montarAula({ alumnos = 24, distribucion = 'parejas', conAlumnos 
         muros: [
             pared([0, -LARGO], [ANCHO, -LARGO], BAJO, 0),                                                  // pizarra
             pared([0, -LARGO], [0, 0], BAJO, 1, { huecos: [ventana(1.0), ventana(4.2)] }),                // ventanas
-            pared([0, 0], [ANCHO, 0], BAJO, 1),                                                           // fondo
+            pared([0, 0], [ANCHO, 0], BAJO, 1, enEdificio ? { otro: ARRIBA, otroBajo: BAJO } : {}),        // fondo (detrás, otra aula)
             pared([ANCHO, -LARGO], [ANCHO, 0], BAJO, 0, { otro: ARRIBA, otroBajo: BAJO, huecos: [puerta(2.4), puerta(7.35)] }), // pasillo
             // pasillo
             pared([ANCHO + 2.5, -LARGO], [ANCHO + 2.5, 0], BAJO, 0, { huecos: [ventana(1.5), ventana(5.0)] }),
@@ -176,6 +177,19 @@ export function montarAula({ alumnos = 24, distribucion = 'parejas', conAlumnos 
             { id: 'clase', x: 4.17, z: -7.1, titulo: 'Nuestra clase', texto: 'Aquí va lo que queráis contar del aula: el curso, las asignaturas que se dan, la pizarra digital o los proyectos que hacéis.' },
             { id: 'pasillo', x: ANCHO + 1.25, z: -6.2, titulo: 'El pasillo', texto: 'Desde aquí se sigue al resto del cole. Más adelante se podrán añadir más aulas, la biblioteca o el gimnasio.' },
         ],
+    };
+    if (!enEdificio) return aula;
+    // Dentro del instituto: fuera el pasillo inventado (sala, sus 3 paredes, banco, planta y su punto «i»);
+    // al fondo del pasillo real hay un despacho: nada de huecos ni pedestales delante de él
+    const enPasillo = (x, z) => x > ANCHO && z < -5.3;
+    return {
+        ...aula,
+        salas: aula.salas.filter(s => s.id !== 'pasillo'),
+        muros: aula.muros.slice(0, 4),
+        muebles: aula.muebles.filter(m => m.tipo !== 'banco' && !(m.tipo === 'planta' && m.x > ANCHO)),
+        huecosObjetos: aula.huecosObjetos.filter(h => !enPasillo(h.x, h.z)),
+        pedestales: aula.pedestales.filter(h => !enPasillo(h.x, h.z)),
+        info: aula.info.filter(i => i.id !== 'pasillo'),
     };
 }
 

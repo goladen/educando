@@ -16,6 +16,7 @@ import Teoria from './Teoria';
 import { BotonCopiar, btn, card, chip, campo, C, PedirNombre, SelectorPerfil } from './ui';
 
 const ModalPdfRecurso = lazy(() => import('../components/ModalPdfRecurso'));
+const BotonFichas = lazy(() => import('../components/BotonFichas'));
 const LS = 'pikt_temas_filtro';
 const leerFiltro = () => { try { return { etapa: 'eso', curso: '', materia: '', ...JSON.parse(localStorage.getItem(LS) || '{}') }; } catch { return { etapa: 'eso', curso: '', materia: '' }; } };
 // En la Vista Alumno del profesor las rutas llevan delante /alumno (ver ProfesorDashboard)
@@ -104,6 +105,7 @@ function Lista({ temas, ir }) {
 
 function PaginaTema({ tema, vista, ir, onJugar }) {
     const [pdf, setPdf] = useState(null);
+    const [fichas, setFichas] = useState(null); // generador PDF abierto encima: { coleccion, materia?, nuevaInicial? }
     const [fin, setFin] = useState(null);
     const [ronda, setRonda] = useState(0);
     const [aviso, setAviso] = useState('');
@@ -141,14 +143,23 @@ function PaginaTema({ tema, vista, ir, onJugar }) {
                 <h1 style={{ margin: '12px 0 4px', fontSize: '1.6rem' }}>{tema.emoji} {tema.titulo}</h1>
                 <div style={{ color: C, fontWeight: 700 }}>{nombreMateria(tema.materia)} · {textoCurso(tema)}</div>
                 <p style={{ margin: '6px 0 12px', color: '#475569' }}>{tema.desc}</p>
-                {tema.clase === 'mates' && <p style={{ margin: '0 0 12px', fontSize: '0.88rem', color: '#64748b' }}>Contenidos: {[...new Set(tema.ejercicios.map(nombreEj))].join(' · ')}</p>}
+                {tema.ejercicios && <p style={{ margin: '0 0 12px', fontSize: '0.88rem', color: '#64748b' }}>Contenidos: {[...new Set(tema.ejercicios.map(nombreEj))].join(' · ')}</p>}
                 <SelectorPerfil />
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))', gap: 12 }}>
-                {tarjeta('📖', tema.clase === 'mates' ? 'Teoría' : 'Ejemplos', tema.clase === 'mates' ? 'Ideas clave y ejemplos resueltos paso a paso.' : 'Preguntas del tema ya resueltas.', '#0284c7', () => ir(`${tema.id}/teoria`), 'Ver')}
+                {tarjeta('📖', tema.ejercicios ? 'Teoría' : 'Ejemplos', tema.ejercicios ? 'Ideas clave y ejemplos resueltos paso a paso.' : 'Preguntas del tema ya resueltas.', '#0284c7', () => ir(`${tema.id}/teoria`), 'Ver')}
                 {tarjeta('✏️', 'Práctica', 'Ejercicios que se corrigen al momento.', '#7c3aed', () => ir(`${tema.id}/practica`), 'Practicar')}
                 {tarjeta('🎮', 'Juego', 'Elige el juego: todos usan preguntas de este tema.', '#db2777', () => (perfilActual() ? jugar() : ir(`${tema.id}/jugar`)), 'Jugar')}
-                {tarjeta('🖨️', 'Ficha', 'PDF con soluciones, para imprimir o proyectar.', '#c2410c', tema.ficha || (() => setPdf(recursoParaJugar(tema.id, tema.titulo, preguntasDeTema(tema)))), 'Abrir ficha')}
+                {tema.generador
+                    ? <div style={{ ...card, borderTop: '5px solid #c2410c', display: 'flex', flexDirection: 'column' }}>
+                        <div style={{ fontSize: '2rem' }}>🖨️</div><h3 style={{ margin: '4px 0' }}>Ficha PDF</h3>
+                        <p style={{ margin: '0 0 12px', color: '#475569', flex: 1 }}>Ejercicios nuevos cada vez, con soluciones. Puedes cambiarlos antes de imprimir.</p>
+                        <div style={{ display: 'grid', gap: 6 }}>
+                            <button style={btn('#c2410c')} onClick={() => setFichas(tema.generador)}>📄 Ficha lista</button>
+                            <button style={btn('#c2410c', false)} onClick={() => setFichas({ ...tema.generador, nuevaInicial: true })}>✏️ Personalizar</button>
+                        </div>
+                    </div>
+                    : tarjeta('🖨️', 'Ficha', 'PDF con soluciones, para imprimir o proyectar.', '#c2410c', () => setPdf(recursoParaJugar(tema.id, tema.titulo, preguntasDeTema(tema))), 'Abrir ficha')}
                 {tarjeta('📝', 'Prueba', '10 preguntas y la nota al final.', '#15803d', () => ir(`${tema.id}/prueba`), 'Empezar')}
                 {tema.apps.length > 0 && <div style={{ ...card, borderTop: '5px solid #0e7490', display: 'flex', flexDirection: 'column' }}>
                     <div style={{ fontSize: '2rem' }}>🧰</div><h3 style={{ margin: '4px 0' }}>Herramienta</h3>
@@ -170,10 +181,12 @@ function PaginaTema({ tema, vista, ir, onJugar }) {
                 <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                     <button style={btn()} onClick={() => ir(`crear?tema=${tema.id}`)}>🧭 Crear secuencia con este tema</button>
                     <BotonCopiar color="#0284c7" texto={`${window.location.origin}/temas/${tema.id}`}>🔗 Copiar enlace del tema</BotonCopiar>
+                    <a style={btn('#c2410c', false)} href={`/pdf?tema=${encodeURIComponent(tema.id)}`}>🖨️ Ver en el generador PDF</a>
                     {invasores && <a style={btn('#0e7490', false)} href={invasores}>👾 Invasión Pi</a>}
                 </div>
             </div>
             {pdf && <Suspense fallback={null}><ModalPdfRecurso recurso={pdf} onClose={() => setPdf(null)} /></Suspense>}
+            {fichas && <Suspense fallback={null}><BotonFichas key={JSON.stringify(fichas)} abiertoInicial {...fichas} onCerrar={() => setFichas(null)} /></Suspense>}
         </>
     );
 }

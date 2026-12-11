@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ArrowLeft, Play, RefreshCw, CheckCircle, BrainCircuit, Lock, Grid3X3, Eraser, Edit3, Clock, Lightbulb } from 'lucide-react';
 import Confetti from 'react-confetti';
+import { isValidSudokuPlacement, generateSudoku } from './utils/sudoku';
 import SwitchOn from './SwitchOn';
 import { getProgreso, marcarNivelCompletado, cargarProgresoFirebase, guardarProgresoFirebase } from './utils/retosProgreso';
 import { guardarRegistroLocal } from './utils/registrosLocales';
@@ -9,7 +10,7 @@ import PantallaReto from './components/retos/PantallaReto';
 import FinReto from './components/retos/FinReto';
 
 // ─── NIVELES DEL JUEGO (Tableros) ─────────────────────────────────────────────
-const LEVELS = [
+export const LEVELS = [
     {
         id: 1,
         type: 'grid',
@@ -101,7 +102,7 @@ function useAudio() {
 }
 
 // ─── COMPONENTE DEL JUEGO "CONECTA PUNTOS" ────────────────────────────────────
-function ConectaPuntos({ levelData, onWin, onVolver, isLastLevel, onComplete }) {
+export function ConectaPuntos({ levelData, onWin, onVolver, isLastLevel, onComplete }) {
     const [paths, setPathsState] = useState({});
     const [isWon, setIsWon] = useState(false);
 
@@ -381,7 +382,7 @@ function ConectaPuntos({ levelData, onWin, onVolver, isLastLevel, onComplete }) 
 // ─── COMPONENTE NIVEL LIBRE (dibujo sobre círculo) ───────────────────────────
 const CX = 50, CY = 50, CR = 44, SNAP = 5, MIN_DIST = 1.2;
 
-function ConectaLibre({ levelData, onWin, onVolver, isLastLevel, onComplete }) {
+export function ConectaLibre({ levelData, onWin, onVolver, isLastLevel, onComplete }) {
     const [pathsState, setPathsState] = useState({});
     const pathsRef   = useRef({});
     const activeRef  = useRef(null);
@@ -606,48 +607,7 @@ function ConectaLibre({ levelData, onWin, onVolver, isLastLevel, onComplete }) {
 }
 
 // ─── MOTOR DE SUDOKU ──────────────────────────────────────────────────────────
-const isValidSudokuPlacement = (board, r, c, num) => {
-    for (let i = 0; i < 9; i++) {
-        if (board[r][i] === num && i !== c) return false;
-        if (board[i][c] === num && i !== r) return false;
-    }
-    const sr = Math.floor(r / 3) * 3, sc = Math.floor(c / 3) * 3;
-    for (let i = 0; i < 3; i++)
-        for (let j = 0; j < 3; j++)
-            if (board[sr + i][sc + j] === num && (sr + i !== r || sc + j !== c)) return false;
-    return true;
-};
-
-const solveSudoku = (board) => {
-    for (let r = 0; r < 9; r++) {
-        for (let c = 0; c < 9; c++) {
-            if (board[r][c] === 0) {
-                const nums = [1,2,3,4,5,6,7,8,9].sort(() => Math.random() - 0.5);
-                for (let n of nums) {
-                    if (isValidSudokuPlacement(board, r, c, n)) {
-                        board[r][c] = n;
-                        if (solveSudoku(board)) return true;
-                        board[r][c] = 0;
-                    }
-                }
-                return false;
-            }
-        }
-    }
-    return true;
-};
-
-const generateSudoku = (difficulty) => {
-    const board = Array(9).fill(0).map(() => Array(9).fill(0));
-    solveSudoku(board);
-    const initial = board.map(row => [...row]);
-    let remove = difficulty === 'FÁCIL' ? 35 : difficulty === 'MEDIO' ? 45 : 55;
-    while (remove > 0) {
-        const r = Math.floor(Math.random() * 9), c = Math.floor(Math.random() * 9);
-        if (initial[r][c] !== 0) { initial[r][c] = 0; remove--; }
-    }
-    return { initial, full: board };
-};
+// Motor del sudoku en utils/sudoku.js (compartido con las fichas de Misterios y pasatiempos)
 
 const fmtTime = (s) => `${Math.floor(s/60).toString().padStart(2,'0')}:${(s%60).toString().padStart(2,'0')}`;
 

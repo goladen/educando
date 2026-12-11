@@ -1,6 +1,6 @@
 import React from 'react';
 import { leerNumeroEs } from '../generadorProblemasNumeros';
-import { renderMath } from '../utils/MathRender';
+import { renderMath, renderMathPartible } from '../utils/MathRender';
 import { leerNumero } from '../unidades/magnitudes.js';
 import { Llave, Paso as PasoSistema } from '../sistemas/UISistemas.jsx';
 
@@ -120,7 +120,7 @@ export const comprobador = (q) => (valor) => {
 // ── Fuente a partir de la definición ─────────────────────────────────────────
 // Paso de la solución: texto o { m } en notación matemática
 const esPasoSistema = (p) => p && typeof p === 'object' && (p.t || p.sis || p.mat || Array.isArray(p.m));
-const Paso = ({ p, size }) => (esPasoSistema(p) ? <PasoSistema p={p} size={size} /> : p && typeof p === 'object' ? renderMath(p.m, false, size) : <>{p}</>);
+const Paso = ({ p, size }) => (esPasoSistema(p) ? <PasoSistema p={p} size={size} /> : p && typeof p === 'object' ? renderMathPartible(p.m, false, size) : <>{p}</>);
 const PasosLinea = ({ pasos, size }) => (pasos.some(esPasoSistema) ? pasos.map((p, i) => <div key={i} style={{ marginTop: 2 }}><Paso p={p} size={size} /></div>) : <PasosSeguidos pasos={pasos} size={size} />);
 const PasosSeguidos = ({ pasos, size }) => pasos.map((p, i) => <React.Fragment key={i}>{i > 0 && ' · '}<Paso p={p} size={size} /></React.Fragment>);
 
@@ -149,7 +149,7 @@ export const crearFuente = (def) => {
         const texto = ap.sis
             ? <div style={{ color: '#2c3e50', fontWeight: 600 }}>{ap.pre && <div style={{ fontSize: `calc(${size} * 0.62)`, marginBottom: 4 }}>{ap.pre}</div>}<Llave filas={ap.sis} size={`calc(${size} * 0.92)`} /></div>
             : ap.m
-            ? <span style={{ color: '#2c3e50', fontWeight: 600 }}>{renderMath(ap.m, false, `calc(${size} * 0.95)`)}</span>
+            ? <span style={{ color: '#2c3e50', fontWeight: 600 }}>{renderMathPartible(ap.m, false, `calc(${size} * 0.95)`)}</span>
             : ap.largo
             ? <p style={{ margin: 0, fontSize: `calc(${size} * 0.62)`, lineHeight: 1.5, color: '#2c3e50', fontWeight: 600, whiteSpace: 'pre-line' }}>{ap.e}</p>
             : <span style={{ fontSize: `calc(${size} * 0.8)`, fontWeight: 800, color: '#2c3e50', whiteSpace: 'pre-line' }}>{ap.e}</span>;

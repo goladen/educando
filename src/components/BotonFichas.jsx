@@ -6,15 +6,16 @@ import React, { useState, lazy, Suspense } from 'react';
 //    materia: 'biologia' | 'geografia' | 'sintaxis' | 'musica'  → FichasMaterias
 //    tema:    tema de Math World ('geometria', 'ecuaciones'…)   → FichasMathWorld
 //    app:     herramienta con motor propio ('enigmic')          → FichasEnigmic
+//  coleccion: id de una colección del catálogo (tema de /temas) → se abre ya cargada.
 //  Con `abiertoInicial` (y opcionalmente `fichaPublicaId`) no pinta el botón:
 //  abre directamente el centro de fichas, para enlaces <ruta>?ficha=ID.
 // ─────────────────────────────────────────────────────────────────────────────
 const FichasMaterias = lazy(() => import('../FichasMaterias'));
 const FichasMathWorld = lazy(() => import('../FichasMathWorld'));
-const APPS_FICHAS = { enigmic: lazy(() => import('../FichasEnigmic')) };
+const APPS_FICHAS = { enigmic: lazy(() => import('../FichasEnigmic')), pasatiempos: lazy(() => import('../FichasPasatiempos')) };
 
 // nuevaInicial: abre directamente el editor con una ficha nueva (en vez del centro de fichas)
-export default function BotonFichas({ materia = null, tema = null, app = null, fichaPublicaId = null, abiertoInicial = false, nuevaInicial = false, onCerrar = null, color = '#7b1fa2', texto = '🖨️ Fichas para imprimir', subtexto = 'PDF para repartir y corrección en la pizarra', style = {} }) {
+export default function BotonFichas({ materia = null, tema = null, app = null, coleccion = null, fichaPublicaId = null, abiertoInicial = false, nuevaInicial = false, onCerrar = null, color = '#7b1fa2', texto = '🖨️ Fichas para imprimir', subtexto = 'PDF para repartir y corrección en la pizarra', style = {} }) {
     const [abierto, setAbierto] = useState(abiertoInicial);
     const FichasApp = app ? APPS_FICHAS[app] : null;
     const cerrar = () => { setAbierto(false); onCerrar?.(); };
@@ -36,8 +37,8 @@ export default function BotonFichas({ materia = null, tema = null, app = null, f
                         {FichasApp
                             ? <FichasApp isMobile={isMobile} fichaPublicaId={fichaPublicaId} nuevaInicial={nuevaInicial} onSalir={cerrar} />
                             : materia
-                                ? <FichasMaterias materia={materia} isMobile={isMobile} fichaPublicaId={fichaPublicaId} nuevaInicial={nuevaInicial} onSalir={cerrar} />
-                                : <FichasMathWorld tema={tema} isMobile={isMobile} fichaPublicaId={fichaPublicaId} nuevaInicial={nuevaInicial} onSalir={cerrar} />}
+                                ? <FichasMaterias materia={materia} coleccion={coleccion} isMobile={isMobile} fichaPublicaId={fichaPublicaId} nuevaInicial={nuevaInicial} onSalir={cerrar} />
+                                : <FichasMathWorld tema={tema} coleccion={coleccion} isMobile={isMobile} fichaPublicaId={fichaPublicaId} nuevaInicial={nuevaInicial} onSalir={cerrar} />}
                     </Suspense>
                 </div>
             )}

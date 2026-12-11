@@ -13,7 +13,8 @@
 // bájalo (p. ej. 0.35) si sustituyes los mp3 por una voz que ya suena terrorífica (ElevenLabs…).
 export const PROCESADO_VOZ = 1;
 
-export function crearAudio() {
+// opciones.procesadoVoz: intensidad del efecto de la voz (por defecto PROCESADO_VOZ; el Papá Noel de Navidad usa menos)
+export function crearAudio(opciones = {}) {
     let ctx = null, fx = null;
     const a = { activo: true };
     const c = () => {
@@ -186,16 +187,17 @@ export function crearAudio() {
     /** Precarga varias frases (para que no haya espera al llegar el momento). */
     a.precargarVoces = (urls) => { if (!c()) return; urls.forEach(u => cargarVoz(u).catch(() => { })); };
     /** Reproduce una frase. Devuelve una promesa con la duración (s) o null si no se pudo. */
-    a.narrar = async (url) => {
+    // opciones: recortar = quita el silencio del principio y del final; velocidad = playbackRate (más bajo = más grave)
+    a.narrar = async (url, opciones = {}) => {
         if (!a.activo) return null;
         const x = c(); if (!x) return null;
         let buf;
         try { buf = await cargarVoz(url); } catch { return null; }
         if (!a.activo) return null;
         a.callarNarrador();
-        const k = PROCESADO_VOZ;
+        const k = opciones.procesadoVoz ?? PROCESADO_VOZ;
         const s = x.createBufferSource(); s.buffer = buf;
-        s.playbackRate.value = 1 - 0.1 * k;              // más grave (y algo más lenta)
+        s.playbackRate.value = opciones.velocidad ?? 1 - 0.1 * k;  // más grave (y algo más lenta)
         const graves = x.createBiquadFilter(); graves.type = 'lowshelf'; graves.frequency.value = 220; graves.gain.value = 6 * k;
         const agudos = x.createBiquadFilter(); agudos.type = 'highshelf'; agudos.frequency.value = 5000; agudos.gain.value = -6 * k;
         const seco = x.createGain(); seco.gain.value = 1;
@@ -210,8 +212,16 @@ export function crearAudio() {
         agudos.connect(eco); eco.connect(ecoFb).connect(eco); eco.connect(ecoSal).connect(x.destination);
         // la música baja mientras habla
         if (mus) mus.master.gain.setTargetAtTime(a.volMusica * 0.3, x.currentTime, 0.2);
-        s.start();
-        const dur = buf.duration / s.playbackRate.value;
+        let ini = 0, fin = buf.duration;
+        if (opciones.recortar) {
+            const d = buf.getChannelData(0), umbral = 0.03;
+            let a0 = 0, a1 = d.length - 1;
+            while (a0 < d.length && Math.abs(d[a0]) < umbral) a0++;
+            while (a1 > a0 && Math.abs(d[a1]) < umbral) a1--;
+            ini = Math.max(0, a0 / buf.sampleRate - 0.02); fin = Math.min(buf.duration, a1 / buf.sampleRate + 0.08);
+        }
+        s.start(0, ini, fin - ini);
+        const dur = (fin - ini) / s.playbackRate.value;
         vozActual = { s, fin: () => { if (mus && a.activo) mus.master.gain.setTargetAtTime(a.volMusica, ctx.currentTime, 0.8); } };
         const yo = vozActual;
         s.onended = () => { if (vozActual === yo) { vozActual = null; yo.fin(); } };

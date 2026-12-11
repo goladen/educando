@@ -426,8 +426,8 @@ export default function InvasoresArcade({ onExit, recurso = null, varianteInicia
       if (!a) return;
       if (j.nivel > a.nivel) subio = true;
       // Progreso por contenidos: solo con un jugador (con varios no se sabe quién es quién)
-      const ult = j.historial[j.historial.length - 1];
-      if (jugadores.length === 1 && !config.mandos && ult?.pregunta && ult !== a.historial[a.historial.length - 1]) {
+      const ult = j.historial?.[j.historial.length - 1];
+      if (jugadores.length === 1 && !config.mandos && ult?.pregunta && ult !== a.ultimo) {
         const p = ult.pregunta;
         registrarRespuesta({ pregunta: p.enunciado, correcta: p.correcta, incorrectas: (p.opciones || []).filter((o) => o !== p.correcta), ok: ult.ok && !a.ultimaErronea, contenido: p.contenido, repasable: !!p.orig || !!p.contenido?.clave?.startsWith('r:') });
       }
@@ -448,7 +448,11 @@ export default function InvasoresArcade({ onExit, recurso = null, varianteInicia
     });
     previoRef.current = {
       partida: s.partida,
-      zonas: jugadores.map((j) => ({ nivel: j.nivel, puntos: j.puntos, aciertos: j.aciertos, fallos: j.fallos, cursor: j.cursor })),
+      // ultimo + ultimaErronea: para registrar en el progreso solo la respuesta nueva
+      zonas: jugadores.map((j) => ({
+        nivel: j.nivel, puntos: j.puntos, aciertos: j.aciertos, fallos: j.fallos, cursor: j.cursor,
+        ultimo: j.historial?.[j.historial.length - 1], ultimaErronea: j.ultimaErronea,
+      })),
     };
     if (subio) sfx.nivel();
   }, [jugadores, config.mandos, config.turnos, s.partida]);

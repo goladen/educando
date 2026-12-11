@@ -18,6 +18,7 @@ import { disfrazDe } from './escapeHalloween/avatares3d';
 import { crearAudio, Ambiente, Confeti, Zombi, Corazones, BarraVidaZombi, MapaMansion, TarjetaPregunta, mmss, useNarrador, idNarracionFase, Subtitulo, SelectorIdiomaEscape } from './escapeHalloween/comunes';
 import { tr, fijarIdiomaEscape, idiomaEscape } from './escapeHalloween/i18n';
 import { useLanguage } from './i18n/LanguageContext';
+import { fijarTemaEscape, temaEscape, temaInicial, recordarTema, infoTema, TEMAS_ESCAPE } from './escapeHalloween/tema';
 import { validarNombre, nombreSeguro } from './utils/filtroNombres';
 
 /**
@@ -92,7 +93,7 @@ function HostEscape({ config, usuario, onSalir }) {
                 const code = Math.random().toString(36).substring(2, 7).toUpperCase();
                 await setDoc(doc(db, 'live_games', code), {
                     codigo: code, tipoJuego: TIPO_JUEGO, estado: 'esperando', fase: 'LOBBY',
-                    titulo: tr("Escape Room de Halloween"), idioma: idiomaEscape(), etapa: config.etapa, pruebas: config.pruebas.map(pruebaParaSala),
+                    titulo: tr("Escape Room de Halloween"), idioma: idiomaEscape(), tema: temaEscape(), etapa: config.etapa, pruebas: config.pruebas.map(pruebaParaSala),
                     config: { ritmo: config.ritmo, zombi: config.zombi, minutos: config.minutos },
                     salaIdx: 0, objetivo: 0, progreso: {}, candado: null, candadoAbierto: null, pistasReveladas: 0,
                     tiempoFin: null, penalSeg: 0, tiempoAgotado: false, amuletos: [], batalla: null, ultimo: null,
@@ -721,7 +722,7 @@ function HostEscape({ config, usuario, onSalir }) {
 // =====================================================================
 //  ALUMNO (móvil)
 // =====================================================================
-function ClienteEscape({ codigo, nombre, avatarInicial, onSalir, onIdioma }) {
+function ClienteEscape({ codigo, nombre, avatarInicial, onSalir, onIdioma, onTema }) {
     const audioRef = useRef(null);
     if (!audioRef.current) audioRef.current = crearAudio();
     const audio = audioRef.current;
@@ -765,6 +766,7 @@ function ClienteEscape({ codigo, nombre, avatarInicial, onSalir, onIdioma }) {
                 unsub = onSnapshot(refSala, s => {
                     if (!s.exists()) { setError(tr("La sala se ha cerrado.")); return; }
                     onIdioma?.(s.data().idioma || 'es');   // el móvil juega en el idioma de la sala
+                    onTema?.(s.data().tema || 'HALLOWEEN'); // … y con su ambientación (Halloween o Navidad)
                     setSala(s.data());
                 }, e => setError(tr("Se ha perdido la conexión con la sala (") + e.code + tr("). Vuelve a entrar con el mismo nombre.")));
             } catch (e) { setError(tr("Error al entrar: ") + e.message); }
@@ -1051,14 +1053,28 @@ export default function EscapeHalloween({ usuario, onExit, codigoSala = null, pa
     const [semilla, setSemilla] = useState(0);
     const { idioma: idiomaWeb } = useLanguage();
     const [idiomaSala, setIdiomaSala] = useState(null);
-    // Módulo de idioma del escape room (textos, preguntas, fichas, narrador): se fija antes de pintar nada
-    fijarIdiomaEscape(pantalla === 'CLIENTE' && idiomaSala ? idiomaSala : idiomaWeb);
+    const [temaMenu, setTemaMenuState] = useState(temaInicial);       // 🎃 Halloween o 🎄 Navidad
+    const [temaSala, setTemaSala] = useState(null);                    // el de la sala en vivo (móvil del alumno)
+    const setTemaMenu = (t) => { setTemaMenuState(t); recordarTema(t); };
+    const enSalaAlumno = ['CLIENTE', 'DISFRAZ'].includes(pantalla);
+    // Módulos de idioma y de tema del escape room (textos, preguntas, fichas, narrador, sonido, 3D): se fijan antes de pintar nada
+    fijarIdiomaEscape(enSalaAlumno && idiomaSala ? idiomaSala : idiomaWeb);
+    fijarTemaEscape(enSalaAlumno && temaSala ? temaSala
+        : ['HOST', 'PIZARRA'].includes(pantalla) && configPartida ? configPartida.tema
+        : pantalla === 'CONFIG' ? (config.tema || temaMenu) : temaMenu);
+    // Entrada directa con el código de la sala (QR): se lee su idioma y su tema para el editor del disfraz
+    useEffect(() => {
+        if (!codigoSala) return;
+        getDoc(doc(db, 'live_games', String(codigoSala).toUpperCase())).then(sn => {
+            if (sn.exists()) { setIdiomaSala(sn.data().idioma || 'es'); setTemaSala(sn.data().tema || 'HALLOWEEN'); }
+        }).catch(() => { /* sin conexión: se usa el de la web */ });
+    }, [codigoSala]);
 
     const salirAlMenu = () => { setPantalla('MENU'); setSemilla(s => s + 1); };
 
     if (pantalla === 'PIZARRA' && configPartida?.partida) return <PizarraEscape key={'p' + semilla} config={configPartida} titulo={tituloPartida} onSalir={() => setPantalla(vueltaPizarra)} />;
     if (pantalla === 'HOST' && configPartida) return <HostEscape key={'h' + semilla} config={configPartida} usuario={usuario} onSalir={salirAlMenu} />;
-    if (pantalla === 'CLIENTE') return <ClienteEscape key={'c' + codigoEntrada} codigo={codigoEntrada} nombre={nombre.trim()} avatarInicial={avatar} onIdioma={setIdiomaSala} onSalir={() => { setIdiomaSala(null); if (codigoSala) onExit?.(); else salirAlMenu(); }} />;
+    if (pantalla === 'CLIENTE') return <ClienteEscape key={'c' + codigoEntrada} codigo={codigoEntrada} nombre={nombre.trim()} avatarInicial={avatar} onIdioma={setIdiomaSala} onTema={setTemaSala} onSalir={() => { setIdiomaSala(null); setTemaSala(null); if (codigoSala) onExit?.(); else salirAlMenu(); }} />;
 
     if (pantalla === 'DISFRAZ') {
         return (
@@ -1080,6 +1096,7 @@ export default function EscapeHalloween({ usuario, onExit, codigoSala = null, pa
                 const snap = await getDoc(doc(db, 'live_games', code));
                 if (!snap.exists()) { setErrorUnir(tr("No existe esa sala.")); return; }
                 if (snap.data().tipoJuego !== TIPO_JUEGO) { setErrorUnir(tr("Esa sala es de otro juego.")); return; }
+                setIdiomaSala(snap.data().idioma || 'es'); setTemaSala(snap.data().tema || 'HALLOWEEN');
                 setCodigoEntrada(code);
                 setPantalla('DISFRAZ');
             } catch (e) { setErrorUnir(tr("Error: ") + e.message); }
@@ -1115,10 +1132,10 @@ export default function EscapeHalloween({ usuario, onExit, codigoSala = null, pa
         return (
             <div className="eh-root"><Ambiente />
                 <EscapesListos onAtras={() => setPantalla('MENU')}
-                    onJugar={(c, t) => { setConfigPartida(limpiarConfig(c)); setTituloPartida(t); setVueltaPizarra('LISTOS'); setSemilla(s => s + 1); setPantalla('PIZARRA'); }}
+                    onJugar={(c, t) => { setConfigPartida(limpiarConfig({ ...c, tema: c.tema || temaMenu })); setTituloPartida(t); setVueltaPizarra('LISTOS'); setSemilla(s => s + 1); setPantalla('PIZARRA'); }}
                     onPersonalizar={(c, t) => {
                         // copia editable: mismas pruebas y las mismas preguntas fijas (si no se cambian, las fichas siguen valiendo)
-                        setConfig(limpiarConfig(JSON.parse(JSON.stringify(c))));
+                        setConfig(limpiarConfig(JSON.parse(JSON.stringify({ ...c, tema: c.tema || temaMenu }))));
                         setMetaEditor({ titulo: tr("{0} (mi versión)", [t]), publico: true, guardado: null });
                         setPantalla('CONFIG');
                     }} />
@@ -1135,7 +1152,14 @@ export default function EscapeHalloween({ usuario, onExit, codigoSala = null, pa
                     <div style={{ flex: 1 }} />
                     <SelectorIdiomaEscape />
                 </div>
-                <div className="eh-flota" style={{ fontSize: '4.5rem', marginTop: 10 }}>🎃🏚️🧟</div>
+                <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 14, flexWrap: 'wrap' }}>
+                    {Object.values(TEMAS_ESCAPE).map(t => (
+                        <button key={t.id} className={`eh-chip ${temaMenu === t.id ? 'on' : ''}`} style={{ fontSize: '1.15rem', padding: '10px 18px' }} onClick={() => setTemaMenu(t.id)}>
+                            {t.emoji} {t.nombre[idiomaEscape()]}
+                        </button>
+                    ))}
+                </div>
+                <div className="eh-flota" style={{ fontSize: '4.5rem', marginTop: 10 }}>{infoTema().emoji}{infoTema().casa}{infoTema().villano}</div>
                 <h1 className="eh-titulo" style={{ fontSize: 'clamp(2.4rem,7vw,4.2rem)' }}>{tr("La mansión del zombi")}</h1>
                 <p style={{ fontSize: '1.15rem', lineHeight: 1.55, opacity: .9 }}>
                     {tr("Escape room de Halloween para")} <b>{tr("toda la clase")}</b>{tr(". Montad las pruebas que queráis (de Matemáticas, Geografía, Biología, Historia, Lengua, Inglés… o con vuestro propio texto y un código escondido en el aula), entrad disfrazados en la mansión 3D y derrotad juntos al")} <b>{tr("zombi")}</b> {tr("en la batalla final.")}
@@ -1154,7 +1178,7 @@ export default function EscapeHalloween({ usuario, onExit, codigoSala = null, pa
                         <div style={{ fontSize: '2.6rem' }}>🛠️</div>
                         <h3 style={{ margin: '6px 0' }}>{tr("Crear el mío")}</h3>
                         <p style={{ opacity: .8, fontSize: '.95rem' }}>{tr("Elige las pruebas, materias, recursos o retos propios. Online con móviles o con fichas y pizarra.")}</p>
-                        <button className="eh-btn" style={{ width: '100%' }} onClick={() => { setConfig(c => ({ ...c, modo: undefined })); setMetaEditor({ titulo: '', publico: true, guardado: null }); setPantalla('CONFIG'); }}>{tr("🕯️ Crear escape room")}</button>
+                        <button className="eh-btn" style={{ width: '100%' }} onClick={() => { setConfig(c => ({ ...c, modo: undefined, tema: temaMenu })); setMetaEditor({ titulo: '', publico: true, guardado: null }); setPantalla('CONFIG'); }}>{tr("🕯️ Crear escape room")}</button>
                     </div>
                     <div className="eh-panel" style={{ padding: 22 }}>
                         <div style={{ fontSize: '2.6rem' }}>📱</div>

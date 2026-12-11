@@ -44,9 +44,20 @@ const IGNORAR = [
     /AbortError|The user aborted a request|signal is aborted/i,
     // Navegadores/WebViews que bloquean el service worker de la PWA (p. ej. wrsParams inyectado)
     /wrsParams|serviceWorker\.register/i,
+    // Chunk de una versión anterior tras publicar: lo arregla recargaTrasDespliegue.js
+    // recargando (si vuelve a fallar se registra aparte como servicio «chunk»)
+    /is not a valid JavaScript MIME type|Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i,
+    // El sw.js no se pudo descargar (red mala en el móvil): se reintenta en la siguiente visita
+    /\/sw\.js load failed|Failed to register a ServiceWorker|error occurred when fetching the script/i,
 ];
 
+// En el equipo de desarrollo (npm run dev / preview) no se registra nada:
+// son fallos a medio editar, no de usuarios reales
+const EN_LOCAL = typeof window !== 'undefined'
+    && /^(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)$/.test(window.location.hostname);
+
 export function reportarError(servicio, error, contexto = {}) {
+    if (EN_LOCAL) { console.warn('[reportarError local, no se envía]', servicio, error, contexto); return; }
     try {
         const mensaje = recortar(error?.message ?? error, 1000) || 'Error sin mensaje';
         const stack = recortar(error?.stack, 3000);

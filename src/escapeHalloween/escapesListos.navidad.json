@@ -1,0 +1,1488 @@
+[
+ {
+  "id": "JUEGOS",
+  "titulo": "El Grinch roba la Navidad · Salas de juegos",
+  "config": {
+   "modo": "PAPEL",
+   "tema": "NAVIDAD",
+   "etapa": "PRIMARIA",
+   "minutos": 30,
+   "ritmo": 5,
+   "zombi": "NORMAL",
+   "nPreguntas": 5,
+   "nBatalla": 8,
+   "pruebas": [
+    {
+     "id": "listo_juegos_1",
+     "tipo": "JUEGO",
+     "juego": "CONECTA",
+     "cfg": {
+      "nivel": 1
+     },
+     "nombre": ""
+    },
+    {
+     "id": "listo_juegos_2",
+     "tipo": "JUEGO",
+     "juego": "RELOJES",
+     "cfg": {
+      "reto": "A"
+     },
+     "nombre": ""
+    },
+    {
+     "id": "listo_juegos_3",
+     "tipo": "JUEGO",
+     "juego": "MATHLE",
+     "cfg": {
+      "operacion": "SUMA",
+      "cifras": 2
+     },
+     "nombre": ""
+    },
+    {
+     "id": "listo_juegos_4",
+     "tipo": "JUEGO",
+     "juego": "VANILA",
+     "cfg": {
+      "largo": "CORTA"
+     },
+     "nombre": ""
+    },
+    {
+     "id": "listo_juegos_5",
+     "tipo": "JUEGO",
+     "juego": "ENIGMIC",
+     "cfg": {
+      "N": 3,
+      "nivel": "FACIL"
+     },
+     "nombre": ""
+    },
+    {
+     "id": "listo_juegos_6",
+     "tipo": "JUEGO",
+     "juego": "ACERTIJO",
+     "cfg": {
+      "id": "AZAR"
+     },
+     "nombre": ""
+    }
+   ],
+   "partida": {
+    "firma": "[\"PRIMARIA\",[[\"listo_juegos_1\",\"JUEGO\",null,null,null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,\"CONECTA\",\"{\\\"nivel\\\":1}\"],[\"listo_juegos_2\",\"JUEGO\",null,null,null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,\"RELOJES\",\"{\\\"reto\\\":\\\"A\\\"}\"],[\"listo_juegos_3\",\"JUEGO\",null,null,null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,\"MATHLE\",\"{\\\"operacion\\\":\\\"SUMA\\\",\\\"cifras\\\":2}\"],[\"listo_juegos_4\",\"JUEGO\",null,null,null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,\"VANILA\",\"{\\\"largo\\\":\\\"CORTA\\\"}\"],[\"listo_juegos_5\",\"JUEGO\",null,null,null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,\"ENIGMIC\",\"{\\\"N\\\":3,\\\"nivel\\\":\\\"FACIL\\\"}\"],[\"listo_juegos_6\",\"JUEGO\",null,null,null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,\"ACERTIJO\",\"{\\\"id\\\":\\\"AZAR\\\"}\"]]]",
+    "idioma": "es",
+    "tema": "NAVIDAD",
+    "creada": 1796809782630,
+    "nPreguntas": 5,
+    "nBatalla": 8,
+    "pruebas": [
+     {
+      "id": "listo_juegos_1",
+      "preguntas": [],
+      "candado": {
+       "juego": true,
+       "titulo": "Une los puntos",
+       "instruccion": "",
+       "tipo": "texto",
+       "longitud": null,
+       "pistas": [],
+       "soluciones": [],
+       "solucionVisible": ""
+      }
+     },
+     {
+      "id": "listo_juegos_2",
+      "preguntas": [],
+      "candado": {
+       "juego": true,
+       "titulo": "Relojes de arena",
+       "instruccion": "",
+       "tipo": "texto",
+       "longitud": null,
+       "pistas": [],
+       "soluciones": [],
+       "solucionVisible": ""
+      }
+     },
+     {
+      "id": "listo_juegos_3",
+      "preguntas": [],
+      "candado": {
+       "juego": true,
+       "titulo": "MathLe",
+       "instruccion": "",
+       "tipo": "texto",
+       "longitud": null,
+       "pistas": [],
+       "soluciones": [],
+       "solucionVisible": ""
+      }
+     },
+     {
+      "id": "listo_juegos_4",
+      "preguntas": [],
+      "candado": {
+       "juego": true,
+       "titulo": "Letras revueltas",
+       "instruccion": "",
+       "tipo": "texto",
+       "longitud": null,
+       "pistas": [],
+       "soluciones": [],
+       "solucionVisible": ""
+      }
+     },
+     {
+      "id": "listo_juegos_5",
+      "preguntas": [],
+      "candado": {
+       "juego": true,
+       "titulo": "Enigmic",
+       "instruccion": "",
+       "tipo": "texto",
+       "longitud": null,
+       "pistas": [],
+       "soluciones": [],
+       "solucionVisible": ""
+      }
+     },
+     {
+      "id": "listo_juegos_6",
+      "preguntas": [],
+      "candado": {
+       "juego": true,
+       "titulo": "Acertijo o problema de ingenio",
+       "instruccion": "",
+       "tipo": "texto",
+       "longitud": null,
+       "pistas": [],
+       "soluciones": [],
+       "solucionVisible": ""
+      }
+     }
+    ],
+    "batalla": [
+     {
+      "texto": "¿Qué órgano es?",
+      "opciones": [
+       "Glándulas suprarrenales",
+       "Tiroides",
+       "Hipófisis (Glándula pituitaria)",
+       "Médula espinal"
+      ],
+      "correcta": 2,
+      "materia": "BIOLOGIA",
+      "detalle": "Glándula maestra en la base del cerebro que controla a otras glándulas."
+     },
+     {
+      "texto": "¿De qué país es esta bandera?",
+      "opciones": [
+       "Irlanda",
+       "Bielorrusia",
+       "Bélgica",
+       "Venezuela"
+      ],
+      "correcta": 3,
+      "materia": "GEOGRAFIA",
+      "img": "https://flagcdn.com/w320/ve.png"
+     },
+     {
+      "texto": "¿Cuánto vale?",
+      "opciones": [
+       "30",
+       "35",
+       "40",
+       "27"
+      ],
+      "correcta": 0,
+      "materia": "MATES",
+      "detalle": "99 − 69",
+      "grande": true
+     },
+     {
+      "texto": "Past simple of…",
+      "opciones": [
+       "taked",
+       "took",
+       "did",
+       "spoke"
+      ],
+      "correcta": 1,
+      "materia": "INGLES",
+      "detalle": "take",
+      "grande": true
+     },
+     {
+      "texto": "¿Cuál es el antónimo de…?",
+      "opciones": [
+       "ruido",
+       "blando",
+       "pobre",
+       "subir"
+      ],
+      "correcta": 0,
+      "materia": "LENGUA",
+      "detalle": "silencio",
+      "grande": true
+     },
+     {
+      "texto": "¿En qué época vivió Margarita Salas?",
+      "opciones": [
+       "Siglo XVIII",
+       "Siglo XVI",
+       "Antigüedad",
+       "Siglo XX"
+      ],
+      "correcta": 3,
+      "materia": "HISTORIA"
+     },
+     {
+      "texto": "¿Cuál es la capital de Estados Unidos?",
+      "opciones": [
+       "Ámsterdam",
+       "Bogotá",
+       "Washington D.C.",
+       "Moscú"
+      ],
+      "correcta": 2,
+      "materia": "GEOGRAFIA"
+     },
+     {
+      "texto": "¿Cuánto vale?",
+      "opciones": [
+       "2",
+       "3",
+       "8",
+       "5"
+      ],
+      "correcta": 1,
+      "materia": "MATES",
+      "detalle": "30 ÷ 10",
+      "grande": true
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": "PRIMARIA",
+  "titulo": "La cabaña de Papá Noel · Primaria",
+  "config": {
+   "modo": "PAPEL",
+   "tema": "NAVIDAD",
+   "etapa": "PRIMARIA",
+   "minutos": 30,
+   "ritmo": 5,
+   "zombi": "NORMAL",
+   "nPreguntas": 5,
+   "nBatalla": 8,
+   "pruebas": [
+    {
+     "id": "listo_primaria_1",
+     "tipo": "MATERIA",
+     "materia": "MATES",
+     "tema": "OPERACIONES",
+     "nombre": ""
+    },
+    {
+     "id": "listo_primaria_2",
+     "tipo": "MATERIA",
+     "materia": "GEOGRAFIA",
+     "tema": "BANDERAS",
+     "nombre": ""
+    },
+    {
+     "id": "listo_primaria_3",
+     "tipo": "MATERIA",
+     "materia": "BIOLOGIA",
+     "tema": "ORGANOS",
+     "nombre": ""
+    },
+    {
+     "id": "listo_primaria_4",
+     "tipo": "MATERIA",
+     "materia": "HISTORIA",
+     "tema": "MIX",
+     "nombre": ""
+    },
+    {
+     "id": "listo_primaria_5",
+     "tipo": "MATERIA",
+     "materia": "LENGUA",
+     "tema": "ORTOGRAFIA",
+     "nombre": ""
+    }
+   ],
+   "partida": {
+    "firma": "[\"PRIMARIA\",[[\"listo_primaria_1\",\"MATERIA\",\"MATES\",\"OPERACIONES\",null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,null,\"null\"],[\"listo_primaria_2\",\"MATERIA\",\"GEOGRAFIA\",\"BANDERAS\",null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,null,\"null\"],[\"listo_primaria_3\",\"MATERIA\",\"BIOLOGIA\",\"ORGANOS\",null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,null,\"null\"],[\"listo_primaria_4\",\"MATERIA\",\"HISTORIA\",\"MIX\",null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,null,\"null\"],[\"listo_primaria_5\",\"MATERIA\",\"LENGUA\",\"ORTOGRAFIA\",null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,null,\"null\"]]]",
+    "idioma": "es",
+    "tema": "NAVIDAD",
+    "creada": 1796809782636,
+    "nPreguntas": 5,
+    "nBatalla": 8,
+    "pruebas": [
+     {
+      "id": "listo_primaria_1",
+      "preguntas": [
+       {
+        "texto": "¿Cuánto vale?",
+        "opciones": [
+         "58",
+         "57",
+         "59",
+         "64"
+        ],
+        "correcta": 2,
+        "materia": "MATES",
+        "detalle": "42 + 17",
+        "grande": true
+       },
+       {
+        "texto": "¿Cuánto vale?",
+        "opciones": [
+         "8",
+         "9",
+         "6",
+         "11"
+        ],
+        "correcta": 1,
+        "materia": "MATES",
+        "detalle": "70 − 61",
+        "grande": true
+       },
+       {
+        "texto": "¿Cuánto vale?",
+        "opciones": [
+         "26",
+         "23",
+         "31",
+         "28"
+        ],
+        "correcta": 0,
+        "materia": "MATES",
+        "detalle": "42 − 16",
+        "grande": true
+       },
+       {
+        "texto": "¿Cuánto vale?",
+        "opciones": [
+         "96",
+         "98",
+         "99",
+         "100"
+        ],
+        "correcta": 2,
+        "materia": "MATES",
+        "detalle": "18 + 81",
+        "grande": true
+       },
+       {
+        "texto": "¿Cuánto vale?",
+        "opciones": [
+         "119",
+         "129",
+         "132",
+         "134"
+        ],
+        "correcta": 1,
+        "materia": "MATES",
+        "detalle": "87 + 42",
+        "grande": true
+       }
+      ],
+      "candado": {
+       "clave": "Candado de 4 cifras",
+       "titulo": "Candado de 4 cifras",
+       "instruccion": "Cada cifra del código es el resultado de una operación. Resolved las cuatro operaciones de las pistas y escribid las cifras en orden.",
+       "tipo": "numero",
+       "longitud": 4,
+       "pistas": [
+        {
+         "texto": "La primera cifra es: 3 + 1"
+        },
+        {
+         "texto": "La segunda cifra es: 8 ÷ 2"
+        },
+        {
+         "texto": "La tercera cifra es: 45 ÷ 5"
+        },
+        {
+         "texto": "La cuarta cifra es: 0 + 2"
+        }
+       ],
+       "soluciones": [
+        "4492"
+       ],
+       "solucionVisible": "4492"
+      }
+     },
+     {
+      "id": "listo_primaria_2",
+      "preguntas": [
+       {
+        "texto": "¿De qué país es esta bandera?",
+        "opciones": [
+         "Honduras",
+         "Croacia",
+         "Ucrania",
+         "Estados Unidos"
+        ],
+        "correcta": 1,
+        "materia": "GEOGRAFIA",
+        "img": "https://flagcdn.com/w320/hr.png"
+       },
+       {
+        "texto": "¿De qué país es esta bandera?",
+        "opciones": [
+         "Albania",
+         "Irlanda",
+         "Venezuela",
+         "Suecia"
+        ],
+        "correcta": 0,
+        "materia": "GEOGRAFIA",
+        "img": "https://flagcdn.com/w320/al.png"
+       },
+       {
+        "texto": "¿De qué país es esta bandera?",
+        "opciones": [
+         "Bélgica",
+         "Brasil",
+         "Suecia",
+         "México"
+        ],
+        "correcta": 1,
+        "materia": "GEOGRAFIA",
+        "img": "https://flagcdn.com/w320/br.png"
+       },
+       {
+        "texto": "¿De qué país es esta bandera?",
+        "opciones": [
+         "Lituania",
+         "Italia",
+         "Honduras",
+         "Francia"
+        ],
+        "correcta": 3,
+        "materia": "GEOGRAFIA",
+        "img": "https://flagcdn.com/w320/fr.png"
+       },
+       {
+        "texto": "¿De qué país es esta bandera?",
+        "opciones": [
+         "Estados Unidos",
+         "Cuba",
+         "México",
+         "Bulgaria"
+        ],
+        "correcta": 0,
+        "materia": "GEOGRAFIA",
+        "img": "https://flagcdn.com/w320/us.png"
+       }
+      ],
+      "candado": {
+       "clave": "La capital secreta",
+       "titulo": "La capital secreta",
+       "instruccion": "El fantasma bibliotecario esconde una ciudad. Con las pistas, descubrid de qué país es la bandera… ¡y escribid su CAPITAL!",
+       "tipo": "texto",
+       "longitud": 9,
+       "pistas": [
+        {
+         "texto": "Esta es la bandera del país:",
+         "img": "https://flagcdn.com/w320/cu.png"
+        },
+        {
+         "texto": "El país está en América."
+        },
+        {
+         "texto": "La capital empieza por «L»."
+        },
+        {
+         "texto": "El nombre de la capital tiene 8 letras."
+        }
+       ],
+       "soluciones": [
+        "La Habana",
+        "La Habana"
+       ],
+       "solucionVisible": "La Habana (Cuba)"
+      }
+     },
+     {
+      "id": "listo_primaria_3",
+      "preguntas": [
+       {
+        "texto": "¿Qué órgano es?",
+        "opciones": [
+         "Intestino grueso",
+         "Timo",
+         "Glándulas suprarrenales",
+         "Riñones"
+        ],
+        "correcta": 2,
+        "materia": "BIOLOGIA",
+        "detalle": "Situadas sobre los riñones, producen hormonas como la adrenalina y el cortisol."
+       },
+       {
+        "texto": "¿Qué órgano es?",
+        "opciones": [
+         "Laringe",
+         "Glándulas suprarrenales",
+         "Páncreas",
+         "Hígado"
+        ],
+        "correcta": 0,
+        "materia": "BIOLOGIA",
+        "detalle": "Contiene las cuerdas vocales, es fundamental para la fonación."
+       },
+       {
+        "texto": "¿A qué sistema o aparato pertenece: Glándulas suprarrenales?",
+        "opciones": [
+         "Sistema Endocrino",
+         "Sistema Excretor",
+         "Sistema Cardiovascular",
+         "Sistema Óseo"
+        ],
+        "correcta": 0,
+        "materia": "BIOLOGIA"
+       },
+       {
+        "texto": "¿Qué órgano es este?",
+        "opciones": [
+         "Vesícula biliar",
+         "Tiroides",
+         "Pulmones",
+         "Corazón"
+        ],
+        "correcta": 1,
+        "materia": "BIOLOGIA",
+        "img": "/assets/anatomia/tiroides.jpg"
+       },
+       {
+        "texto": "¿Qué órgano es este?",
+        "opciones": [
+         "Hígado",
+         "Pulmones",
+         "Timo",
+         "Páncreas"
+        ],
+        "correcta": 2,
+        "materia": "BIOLOGIA",
+        "img": "/assets/anatomia/timo.jpg"
+       }
+      ],
+      "candado": {
+       "clave": "La pieza perdida del esqueleto",
+       "titulo": "La pieza perdida del esqueleto",
+       "instruccion": "Al guardián le falta una pieza: es un órgano. Juntad las pistas y escribid su nombre.",
+       "tipo": "texto",
+       "longitud": 7,
+       "pistas": [
+        {
+         "texto": "Pertenece al Sistema Cardiovascular."
+        },
+        {
+         "texto": "Lo que sé: «Músculo que bombea la sangre rica en oxígeno a todas las partes del cuerpo.»"
+        },
+        {
+         "texto": "Empieza por «C» y tiene 7 letras."
+        },
+        {
+         "texto": "Es un órgano. Termina en «ón»."
+        }
+       ],
+       "soluciones": [
+        "Corazón"
+       ],
+       "solucionVisible": "Corazón"
+      }
+     },
+     {
+      "id": "listo_primaria_4",
+      "preguntas": [
+       {
+        "texto": "¿De quién hablamos?",
+        "opciones": [
+         "Miguel de Cervantes",
+         "Artemisia Gentileschi",
+         "Eva Perón",
+         "Erwin Schrödinger"
+        ],
+        "correcta": 1,
+        "materia": "HISTORIA",
+        "detalle": "Fue una de las primeras mujeres pintoras de gran éxito."
+       },
+       {
+        "texto": "¿De quién hablamos?",
+        "opciones": [
+         "Luis XIV",
+         "Tutankamón",
+         "Gabriela Mistral",
+         "Abraham Lincoln"
+        ],
+        "correcta": 1,
+        "materia": "HISTORIA",
+        "detalle": "Su máscara funeraria de oro es muy famosa."
+       },
+       {
+        "texto": "¿En qué época vivió Marie Curie?",
+        "opciones": [
+         "Siglo XIX",
+         "Siglo XVI",
+         "Siglo XX",
+         "Antigüedad"
+        ],
+        "correcta": 2,
+        "materia": "HISTORIA"
+       },
+       {
+        "texto": "¿Quién destacó en filosofía y ciencia (Grecia, 384 a. C.–322 a. C.)?",
+        "opciones": [
+         "Margarita Salas",
+         "Aristóteles",
+         "Stephen Hawking",
+         "Charles Darwin"
+        ],
+        "correcta": 1,
+        "materia": "HISTORIA"
+       },
+       {
+        "texto": "¿Quién fue rey (España (Aragón), 1452–1516)?",
+        "opciones": [
+         "Fernando el Católico",
+         "Abraham Lincoln",
+         "Rosa Parks",
+         "Margaret Thatcher"
+        ],
+        "correcta": 0,
+        "materia": "HISTORIA"
+       }
+      ],
+      "candado": {
+       "clave": "El retrato que habla",
+       "titulo": "El retrato que habla",
+       "instruccion": "Un retrato ha perdido su placa con el nombre. Leed sus recuerdos en las pistas y descubrid quién es.",
+       "tipo": "texto",
+       "longitud": null,
+       "pistas": [
+        {
+         "texto": "Recuerdo: «Está considerada la primera programadora de la historia.»"
+        },
+        {
+         "texto": "Recuerdo: «Era hija del poeta Lord Byron.»"
+        },
+        {
+         "texto": "Vivió en el siglo XIX. Lugar: Reino Unido."
+        },
+        {
+         "texto": "Destacó en matemáticas. Su nombre empieza por «A»."
+        }
+       ],
+       "soluciones": [
+        "Ada Lovelace",
+        "Lovelace"
+       ],
+       "solucionVisible": "Ada Lovelace"
+      }
+     },
+     {
+      "id": "listo_primaria_5",
+      "preguntas": [
+       {
+        "texto": "¿Cuál está bien escrita?",
+        "opciones": [
+         "relój",
+         "reloj"
+        ],
+        "correcta": 1,
+        "materia": "LENGUA"
+       },
+       {
+        "texto": "Completa con h / sin h",
+        "opciones": [
+         "h",
+         "(nada)"
+        ],
+        "correcta": 1,
+        "materia": "LENGUA",
+        "detalle": "__orden",
+        "grande": true
+       },
+       {
+        "texto": "Completa con g / j",
+        "opciones": [
+         "g",
+         "j"
+        ],
+        "correcta": 0,
+        "materia": "LENGUA",
+        "detalle": "__eografía",
+        "grande": true
+       },
+       {
+        "texto": "¿Qué clase de palabra es según su acentuación?",
+        "opciones": [
+         "Aguda",
+         "Llana",
+         "Esdrújula",
+         "Sobresdrújula"
+        ],
+        "correcta": 2,
+        "materia": "LENGUA",
+        "detalle": "pí - ca - ro",
+        "grande": true
+       },
+       {
+        "texto": "¿Qué clase de palabra es según su acentuación?",
+        "opciones": [
+         "Aguda",
+         "Llana",
+         "Esdrújula",
+         "Sobresdrújula"
+        ],
+        "correcta": 2,
+        "materia": "LENGUA",
+        "detalle": "pá - gi - na",
+        "grande": true
+       }
+      ],
+      "candado": {
+       "clave": "El pergamino desordenado",
+       "titulo": "El pergamino desordenado",
+       "instruccion": "Las letras de una palabra mágica se han desperdigado por la cripta. Juntad todas las letras de las pistas y ordenadlas.",
+       "tipo": "texto",
+       "longitud": 7,
+       "pistas": [
+        {
+         "texto": "Letras: Z · E · C"
+        },
+        {
+         "texto": "Letras: H · I"
+        },
+        {
+         "texto": "Letras: O · H"
+        },
+        {
+         "texto": "Definición: Conjuro mágico que transforma o encanta algo. (7 letras)"
+        }
+       ],
+       "soluciones": [
+        "HECHIZO"
+       ],
+       "solucionVisible": "HECHIZO"
+      }
+     }
+    ],
+    "batalla": [
+     {
+      "texto": "¿De quién hablamos?",
+      "opciones": [
+       "Charles Dickens",
+       "Virginia Woolf",
+       "Jane Goodall",
+       "Gabriela Mistral"
+      ],
+      "correcta": 3,
+      "materia": "HISTORIA",
+      "detalle": "Fue poeta chilena."
+     },
+     {
+      "texto": "¿De qué país es esta bandera?",
+      "opciones": [
+       "Polonia",
+       "Bélgica",
+       "España",
+       "Bulgaria"
+      ],
+      "correcta": 1,
+      "materia": "GEOGRAFIA",
+      "img": "https://flagcdn.com/w320/be.png"
+     },
+     {
+      "texto": "¿En qué época vivió Mary Shelley?",
+      "opciones": [
+       "Siglo XVIII",
+       "Antigüedad",
+       "Edad Media",
+       "Siglo XIX"
+      ],
+      "correcta": 3,
+      "materia": "HISTORIA"
+     },
+     {
+      "texto": "¿Qué órgano es?",
+      "opciones": [
+       "Pulmones",
+       "Cerebro",
+       "Vejiga urinaria",
+       "Glándulas suprarrenales"
+      ],
+      "correcta": 1,
+      "materia": "BIOLOGIA",
+      "detalle": "Centro de control del cuerpo, responsable del pensamiento, la memoria y el control del resto de órganos."
+     },
+     {
+      "texto": "¿De qué país es esta bandera?",
+      "opciones": [
+       "España",
+       "Polonia",
+       "Irlanda",
+       "Venezuela"
+      ],
+      "correcta": 2,
+      "materia": "GEOGRAFIA",
+      "img": "https://flagcdn.com/w320/ie.png"
+     },
+     {
+      "texto": "¿De qué país es esta bandera?",
+      "opciones": [
+       "Estados Unidos",
+       "Serbia",
+       "Paraguay",
+       "Uruguay"
+      ],
+      "correcta": 1,
+      "materia": "GEOGRAFIA",
+      "img": "https://flagcdn.com/w320/rs.png"
+     },
+     {
+      "texto": "¿Quién fue compositor (Austria, 1756–1791)?",
+      "opciones": [
+       "Clara Schumann",
+       "Pablo Picasso",
+       "Andy Warhol",
+       "Wolfgang Amadeus Mozart"
+      ],
+      "correcta": 3,
+      "materia": "HISTORIA"
+     },
+     {
+      "texto": "¿A qué sistema o aparato pertenece: Estómago?",
+      "opciones": [
+       "Sistema Linfático",
+       "Sistema Óseo",
+       "Sistema Digestivo",
+       "Sistema Excretor"
+      ],
+      "correcta": 2,
+      "materia": "BIOLOGIA"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": "ESO",
+  "titulo": "La cabaña de Papá Noel · ESO",
+  "config": {
+   "modo": "PAPEL",
+   "tema": "NAVIDAD",
+   "etapa": "ESO",
+   "minutos": 30,
+   "ritmo": 5,
+   "zombi": "NORMAL",
+   "nPreguntas": 5,
+   "nBatalla": 8,
+   "pruebas": [
+    {
+     "id": "listo_eso_1",
+     "tipo": "MATERIA",
+     "materia": "MATES",
+     "tema": "MIX",
+     "nombre": ""
+    },
+    {
+     "id": "listo_eso_2",
+     "tipo": "MATERIA",
+     "materia": "GEOGRAFIA",
+     "tema": "MIX",
+     "nombre": ""
+    },
+    {
+     "id": "listo_eso_3",
+     "tipo": "MATERIA",
+     "materia": "BIOLOGIA",
+     "tema": "MIX",
+     "nombre": ""
+    },
+    {
+     "id": "listo_eso_4",
+     "tipo": "MATERIA",
+     "materia": "HISTORIA",
+     "tema": "MIX",
+     "nombre": ""
+    },
+    {
+     "id": "listo_eso_5",
+     "tipo": "MATERIA",
+     "materia": "LENGUA",
+     "tema": "MIX",
+     "nombre": ""
+    }
+   ],
+   "partida": {
+    "firma": "[\"ESO\",[[\"listo_eso_1\",\"MATERIA\",\"MATES\",\"MIX\",null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,null,\"null\"],[\"listo_eso_2\",\"MATERIA\",\"GEOGRAFIA\",\"MIX\",null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,null,\"null\"],[\"listo_eso_3\",\"MATERIA\",\"BIOLOGIA\",\"MIX\",null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,null,\"null\"],[\"listo_eso_4\",\"MATERIA\",\"HISTORIA\",\"MIX\",null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,null,\"null\"],[\"listo_eso_5\",\"MATERIA\",\"LENGUA\",\"MIX\",null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,null,\"null\"]]]",
+    "idioma": "es",
+    "tema": "NAVIDAD",
+    "creada": 1796809782639,
+    "nPreguntas": 5,
+    "nBatalla": 8,
+    "pruebas": [
+     {
+      "id": "listo_eso_1",
+      "preguntas": [
+       {
+        "texto": "¿Cuánto vale?",
+        "opciones": [
+         "18",
+         "16",
+         "6",
+         "15"
+        ],
+        "correcta": 1,
+        "materia": "MATES",
+        "detalle": "2⁴",
+        "grande": true
+       },
+       {
+        "texto": "¿Cuánto vale?",
+        "opciones": [
+         "-1",
+         "-2",
+         "4",
+         "-3"
+        ],
+        "correcta": 0,
+        "materia": "MATES",
+        "detalle": "6x − 6 = -12   →   x = ?",
+        "grande": true
+       },
+       {
+        "texto": "¿Cuánto vale?",
+        "opciones": [
+         "21",
+         "19",
+         "6",
+         "16"
+        ],
+        "correcta": 3,
+        "materia": "MATES",
+        "detalle": "4²",
+        "grande": true
+       },
+       {
+        "texto": "¿Cuánto vale?",
+        "opciones": [
+         "2",
+         "4",
+         "0",
+         "3"
+        ],
+        "correcta": 0,
+        "materia": "MATES",
+        "detalle": "4x + 7 = 15   →   x = ?",
+        "grande": true
+       },
+       {
+        "texto": "¿Cuánto vale?",
+        "opciones": [
+         "105",
+         "100",
+         "102",
+         "101"
+        ],
+        "correcta": 1,
+        "materia": "MATES",
+        "detalle": "50 % de 200",
+        "grande": true
+       }
+      ],
+      "candado": {
+       "clave": "Candado de 4 cifras",
+       "titulo": "Candado de 4 cifras",
+       "instruccion": "Cada cifra del código es el resultado de una operación. Resolved las cuatro operaciones de las pistas y escribid las cifras en orden.",
+       "tipo": "numero",
+       "longitud": 4,
+       "pistas": [
+        {
+         "texto": "La primera cifra es: (25 − 9) ÷ 4"
+        },
+        {
+         "texto": "La segunda cifra es: (9 − 5) ÷ 4"
+        },
+        {
+         "texto": "La tercera cifra es: 5·0 + 2 − 2"
+        },
+        {
+         "texto": "La cuarta cifra es: (0) + (5)"
+        }
+       ],
+       "soluciones": [
+        "4105"
+       ],
+       "solucionVisible": "4105"
+      }
+     },
+     {
+      "id": "listo_eso_2",
+      "preguntas": [
+       {
+        "texto": "¿Cuál es la capital de Libia?",
+        "opciones": [
+         "Trípoli",
+         "Helsinki",
+         "Oslo",
+         "Tirana"
+        ],
+        "correcta": 0,
+        "materia": "GEOGRAFIA"
+       },
+       {
+        "texto": "¿Cuál es la capital de Madagascar?",
+        "opciones": [
+         "Antananarivo",
+         "Brasilia",
+         "Berna",
+         "Yakarta"
+        ],
+        "correcta": 0,
+        "materia": "GEOGRAFIA"
+       },
+       {
+        "texto": "¿De qué país es esta bandera?",
+        "opciones": [
+         "Paraguay",
+         "Etiopía",
+         "Marruecos",
+         "Tanzania"
+        ],
+        "correcta": 0,
+        "materia": "GEOGRAFIA",
+        "img": "https://flagcdn.com/w320/py.png"
+       },
+       {
+        "texto": "¿Cuál es la capital de Suiza?",
+        "opciones": [
+         "Budapest",
+         "Berna",
+         "Seúl",
+         "Ciudad de México"
+        ],
+        "correcta": 1,
+        "materia": "GEOGRAFIA"
+       },
+       {
+        "texto": "¿De qué país es capital Buenos Aires?",
+        "opciones": [
+         "Argentina",
+         "Egipto",
+         "Polonia",
+         "Nueva Zelanda"
+        ],
+        "correcta": 0,
+        "materia": "GEOGRAFIA"
+       }
+      ],
+      "candado": {
+       "clave": "La capital secreta",
+       "titulo": "La capital secreta",
+       "instruccion": "El fantasma bibliotecario esconde una ciudad. Con las pistas, descubrid de qué país es la bandera… ¡y escribid su CAPITAL!",
+       "tipo": "texto",
+       "longitud": 5,
+       "pistas": [
+        {
+         "texto": "Esta es la bandera del país:",
+         "img": "https://flagcdn.com/w320/jp.png"
+        },
+        {
+         "texto": "El país está en Asia."
+        },
+        {
+         "texto": "La capital empieza por «T»."
+        },
+        {
+         "texto": "El nombre de la capital tiene 5 letras."
+        }
+       ],
+       "soluciones": [
+        "Tokio",
+        "Tokio"
+       ],
+       "solucionVisible": "Tokio (Japón)"
+      }
+     },
+     {
+      "id": "listo_eso_3",
+      "preguntas": [
+       {
+        "texto": "¿Qué órgano es este?",
+        "opciones": [
+         "Médula espinal",
+         "Cerebro",
+         "Corazón",
+         "Bazo"
+        ],
+        "correcta": 2,
+        "materia": "BIOLOGIA",
+        "img": "/assets/anatomia/corazon.jpg"
+       },
+       {
+        "texto": "¿Qué músculo es?",
+        "opciones": [
+         "Isquiotibiales",
+         "Tibial anterior",
+         "Esternocleidomastoideo",
+         "Dorsal ancho"
+        ],
+        "correcta": 0,
+        "materia": "BIOLOGIA",
+        "detalle": "Músculos en la parte posterior del muslo que flexionan la rodilla."
+       },
+       {
+        "texto": "¿Qué hueso es?",
+        "opciones": [
+         "Pelvis",
+         "Fémur",
+         "Hueso Occipital",
+         "Maxilar superior"
+        ],
+        "correcta": 1,
+        "materia": "BIOLOGIA",
+        "detalle": "El hueso más largo y fuerte del cuerpo humano."
+       },
+       {
+        "texto": "¿Qué órgano es este?",
+        "opciones": [
+         "Laringe",
+         "Estómago",
+         "Pulmones",
+         "Tiroides"
+        ],
+        "correcta": 3,
+        "materia": "BIOLOGIA",
+        "img": "/assets/anatomia/tiroides.jpg"
+       },
+       {
+        "texto": "¿Qué órgano es este?",
+        "opciones": [
+         "Tiroides",
+         "Laringe",
+         "Páncreas",
+         "Riñones"
+        ],
+        "correcta": 2,
+        "materia": "BIOLOGIA",
+        "img": "/assets/anatomia/pancreas.jpg"
+       }
+      ],
+      "candado": {
+       "clave": "La pieza perdida del esqueleto",
+       "titulo": "La pieza perdida del esqueleto",
+       "instruccion": "Al guardián le falta una pieza: es un órgano. Juntad las pistas y escribid su nombre.",
+       "tipo": "texto",
+       "longitud": 4,
+       "pistas": [
+        {
+         "texto": "Pertenece al Sistema Linfático."
+        },
+        {
+         "texto": "Lo que sé: «Filtra la sangre, destruye glóbulos rojos viejos y ayuda al sistema inmune.»"
+        },
+        {
+         "texto": "Empieza por «B» y tiene 4 letras."
+        },
+        {
+         "texto": "Es un órgano. Termina en «zo»."
+        }
+       ],
+       "soluciones": [
+        "Bazo"
+       ],
+       "solucionVisible": "Bazo"
+      }
+     },
+     {
+      "id": "listo_eso_4",
+      "preguntas": [
+       {
+        "texto": "¿De quién hablamos?",
+        "opciones": [
+         "Grace Hopper",
+         "Johannes Kepler",
+         "Simón Bolívar",
+         "Nicolás Copérnico"
+        ],
+        "correcta": 0,
+        "materia": "HISTORIA",
+        "detalle": "Fue pionera de la programación de ordenadores."
+       },
+       {
+        "texto": "¿Quién fue presidente (Sudáfrica, 1918–2013)?",
+        "opciones": [
+         "Nelson Mandela",
+         "George Washington",
+         "Reina Victoria",
+         "Ramsés II"
+        ],
+        "correcta": 0,
+        "materia": "HISTORIA"
+       },
+       {
+        "texto": "¿De quién hablamos?",
+        "opciones": [
+         "Alan Turing",
+         "Dmitri Mendeléyev",
+         "Alessandro Volta",
+         "Pablo Picasso"
+        ],
+        "correcta": 3,
+        "materia": "HISTORIA",
+        "detalle": "Pintó el \"Guernica\"."
+       },
+       {
+        "texto": "¿Quién destacó en física (Dinamarca, 1885–1962)?",
+        "opciones": [
+         "Marie Curie",
+         "Antoine Lavoisier",
+         "Lise Meitner",
+         "Niels Bohr"
+        ],
+        "correcta": 3,
+        "materia": "HISTORIA"
+       },
+       {
+        "texto": "¿De quién hablamos?",
+        "opciones": [
+         "Augusto",
+         "Moctezuma II",
+         "Carlomagno",
+         "María Antonieta"
+        ],
+        "correcta": 3,
+        "materia": "HISTORIA",
+        "detalle": "Murió en la guillotina durante la Revolución francesa."
+       }
+      ],
+      "candado": {
+       "clave": "El retrato que habla",
+       "titulo": "El retrato que habla",
+       "instruccion": "Un retrato ha perdido su placa con el nombre. Leed sus recuerdos en las pistas y descubrid quién es.",
+       "tipo": "texto",
+       "longitud": null,
+       "pistas": [
+        {
+         "texto": "Recuerdo: «Fundó el Imperio mongol.»"
+        },
+        {
+         "texto": "Recuerdo: «Creó el mayor imperio continuo de la historia.»"
+        },
+        {
+         "texto": "Recuerdo: «Unió a las tribus nómadas de la estepa.»"
+        },
+        {
+         "texto": "Vivió en la Edad Media. Lugar: Mongolia."
+        },
+        {
+         "texto": "Fue emperador. Su nombre empieza por «G»."
+        }
+       ],
+       "soluciones": [
+        "Gengis Kan",
+        "Gengis"
+       ],
+       "solucionVisible": "Gengis Kan"
+      }
+     },
+     {
+      "id": "listo_eso_5",
+      "preguntas": [
+       {
+        "texto": "¿Qué clase de palabra es según su acentuación?",
+        "opciones": [
+         "Aguda",
+         "Llana",
+         "Esdrújula",
+         "Sobresdrújula"
+        ],
+        "correcta": 1,
+        "materia": "LENGUA",
+        "detalle": "día",
+        "grande": true
+       },
+       {
+        "texto": "¿Qué significa esta frase hecha?",
+        "opciones": [
+         "Hay que adaptarse a las costumbres del lugar en el que se está.",
+         "Quien amenaza mucho suele hacer poco.",
+         "Burlarse de alguien o engañarle en broma.",
+         "Estar muy cansado o abatido."
+        ],
+        "correcta": 2,
+        "materia": "LENGUA",
+        "detalle": "«Tomar el pelo»"
+       },
+       {
+        "texto": "¿A qué campo semántico pertenecen estas palabras?",
+        "opciones": [
+         "✏️ Útiles escolares",
+         "🐦 Aves",
+         "⚽ Deportes",
+         "🏔️ Accidentes geográficos"
+        ],
+        "correcta": 1,
+        "materia": "LENGUA",
+        "detalle": "avestruz · pingüino · loro · golondrina"
+       },
+       {
+        "texto": "Completa con h / sin h",
+        "opciones": [
+         "h",
+         "(nada)"
+        ],
+        "correcta": 0,
+        "materia": "LENGUA",
+        "detalle": "__abitación",
+        "grande": true
+       },
+       {
+        "texto": "¿Cuál es un sinónimo de…?",
+        "opciones": [
+         "andar",
+         "valiente",
+         "empezar",
+         "apogeo"
+        ],
+        "correcta": 0,
+        "materia": "LENGUA",
+        "detalle": "caminar",
+        "grande": true
+       }
+      ],
+      "candado": {
+       "clave": "El pergamino desordenado",
+       "titulo": "El pergamino desordenado",
+       "instruccion": "Las letras de una palabra mágica se han desperdigado por la cripta. Juntad todas las letras de las pistas y ordenadlas.",
+       "tipo": "texto",
+       "longitud": 8,
+       "pistas": [
+        {
+         "texto": "Letras: R · A · C"
+        },
+        {
+         "texto": "Letras: O · A · L"
+        },
+        {
+         "texto": "Letras: M · E"
+        },
+        {
+         "texto": "Definición: Dulce que piden los niños de puerta en puerta. (8 letras)"
+        }
+       ],
+       "soluciones": [
+        "CARAMELO"
+       ],
+       "solucionVisible": "CARAMELO"
+      }
+     }
+    ],
+    "batalla": [
+     {
+      "texto": "¿Qué hueso es?",
+      "opciones": [
+       "Calcáneo",
+       "Axis (C2)",
+       "Radio",
+       "Columna vertebral"
+      ],
+      "correcta": 3,
+      "materia": "BIOLOGIA",
+      "detalle": "Estructura articulada que soporta el tronco y protege la médula espinal."
+     },
+     {
+      "texto": "¿A qué campo semántico pertenecen estas palabras?",
+      "opciones": [
+       "🚗 Medios de transporte",
+       "🛋️ Muebles",
+       "🔨 Herramientas",
+       "💗 Sentimientos"
+      ],
+      "correcta": 0,
+      "materia": "LENGUA",
+      "detalle": "moto · patinete · metro · bicicleta"
+     },
+     {
+      "texto": "¿Cuál es la capital de República Checa?",
+      "opciones": [
+       "Praga",
+       "Brasilia",
+       "Viena",
+       "Budapest"
+      ],
+      "correcta": 0,
+      "materia": "GEOGRAFIA"
+     },
+     {
+      "texto": "¿Cuánto vale?",
+      "opciones": [
+       "22",
+       "27",
+       "15",
+       "25"
+      ],
+      "correcta": 3,
+      "materia": "MATES",
+      "detalle": "5²",
+      "grande": true
+     },
+     {
+      "texto": "¿Cuánto vale?",
+      "opciones": [
+       "-4",
+       "-11",
+       "-1",
+       "4"
+      ],
+      "correcta": 2,
+      "materia": "MATES",
+      "detalle": "3x + 9 = 6   →   x = ?",
+      "grande": true
+     },
+     {
+      "texto": "¿De qué país es capital Maputo?",
+      "opciones": [
+       "Siria",
+       "Colombia",
+       "Mozambique",
+       "Estados Unidos"
+      ],
+      "correcta": 2,
+      "materia": "GEOGRAFIA"
+     },
+     {
+      "texto": "Completa con ll / y",
+      "opciones": [
+       "ll",
+       "y"
+      ],
+      "correcta": 1,
+      "materia": "LENGUA",
+      "detalle": "a__udar",
+      "grande": true
+     },
+     {
+      "texto": "¿Quién fue zar (Rusia, 1672–1725)?",
+      "opciones": [
+       "Pedro el Grande",
+       "Isabel II del Reino Unido",
+       "George Washington",
+       "Solimán el Magnífico"
+      ],
+      "correcta": 0,
+      "materia": "HISTORIA"
+     }
+    ]
+   }
+  }
+ }
+]

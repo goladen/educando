@@ -43,10 +43,11 @@ export function datosMuro(m, altoDefecto = 3) {
 export function crearColisiones(cole, huellas) {
     const bloques = [], puertas = new Map();
     cole.muros.forEach((m, i) => {
+        if (m.y > 0.5) return; // pared en alto (fachada de la planta de arriba): no estorba
         const d = datosMuro(m);
         d.trozos.filter(t => t.y0 < 1.9).forEach(t => { const [x, z] = d.en((t.u0 + t.u1) / 2); bloques.push(bloque(x, z, d.ang, t.u1 - t.u0, GROSOR, true)); });
         d.huecos.forEach((h, k) => {
-            if (h.tipo !== 'puerta') return;
+            if (h.tipo !== 'puerta' || (h.fija && h.abierta)) return; // puerta fija abierta: se pasa
             const [x, z] = d.en(h.en + h.ancho / 2), b = bloque(x, z, d.ang, h.ancho, GROSOR, true);
             bloques.push(b); puertas.set(`${i}-${k}`, b);
         });

@@ -29,8 +29,8 @@ const MORADO = '#6D28D9';
 // ── Catálogo ─────────────────────────────────────────────────────────────────
 //  accion: { ir } → lo abre LandingGames3 · { vista } → se monta aquí · { info } → solo indica dónde está
 const BLOQUES = [
-    { id: 'FICHAS', emoji: '📝', nombre: 'Fichas de ejercicios', color: '#7b1fa2',
-        desc: 'Ejercicios nuevos cada vez, con hoja de soluciones y corrección en la pizarra. Matemáticas, Lengua, Biología, Geografía, Música y Lógica.' },
+    { id: 'FICHAS', emoji: '📝', nombre: 'Fichas de ejercicios', color: '#7b1fa2', // por herramienta o por temas del curso (TemasPdf)
+        desc: 'Ejercicios nuevos cada vez, con hoja de soluciones y corrección en la pizarra. Matemáticas, Lengua, Inglés, Francés, Historia, Geografía, Biología, Música, Lógica y Misterios y pasatiempos (Infantil y Primaria).' },
     { id: 'RECURSO', emoji: '🎮', nombre: 'Mis preguntas en papel', color: '#0e7490',
         desc: 'Elige uno de tus recursos (o uno público) y la estética: test, rosco, sopa de letras, unir con flechas… o estilo arcade.' },
     { id: 'MIX', emoji: '🧩', nombre: 'Ficha mezclada', color: '#be185d',
@@ -178,7 +178,7 @@ const ITEMS = [
 const ATAJOS = [
     { id: 'aFichas', bloque: 'FICHAS', emoji: '📝', nombre: 'Fichas de ejercicios (generador)', color: '#7b1fa2', accion: { bloque: 'FICHAS' },
         desc: 'Matemáticas (cálculo, fracciones, ecuaciones, geometría, estadística…), Lengua (ortografía, sintaxis…), Biología, Geografía, Música y acertijos de lógica.',
-        claves: 'mates matematicas calculo fracciones decimales dinero porcentajes divisibilidad potencias raices medidas unidades geometria trigonometria estadistica probabilidad ecuaciones sistemas polinomios funciones lengua ortografia sintaxis morfologia lexico biologia celula animales geografia paises banderas provincias musica pentagrama notas enigmic logica acertijos' },
+        claves: 'mates matematicas calculo fracciones decimales dinero porcentajes divisibilidad potencias raices medidas unidades geometria trigonometria estadistica probabilidad ecuaciones sistemas polinomios funciones lengua ortografia sintaxis morfologia lexico biologia celula animales geografia paises banderas provincias musica pentagrama notas enigmic logica acertijos historia imperios civilizaciones egipto roma grecia incas aztecas mayas personajes historicos quien es quien siglos linea del tiempo frances francais conjugaison passe compose imparfait futur vocabulaire nombres syntaxe ingles english irregular verbs verbos irregulares tiempos verbales tenses present past perfect continuous idiomas misterios detective casos pasatiempos murdoku laberinto intruso series diferencias sombras parejas mensaje secreto piramide letras revueltas infantil navidad' },
     { id: 'aRecurso', bloque: 'RECURSO', emoji: '🎮', nombre: 'Un recurso mío en papel', color: '#0e7490', accion: { bloque: 'RECURSO' },
         desc: 'Pasapalabra (rosco), test, preguntas abiertas, unir con flechas, sopa de letras, letras desordenadas, ruleta, línea del tiempo, etiquetas, listening… o estilo arcade.',
         claves: 'pasapalabra rosco test sopa letras unir flechas anagrama ruleta linea tiempo etiquetas listening burbujas aparejados preguntas recurso arcade' },
@@ -208,7 +208,9 @@ async function compartir(url, titulo) {
 
 // ═════════════════════════════════════════════════════════════════════════════
 export default function CentroPdf({ onExit, onIr }) {
-    const [bloque, setBloque] = useState(null);   // null = inicio · FICHAS | RECURSO | JUEGOS | AULA
+    // /pdf?tema=<id> (botón «Ver en el generador PDF» de /temas): Fichas de ejercicios › Por temas
+    const [temaInicial] = useState(() => { try { return new URLSearchParams(window.location.search).get('tema'); } catch { return null; } });
+    const [bloque, setBloque] = useState(() => (temaInicial ? 'FICHAS' : null));   // null = inicio · FICHAS | RECURSO | JUEGOS | AULA
     const [vista, setVista] = useState(null);     // herramienta montada aquí (DOCUMENTOS, INE, CUERPO, BANCO_FISICA)
     const [busqueda, setBusqueda] = useState('');
     const [aviso, setAviso] = useState('');
@@ -355,7 +357,7 @@ export default function CentroPdf({ onExit, onIr }) {
 
                 {bloque === 'FICHAS' && (
                     <Suspense fallback={<Cargando />}>
-                        <FichasPikt />
+                        <FichasPikt temaInicial={temaInicial} />
                     </Suspense>
                 )}
 

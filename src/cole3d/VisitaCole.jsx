@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { crearCole } from './motorCole';
 import { soportaVR } from '../utils/vrJuegos';
 import { montarAula, DISTRIBUCIONES, cursoDeEstatura } from './miAula';
+import { montarInstituto } from './instituto';
 import { COLORES_TIZA, PLANTILLAS, cargarFuenteTiza } from './pizarraTiza';
 import { dibujarDiapositiva, cargarFuenteDiapo } from './diapositivas';
 import { LECCION_EJEMPLO, parsearLeccion } from './leccion';
@@ -78,7 +79,9 @@ export default function VisitaCole({ cole: coleFijo, onExit }) {
         const u = usuario.current, t2 = u && nubeLista.current ? setTimeout(() => guardarClase(u.uid, clase).catch(falloNube), 1500) : 0;
         return () => { clearTimeout(t); clearTimeout(t2); };
     }, [clase]); // eslint-disable-line react-hooks/exhaustive-deps
-    const cole = useMemo(() => coleFijo || montarAula(aplicada), [coleFijo, aplicada]);
+    // edificio !== false: el instituto entero (dos plantas) con nuestra aula dentro; false: solo el aula
+    const cole = useMemo(() => coleFijo || (aplicada.edificio !== false ? montarInstituto(aplicada) : montarAula(aplicada)), [coleFijo, aplicada]);
+    const salasMenu = useMemo(() => cole.salas.filter(s => !s.oculta), [cole]);
     const vuelta = useRef({ desde: null, pizarra: c3d ? null : leerLocal(CLAVE_PIZARRA, null) }); // para no perder sitio ni pizarra al rehacer
     const [montando, setMontando] = useState(false);
     // Personas: ficha de la que se ha tocado y en qué alumno está quien visita (null = el profe)
@@ -126,6 +129,16 @@ export default function VisitaCole({ cole: coleFijo, onExit }) {
     const [error, setError] = useState('');
     const [sentado, setSentado] = useState(null); // web de la pantalla que se está usando
     const [tactil] = useState(() => !!window.matchMedia?.('(any-pointer: coarse)').matches);
+    // Mostrar u ocultar los botones (en el móvil ocupan media pantalla): se recuerda en este dispositivo
+    const [hud, setHud] = useState(() => {
+        try { const v = localStorage.getItem('cole3d_hud_v1'); if (v) return v === '1'; } catch { /* sin almacenamiento */ }
+        return window.innerWidth >= 760;
+    });
+    const cambiarHud = v => { setHud(v); try { localStorage.setItem('cole3d_hud_v1', v ? '1' : '0'); } catch { /* sin almacenamiento */ } };
+    const botonHud = (estilo = boton) => (
+        <button aria-expanded={hud} title={hud ? 'Ocultar los botones' : 'Mostrar los botones'} style={{ ...estilo, pointerEvents: 'auto', background: hud ? 'rgba(255,255,255,.75)' : '#24323c', color: hud ? '#24323c' : '#fff' }}
+            onClick={() => cambiarHud(!hud)}>{hud ? '✕ Ocultar' : '☰ Botones'}</button>
+    );
 
     useEffect(() => {
         let vivo = true, m = null;
@@ -438,10 +451,24 @@ export default function VisitaCole({ cole: coleFijo, onExit }) {
             {dentro && !sentado && !estudio && <>
                 <div style={{ position: 'absolute', top: 12, left: 12, right: 12, display: 'flex', gap: 8, flexWrap: 'wrap', pointerEvents: 'none' }}>
                     <button style={{ ...boton, pointerEvents: 'auto' }} onClick={onExit}>← Salir</button>
-                    {cole.salas.map(s => (
+                    {hud && <>
+                    {salasMenu.length <= 4 ? salasMenu.map(s => (
                         <button key={s.id} onClick={() => { cerrarInfo(); motor.current?.irASala(s.id); }}
                             style={{ ...boton, pointerEvents: 'auto', ...(sala === s.id ? { background: NARANJA, color: '#fff' } : {}) }}>{s.emoji} {s.nombre}</button>
-                    ))}
+                    )) : <>
+                        {/* instituto: muchas salas → «Mi aula» y una lista para ir a cualquiera */}
+                        <button onClick={() => { cerrarInfo(); motor.current?.irASala('aula'); }}
+                            style={{ ...boton, pointerEvents: 'auto', ...(sala === 'aula' ? { background: NARANJA, color: '#fff' } : {}) }}>🏫 Mi aula</button>
+                        <select aria-label="Ir a otra sala" value={salasMenu.some(s => s.id === sala) ? sala : ''} onChange={e => { if (e.target.value) { cerrarInfo(); motor.current?.irASala(e.target.value); } }}
+                            style={{ ...boton, pointerEvents: 'auto', maxWidth: 230, padding: '9px 8px' }}>
+                            <option value="">📍 Ir a…</option>
+                            {Object.entries(cole.plantas || { 0: '' }).sort((a, b) => b[0] - a[0]).map(([pl, nombre]) => (
+                                <optgroup key={pl} label={nombre || 'Salas'}>
+                                    {salasMenu.filter(s => String(s.planta || 0) === pl).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { numeric: true })).map(s => <option key={s.id} value={s.id}>{s.emoji} {s.nombre}</option>)}
+                                </optgroup>
+                            ))}
+                        </select>
+                    </>}
                     {!coleFijo && !c3d && <button style={{ ...boton, pointerEvents: 'auto', ...(montando ? { background: NARANJA, color: '#fff' } : {}) }} onClick={() => { cerrarInfo(); setMontando(v => !v); }}>🪑 Montar la clase</button>}
                     {!c3d && <button style={{ ...boton, pointerEvents: 'auto', ...(leccion ? { background: NARANJA, color: '#fff' } : {}) }} onClick={() => { cerrarInfo(); setMontando(false); setPanelLec(true); }}>🎓 Lección</button>}
                     {!c3d && <button style={{ ...boton, pointerEvents: 'auto', ...(panelCC ? { background: NARANJA, color: '#fff' } : {}) }} onClick={() => { cerrarInfo(); setMontando(false); setPersonaSel(null); setPanelPantalla(false); setPanelModelos(false); setPanelCompartir(false); setPanelCC(v => !v); }}>🧩 Clase conjunta</button>}
@@ -452,6 +479,8 @@ export default function VisitaCole({ cole: coleFijo, onExit }) {
                     {c3d && ordenados.some(o => o.dialogo?.length || o.ensenar) && <button style={{ ...boton, pointerEvents: 'auto', background: '#7c3aed', color: '#fff' }} disabled={escena.estado !== 'parada'} onClick={reproducirLaEscena}>🎭 {escena.estado === 'preparando' ? escena.progreso || 'Preparando…' : 'Ver la escena'}</button>}
                     {!c3d && <button style={{ ...boton, pointerEvents: 'auto', background: '#1f2937', color: '#fff' }} onClick={() => { cerrarInfo(); setMontando(false); setPersonaSel(null); setPanelCC(false); setPanelPantalla(false); setEstudio(true); }}>🎬 Grabar vídeo</button>}
                     {vrOk && <button style={{ ...boton, pointerEvents: 'auto', background: MORADO, color: '#fff' }} onClick={vr}>🥽 Entrar en VR</button>}
+                    </>}
+                    {botonHud()}
                 </div>
                 {montando && (
                     <div role="dialog" aria-label="Montar la clase" style={{ position: 'absolute', top: 70, right: 12, width: 'min(330px, calc(100vw - 24px))', maxHeight: 'calc(100% - 90px)', overflowY: 'auto', boxSizing: 'border-box', background: '#fffcf5', borderRadius: 18, padding: 16, boxShadow: '0 8px 30px rgba(0,0,0,.3)', color: '#24323c' }}>
@@ -502,6 +531,10 @@ export default function VisitaCole({ cole: coleFijo, onExit }) {
                             </div>
                             <p style={{ fontSize: 13, color: '#6b6457', margin: '8px 0 0' }}>{yo ? 'Ahora estás en el sitio de un alumno.' : 'Ahora eres el profe.'} Toca a cualquier alumno para sentarlo, levantarlo o <b>ponerte en su lugar</b> y ver la clase a su altura.</p>
                         </div>
+                        <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 700, fontSize: 14, borderTop: '1px solid #e7dfd0', marginTop: 12, paddingTop: 10 }}>
+                            <input type="checkbox" checked={clase.edificio !== false} onChange={e => setClase(c => ({ ...c, edificio: e.target.checked }))} /> 🏢 Todo el instituto (dos plantas)
+                        </label>
+                        <p style={{ fontSize: 13, color: '#6b6457', margin: '4px 0 0' }}>Sin marcar, solo el aula: va más ligero en móviles antiguos.</p>
                         <p style={{ fontSize: 13, color: '#6b6457', margin: '8px 0 0' }}>{dist.nombre}: caben hasta {dist.max}.{dist.max < 24 ? ' Para más alumnos, elige otra colocación.' : ''} {textoGuardado}</p>
                     </div>
                 )}
@@ -545,6 +578,7 @@ export default function VisitaCole({ cole: coleFijo, onExit }) {
                         <button style={chip(true)} disabled={paso === leccion.pasos.length - 1 && (diapoActual?.diseno !== 'pregunta' || revelado)} onClick={() => nav.current.siguiente()}>
                             {diapoActual?.diseno === 'pregunta' && !revelado ? 'Ver respuesta' : 'Siguiente ▶'}
                         </button>
+                        {hud && <>
                         {diapoActual?.diseno === 'actividad' && (fin
                             ? <button style={chip(false)} onClick={() => setFin(null)}>⏹ Parar</button>
                             : <button style={chip(false)} onClick={() => setFin(Date.now() + diapoActual.minutos * 60000)}>⏱ Empezar {diapoActual.minutos} min</button>)}
@@ -552,6 +586,8 @@ export default function VisitaCole({ cole: coleFijo, onExit }) {
                         {notas && 'speechSynthesis' in window && <button aria-label="Leer las notas en voz alta" style={chip(false)} onClick={leerNotas}>🔊</button>}
                         {!sentado && <button style={chip(false)} onClick={() => motor.current?.irAPantalla()}>🖥️ Ver de cerca</button>}
                         <button style={chip(false)} onClick={() => { window.speechSynthesis?.cancel(); setLeccion(null); setFin(null); }}>✕ Terminar</button>
+                        </>}
+                        <button aria-expanded={hud} aria-label={hud ? 'Ocultar botones de la lección' : 'Más botones de la lección'} style={chip(false)} onClick={() => cambiarHud(!hud)}>{hud ? '«' : '⋯'}</button>
                     </div>
                 </div>
             )}
@@ -670,6 +706,8 @@ export default function VisitaCole({ cole: coleFijo, onExit }) {
             {sentado?.tipo === 'tiza' && (
                 <div style={{ position: 'absolute', top: estudio && marco ? marco.y + marco.h + 8 : 10, left: 10, right: 10, zIndex: 7, display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', pointerEvents: 'none' }}>
                     <button style={{ ...boton, pointerEvents: 'auto', background: NARANJA, color: '#fff' }} onClick={() => motor.current?.levantarse()}>← Levantarse</button>
+                    {botonHud()}
+                    {hud && <>
                     <div style={{ ...barra }}>
                         {[['tiza', '✏️ Tiza'], ['texto', '🔤 Texto'], ['borrador', '🧽 Borrador']].map(([id, t]) => (
                             <button key={id} aria-pressed={herr.modo === id} style={chip(herr.modo === id)} onClick={() => { setHerr(h => ({ ...h, modo: id })); setTextoEn(null); }}>{t}</button>
@@ -693,6 +731,7 @@ export default function VisitaCole({ cole: coleFijo, onExit }) {
                             ? <button style={{ ...chip(true), background: '#b91c1c' }} onClick={() => { motor.current?.pizarra?.borrarTodo(); setSeguro(false); }}>¿Seguro? Borrar todo</button>
                             : <button style={chip(false)} onClick={() => setSeguro(true)}>🗑️ Borrar todo</button>}
                     </div>
+                    </>}
                     {herr.modo === 'texto' && !textoEn && <span style={{ ...barra, fontSize: 14, fontWeight: 600, padding: '8px 12px' }}>Toca la pizarra donde quieras escribir</span>}
                 </div>
             )}

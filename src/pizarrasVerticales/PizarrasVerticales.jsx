@@ -11,6 +11,7 @@ import ModalSimulador from './SimuladoresProblema';
 import CanguroPizarras from './CanguroPizarras';
 import { createPortal } from 'react-dom';
 import { guardarRegistroLocal } from '../utils/registrosLocales';
+const PruebasDiagnostico = lazy(() => import('../diagnostico/PruebasDiagnostico'));
 const MensekiGame = lazy(() => import('../components/MathWorld/Menseki/MensekiGame'));
 
 const LS_MIOS = 'pv_mis_problemas_v1';
@@ -491,7 +492,7 @@ export default function PizarrasVerticales({ onExit, usuario = null }) {
     };
 
     const pestanas = [
-        ['lista', '📚 Problemas'], ['guia', '🧱 Guía del método'], ['juegos', '🎲 Juegos, retos y acertijos'], ['canguro', '🦘 Canguro 2026'], ['menseki', '📐 Menseki (áreas)'], ['grupos', '👥 Formar grupos'],
+        ['lista', '📚 Problemas'], ['guia', '🧱 Guía del método'], ['juegos', '🎲 Juegos, retos y acertijos'], ['canguro', '🦘 Canguro 2026'], ['diagnostico', '📋 Pruebas de diagnóstico'], ['menseki', '📐 Menseki (áreas)'], ['grupos', '👥 Formar grupos'],
     ];
 
     return (
@@ -603,6 +604,7 @@ export default function PizarrasVerticales({ onExit, usuario = null }) {
                 {vista === 'guia' && <VistaGuia />}
                 {vista === 'juegos' && <JuegosMagia usuario={usuario} />}
                 {vista === 'canguro' && <CanguroPizarras />}
+                {vista === 'diagnostico' && <Suspense fallback={<div style={{ textAlign: 'center', padding: 40, color: '#64748b' }}>Cargando…</div>}><PruebasDiagnostico /></Suspense>}
                 {vista === 'menseki' && <Suspense fallback={<div style={{ textAlign: 'center', padding: 40, color: '#64748b' }}>Cargando…</div>}><MensekiGame embebido /></Suspense>}
                 {vista === 'grupos' && <GruposPizarras grupos={grupos} setGrupos={setGrupos} />}
                 {vista === 'editor' && (

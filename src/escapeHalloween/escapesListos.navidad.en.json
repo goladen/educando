@@ -1,0 +1,1498 @@
+[
+ {
+  "id": "JUEGOS",
+  "titulo": "The Grinch steals Christmas · Game rooms",
+  "config": {
+   "modo": "PAPEL",
+   "tema": "NAVIDAD",
+   "etapa": "PRIMARIA",
+   "minutos": 30,
+   "ritmo": 5,
+   "zombi": "NORMAL",
+   "nPreguntas": 5,
+   "nBatalla": 8,
+   "pruebas": [
+    {
+     "id": "listo_juegos_1",
+     "tipo": "JUEGO",
+     "juego": "CONECTA",
+     "cfg": {
+      "nivel": 1
+     },
+     "nombre": ""
+    },
+    {
+     "id": "listo_juegos_2",
+     "tipo": "JUEGO",
+     "juego": "RELOJES",
+     "cfg": {
+      "reto": "A"
+     },
+     "nombre": ""
+    },
+    {
+     "id": "listo_juegos_3",
+     "tipo": "JUEGO",
+     "juego": "MATHLE",
+     "cfg": {
+      "operacion": "SUMA",
+      "cifras": 2
+     },
+     "nombre": ""
+    },
+    {
+     "id": "listo_juegos_4",
+     "tipo": "JUEGO",
+     "juego": "VANILA",
+     "cfg": {
+      "largo": "CORTA"
+     },
+     "nombre": ""
+    },
+    {
+     "id": "listo_juegos_5",
+     "tipo": "JUEGO",
+     "juego": "ENIGMIC",
+     "cfg": {
+      "N": 3,
+      "nivel": "FACIL"
+     },
+     "nombre": ""
+    },
+    {
+     "id": "listo_juegos_6",
+     "tipo": "JUEGO",
+     "juego": "ACERTIJO",
+     "cfg": {
+      "id": "AZAR"
+     },
+     "nombre": ""
+    }
+   ],
+   "partida": {
+    "firma": "[\"PRIMARIA\",[[\"listo_juegos_1\",\"JUEGO\",null,null,null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,\"CONECTA\",\"{\\\"nivel\\\":1}\"],[\"listo_juegos_2\",\"JUEGO\",null,null,null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,\"RELOJES\",\"{\\\"reto\\\":\\\"A\\\"}\"],[\"listo_juegos_3\",\"JUEGO\",null,null,null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,\"MATHLE\",\"{\\\"operacion\\\":\\\"SUMA\\\",\\\"cifras\\\":2}\"],[\"listo_juegos_4\",\"JUEGO\",null,null,null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,\"VANILA\",\"{\\\"largo\\\":\\\"CORTA\\\"}\"],[\"listo_juegos_5\",\"JUEGO\",null,null,null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,\"ENIGMIC\",\"{\\\"N\\\":3,\\\"nivel\\\":\\\"FACIL\\\"}\"],[\"listo_juegos_6\",\"JUEGO\",null,null,null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,\"ACERTIJO\",\"{\\\"id\\\":\\\"AZAR\\\"}\"]]]",
+    "idioma": "en",
+    "tema": "NAVIDAD",
+    "creada": 1796809870561,
+    "nPreguntas": 5,
+    "nBatalla": 8,
+    "pruebas": [
+     {
+      "id": "listo_juegos_1",
+      "preguntas": [],
+      "candado": {
+       "juego": true,
+       "titulo": "Connect the dots",
+       "instruccion": "",
+       "tipo": "texto",
+       "longitud": null,
+       "pistas": [],
+       "soluciones": [],
+       "solucionVisible": ""
+      }
+     },
+     {
+      "id": "listo_juegos_2",
+      "preguntas": [],
+      "candado": {
+       "juego": true,
+       "titulo": "Hourglasses",
+       "instruccion": "",
+       "tipo": "texto",
+       "longitud": null,
+       "pistas": [],
+       "soluciones": [],
+       "solucionVisible": ""
+      }
+     },
+     {
+      "id": "listo_juegos_3",
+      "preguntas": [],
+      "candado": {
+       "juego": true,
+       "titulo": "MathLe",
+       "instruccion": "",
+       "tipo": "texto",
+       "longitud": null,
+       "pistas": [],
+       "soluciones": [],
+       "solucionVisible": ""
+      }
+     },
+     {
+      "id": "listo_juegos_4",
+      "preguntas": [],
+      "candado": {
+       "juego": true,
+       "titulo": "Scrambled letters",
+       "instruccion": "",
+       "tipo": "texto",
+       "longitud": null,
+       "pistas": [],
+       "soluciones": [],
+       "solucionVisible": ""
+      }
+     },
+     {
+      "id": "listo_juegos_5",
+      "preguntas": [],
+      "candado": {
+       "juego": true,
+       "titulo": "Enigmic",
+       "instruccion": "",
+       "tipo": "texto",
+       "longitud": null,
+       "pistas": [],
+       "soluciones": [],
+       "solucionVisible": ""
+      }
+     },
+     {
+      "id": "listo_juegos_6",
+      "preguntas": [],
+      "candado": {
+       "juego": true,
+       "titulo": "Riddle or brain teaser",
+       "instruccion": "",
+       "tipo": "texto",
+       "longitud": null,
+       "pistas": [],
+       "soluciones": [],
+       "solucionVisible": ""
+      }
+     }
+    ],
+    "batalla": [
+     {
+      "texto": "Past simple of…",
+      "opciones": [
+       "saw",
+       "did",
+       "had",
+       "haved"
+      ],
+      "correcta": 2,
+      "materia": "INGLES",
+      "detalle": "have",
+      "grande": true
+     },
+     {
+      "texto": "What is the result?",
+      "opciones": [
+       "4",
+       "7",
+       "5",
+       "6"
+      ],
+      "correcta": 2,
+      "materia": "MATES",
+      "detalle": "45 ÷ 9",
+      "grande": true
+     },
+     {
+      "texto": "Which country does this flag belong to?",
+      "opciones": [
+       "Canada",
+       "Russia",
+       "Colombia",
+       "Lithuania"
+      ],
+      "correcta": 0,
+      "materia": "GEOGRAFIA",
+      "img": "https://flagcdn.com/w320/ca.png"
+     },
+     {
+      "texto": "What does “see” mean?",
+      "opciones": [
+       "saber",
+       "correr",
+       "tener",
+       "ver"
+      ],
+      "correcta": 3,
+      "materia": "INGLES"
+     },
+     {
+      "texto": "What is the result?",
+      "opciones": [
+       "12",
+       "10",
+       "0",
+       "20"
+      ],
+      "correcta": 1,
+      "materia": "MATES",
+      "detalle": "70 ÷ 7",
+      "grande": true
+     },
+     {
+      "texto": "Buenos Aires is the capital of which country?",
+      "opciones": [
+       "Estonia",
+       "Venezuela",
+       "Bulgaria",
+       "Argentina"
+      ],
+      "correcta": 3,
+      "materia": "GEOGRAFIA"
+     },
+     {
+      "texto": "What is the capital of Germany?",
+      "opciones": [
+       "Montevideo",
+       "Berlin",
+       "Ljubljana",
+       "Paris"
+      ],
+      "correcta": 1,
+      "materia": "GEOGRAFIA"
+     },
+     {
+      "texto": "What does “run” mean?",
+      "opciones": [
+       "tomar",
+       "correr",
+       "escribir",
+       "beber"
+      ],
+      "correcta": 1,
+      "materia": "INGLES"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": "PRIMARIA",
+  "titulo": "Santa’s cabin · Primary",
+  "config": {
+   "modo": "PAPEL",
+   "tema": "NAVIDAD",
+   "etapa": "PRIMARIA",
+   "minutos": 30,
+   "ritmo": 5,
+   "zombi": "NORMAL",
+   "nPreguntas": 5,
+   "nBatalla": 8,
+   "pruebas": [
+    {
+     "id": "listo_primaria_1",
+     "tipo": "MATERIA",
+     "materia": "MATES",
+     "tema": "OPERACIONES",
+     "nombre": ""
+    },
+    {
+     "id": "listo_primaria_2",
+     "tipo": "MATERIA",
+     "materia": "GEOGRAFIA",
+     "tema": "BANDERAS",
+     "nombre": ""
+    },
+    {
+     "id": "listo_primaria_3",
+     "tipo": "MATERIA",
+     "materia": "BIOLOGIA",
+     "tema": "ORGANOS",
+     "nombre": ""
+    },
+    {
+     "id": "listo_primaria_4",
+     "tipo": "MATERIA",
+     "materia": "INGLES",
+     "tema": "VOCAB",
+     "nombre": ""
+    },
+    {
+     "id": "listo_primaria_5",
+     "tipo": "MATERIA",
+     "materia": "MATES",
+     "tema": "TABLAS",
+     "nombre": ""
+    }
+   ],
+   "partida": {
+    "firma": "[\"PRIMARIA\",[[\"listo_primaria_1\",\"MATERIA\",\"MATES\",\"OPERACIONES\",null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,null,\"null\"],[\"listo_primaria_2\",\"MATERIA\",\"GEOGRAFIA\",\"BANDERAS\",null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,null,\"null\"],[\"listo_primaria_3\",\"MATERIA\",\"BIOLOGIA\",\"ORGANOS\",null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,null,\"null\"],[\"listo_primaria_4\",\"MATERIA\",\"INGLES\",\"VOCAB\",null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,null,\"null\"],[\"listo_primaria_5\",\"MATERIA\",\"MATES\",\"TABLAS\",null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,null,\"null\"]]]",
+    "idioma": "en",
+    "tema": "NAVIDAD",
+    "creada": 1796809870566,
+    "nPreguntas": 5,
+    "nBatalla": 8,
+    "pruebas": [
+     {
+      "id": "listo_primaria_1",
+      "preguntas": [
+       {
+        "texto": "What is the result?",
+        "opciones": [
+         "102",
+         "101",
+         "105",
+         "99"
+        ],
+        "correcta": 0,
+        "materia": "MATES",
+        "detalle": "85 + 17",
+        "grande": true
+       },
+       {
+        "texto": "What is the result?",
+        "opciones": [
+         "123",
+         "117",
+         "130",
+         "120"
+        ],
+        "correcta": 3,
+        "materia": "MATES",
+        "detalle": "64 + 56",
+        "grande": true
+       },
+       {
+        "texto": "What is the result?",
+        "opciones": [
+         "45",
+         "55",
+         "53",
+         "57"
+        ],
+        "correcta": 1,
+        "materia": "MATES",
+        "detalle": "19 + 36",
+        "grande": true
+       },
+       {
+        "texto": "What is the result?",
+        "opciones": [
+         "106",
+         "101",
+         "103",
+         "105"
+        ],
+        "correcta": 2,
+        "materia": "MATES",
+        "detalle": "45 + 58",
+        "grande": true
+       },
+       {
+        "texto": "What is the result?",
+        "opciones": [
+         "15",
+         "16",
+         "20",
+         "12"
+        ],
+        "correcta": 0,
+        "materia": "MATES",
+        "detalle": "31 − 16",
+        "grande": true
+       }
+      ],
+      "candado": {
+       "clave": "Candado de 4 cifras",
+       "titulo": "4-digit lock",
+       "instruccion": "Each digit of the code is the result of a calculation. Solve the four calculations in the clues and write the digits in order.",
+       "tipo": "numero",
+       "longitud": 4,
+       "pistas": [
+        {
+         "texto": "The first digit is: 48 ÷ 6"
+        },
+        {
+         "texto": "The second digit is: 11 − 8"
+        },
+        {
+         "texto": "The third digit is: 12 − 8"
+        },
+        {
+         "texto": "The fourth digit is: 12 ÷ 4"
+        }
+       ],
+       "soluciones": [
+        "8343"
+       ],
+       "solucionVisible": "8343"
+      }
+     },
+     {
+      "id": "listo_primaria_2",
+      "preguntas": [
+       {
+        "texto": "Which country does this flag belong to?",
+        "opciones": [
+         "Romania",
+         "Honduras",
+         "Uruguay",
+         "Poland"
+        ],
+        "correcta": 2,
+        "materia": "GEOGRAFIA",
+        "img": "https://flagcdn.com/w320/uy.png"
+       },
+       {
+        "texto": "Which country does this flag belong to?",
+        "opciones": [
+         "Guatemala",
+         "Bulgaria",
+         "Slovenia",
+         "Italy"
+        ],
+        "correcta": 0,
+        "materia": "GEOGRAFIA",
+        "img": "https://flagcdn.com/w320/gt.png"
+       },
+       {
+        "texto": "Which country does this flag belong to?",
+        "opciones": [
+         "Slovenia",
+         "Brazil",
+         "Estonia",
+         "Austria"
+        ],
+        "correcta": 3,
+        "materia": "GEOGRAFIA",
+        "img": "https://flagcdn.com/w320/at.png"
+       },
+       {
+        "texto": "Which country does this flag belong to?",
+        "opciones": [
+         "Uruguay",
+         "Norway",
+         "Austria",
+         "Czech Republic"
+        ],
+        "correcta": 3,
+        "materia": "GEOGRAFIA",
+        "img": "https://flagcdn.com/w320/cz.png"
+       },
+       {
+        "texto": "Which country does this flag belong to?",
+        "opciones": [
+         "Czech Republic",
+         "Slovakia",
+         "United Kingdom",
+         "Latvia"
+        ],
+        "correcta": 3,
+        "materia": "GEOGRAFIA",
+        "img": "https://flagcdn.com/w320/lv.png"
+       }
+      ],
+      "candado": {
+       "clave": "La capital secreta",
+       "titulo": "The secret capital",
+       "instruccion": "The ghost librarian is hiding a city. Use the clues to find out which country the flag belongs to… and write its CAPITAL!",
+       "tipo": "texto",
+       "longitud": 8,
+       "pistas": [
+        {
+         "texto": "This is the country’s flag:",
+         "img": "https://flagcdn.com/w320/rs.png"
+        },
+        {
+         "texto": "The country is in Europe."
+        },
+        {
+         "texto": "The capital starts with “B”."
+        },
+        {
+         "texto": "The capital’s name has 8 letters."
+        }
+       ],
+       "soluciones": [
+        "Belgrade",
+        "Belgrado"
+       ],
+       "solucionVisible": "Belgrade (Serbia)"
+      }
+     },
+     {
+      "id": "listo_primaria_3",
+      "preguntas": [
+       {
+        "texto": "Which organ is this?",
+        "opciones": [
+         "Larynx",
+         "Thyroid",
+         "Spleen",
+         "Small intestine"
+        ],
+        "correcta": 2,
+        "materia": "BIOLOGIA",
+        "img": "/assets/anatomia/bazo.jpg"
+       },
+       {
+        "texto": "Which organ is it?",
+        "opciones": [
+         "Stomach",
+         "Thyroid",
+         "Gallbladder",
+         "Liver"
+        ],
+        "correcta": 2,
+        "materia": "BIOLOGIA",
+        "detalle": "It stores and concentrates the bile made by the liver."
+       },
+       {
+        "texto": "Which organ is it?",
+        "opciones": [
+         "Spinal cord",
+         "Adrenal glands",
+         "Spleen",
+         "Kidneys"
+        ],
+        "correcta": 2,
+        "materia": "BIOLOGIA",
+        "detalle": "It filters the blood, destroys old red blood cells and helps the immune system."
+       },
+       {
+        "texto": "Which body system does it belong to: Pituitary gland?",
+        "opciones": [
+         "nervous system",
+         "respiratory system",
+         "lymphatic system",
+         "endocrine system"
+        ],
+        "correcta": 3,
+        "materia": "BIOLOGIA"
+       },
+       {
+        "texto": "Which body system does it belong to: Thymus?",
+        "opciones": [
+         "digestive system",
+         "lymphatic system",
+         "excretory system",
+         "respiratory system"
+        ],
+        "correcta": 1,
+        "materia": "BIOLOGIA"
+       }
+      ],
+      "candado": {
+       "clave": "La pieza perdida del esqueleto",
+       "titulo": "The skeleton’s missing piece",
+       "instruccion": "The guardian is missing a piece: it is an organ. Put the clues together and write its name.",
+       "tipo": "texto",
+       "longitud": 7,
+       "pistas": [
+        {
+         "texto": "It belongs to the excretory system."
+        },
+        {
+         "texto": "What I know: “Organs that filter the blood to make urine and get rid of waste.”"
+        },
+        {
+         "texto": "It starts with “K” and has 7 letters."
+        },
+        {
+         "texto": "It is an organ. It ends in “ys”."
+        }
+       ],
+       "soluciones": [
+        "Kidneys"
+       ],
+       "solucionVisible": "Kidneys"
+      }
+     },
+     {
+      "id": "listo_primaria_4",
+      "preguntas": [
+       {
+        "texto": "What does “be” mean?",
+        "opciones": [
+         "hablar",
+         "ir",
+         "encontrar",
+         "ser/estar"
+        ],
+        "correcta": 3,
+        "materia": "INGLES"
+       },
+       {
+        "texto": "What does “choose” mean?",
+        "opciones": [
+         "elegir",
+         "hacer",
+         "obtener",
+         "ser/estar"
+        ],
+        "correcta": 0,
+        "materia": "INGLES"
+       },
+       {
+        "texto": "What does “write” mean?",
+        "opciones": [
+         "obtener",
+         "tomar",
+         "hacer",
+         "escribir"
+        ],
+        "correcta": 3,
+        "materia": "INGLES"
+       },
+       {
+        "texto": "What does “eat” mean?",
+        "opciones": [
+         "comer",
+         "dormir",
+         "tener",
+         "ser/estar"
+        ],
+        "correcta": 0,
+        "materia": "INGLES"
+       },
+       {
+        "texto": "What does “get” mean?",
+        "opciones": [
+         "escribir",
+         "obtener",
+         "ir",
+         "tener"
+        ],
+        "correcta": 1,
+        "materia": "INGLES"
+       }
+      ],
+      "candado": {
+       "clave": "The witch’s password",
+       "titulo": "The witch’s password",
+       "instruccion": "The witch only opens the door with a password IN ENGLISH. Put the clues together to guess it.",
+       "tipo": "texto",
+       "longitud": 7,
+       "pistas": [
+        {
+         "texto": "Riddle: A creature that lives under the bed."
+        },
+        {
+         "texto": "In English it has 7 letters."
+        },
+        {
+         "texto": "It starts with «M» and ends with «R»."
+        },
+        {
+         "texto": "Scrambled letters: E M O N R S T"
+        }
+       ],
+       "soluciones": [
+        "MONSTER"
+       ],
+       "solucionVisible": "MONSTER"
+      }
+     },
+     {
+      "id": "listo_primaria_5",
+      "preguntas": [
+       {
+        "texto": "What is the result?",
+        "opciones": [
+         "20",
+         "23",
+         "19",
+         "17"
+        ],
+        "correcta": 0,
+        "materia": "MATES",
+        "detalle": "10 × 2",
+        "grande": true
+       },
+       {
+        "texto": "What is the result?",
+        "opciones": [
+         "18",
+         "17",
+         "15",
+         "23"
+        ],
+        "correcta": 0,
+        "materia": "MATES",
+        "detalle": "9 × 2",
+        "grande": true
+       },
+       {
+        "texto": "What is the result?",
+        "opciones": [
+         "22",
+         "13",
+         "2",
+         "12"
+        ],
+        "correcta": 3,
+        "materia": "MATES",
+        "detalle": "6 × 2",
+        "grande": true
+       },
+       {
+        "texto": "What is the result?",
+        "opciones": [
+         "7",
+         "6",
+         "5",
+         "8"
+        ],
+        "correcta": 2,
+        "materia": "MATES",
+        "detalle": "15 ÷ 3",
+        "grande": true
+       },
+       {
+        "texto": "What is the result?",
+        "opciones": [
+         "7",
+         "4",
+         "12",
+         "17"
+        ],
+        "correcta": 0,
+        "materia": "MATES",
+        "detalle": "14 ÷ 2",
+        "grande": true
+       }
+      ],
+      "candado": {
+       "clave": "Candado de 4 cifras",
+       "titulo": "4-digit lock",
+       "instruccion": "Each digit of the code is the result of a calculation. Solve the four calculations in the clues and write the digits in order.",
+       "tipo": "numero",
+       "longitud": 4,
+       "pistas": [
+        {
+         "texto": "The first digit is: 8 ÷ 4"
+        },
+        {
+         "texto": "The second digit is: 15 − 8"
+        },
+        {
+         "texto": "The third digit is: 8 − 7"
+        },
+        {
+         "texto": "The fourth digit is: 3 + 2"
+        }
+       ],
+       "soluciones": [
+        "2715"
+       ],
+       "solucionVisible": "2715"
+      }
+     }
+    ],
+    "batalla": [
+     {
+      "texto": "What does “find” mean?",
+      "opciones": [
+       "comer",
+       "beber",
+       "encontrar",
+       "ir"
+      ],
+      "correcta": 2,
+      "materia": "INGLES"
+     },
+     {
+      "texto": "Which country does this flag belong to?",
+      "opciones": [
+       "United States",
+       "Netherlands",
+       "Ukraine",
+       "Venezuela"
+      ],
+      "correcta": 1,
+      "materia": "GEOGRAFIA",
+      "img": "https://flagcdn.com/w320/nl.png"
+     },
+     {
+      "texto": "What does “do” mean?",
+      "opciones": [
+       "hacer",
+       "leer",
+       "romper",
+       "elegir"
+      ],
+      "correcta": 0,
+      "materia": "INGLES"
+     },
+     {
+      "texto": "Which organ is it?",
+      "opciones": [
+       "Brain",
+       "Kidneys",
+       "Thymus",
+       "Spinal cord"
+      ],
+      "correcta": 3,
+      "materia": "BIOLOGIA",
+      "detalle": "A cord of nerve tissue that carries messages between the brain and the body."
+     },
+     {
+      "texto": "What does “break” mean?",
+      "opciones": [
+       "leer",
+       "ser/estar",
+       "romper",
+       "tomar"
+      ],
+      "correcta": 2,
+      "materia": "INGLES"
+     },
+     {
+      "texto": "Which country does this flag belong to?",
+      "opciones": [
+       "Portugal",
+       "Latvia",
+       "Switzerland",
+       "Lithuania"
+      ],
+      "correcta": 0,
+      "materia": "GEOGRAFIA",
+      "img": "https://flagcdn.com/w320/pt.png"
+     },
+     {
+      "texto": "What is the result?",
+      "opciones": [
+       "20",
+       "22",
+       "19",
+       "21"
+      ],
+      "correcta": 3,
+      "materia": "MATES",
+      "detalle": "3 × 7",
+      "grande": true
+     },
+     {
+      "texto": "Which body system does it belong to: Large intestine?",
+      "opciones": [
+       "endocrine system",
+       "skeletal system",
+       "respiratory system",
+       "digestive system"
+      ],
+      "correcta": 3,
+      "materia": "BIOLOGIA"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": "ESO",
+  "titulo": "Santa’s cabin · Secondary",
+  "config": {
+   "modo": "PAPEL",
+   "tema": "NAVIDAD",
+   "etapa": "ESO",
+   "minutos": 30,
+   "ritmo": 5,
+   "zombi": "NORMAL",
+   "nPreguntas": 5,
+   "nBatalla": 8,
+   "pruebas": [
+    {
+     "id": "listo_eso_1",
+     "tipo": "MATERIA",
+     "materia": "MATES",
+     "tema": "MIX",
+     "nombre": ""
+    },
+    {
+     "id": "listo_eso_2",
+     "tipo": "MATERIA",
+     "materia": "GEOGRAFIA",
+     "tema": "MIX",
+     "nombre": ""
+    },
+    {
+     "id": "listo_eso_3",
+     "tipo": "MATERIA",
+     "materia": "BIOLOGIA",
+     "tema": "MIX",
+     "nombre": ""
+    },
+    {
+     "id": "listo_eso_4",
+     "tipo": "MATERIA",
+     "materia": "INGLES",
+     "tema": "PAST",
+     "nombre": ""
+    },
+    {
+     "id": "listo_eso_5",
+     "tipo": "MATERIA",
+     "materia": "INGLES",
+     "tema": "PARTICIPLE",
+     "nombre": ""
+    }
+   ],
+   "partida": {
+    "firma": "[\"ESO\",[[\"listo_eso_1\",\"MATERIA\",\"MATES\",\"MIX\",null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,null,\"null\"],[\"listo_eso_2\",\"MATERIA\",\"GEOGRAFIA\",\"MIX\",null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,null,\"null\"],[\"listo_eso_3\",\"MATERIA\",\"BIOLOGIA\",\"MIX\",null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,null,\"null\"],[\"listo_eso_4\",\"MATERIA\",\"INGLES\",\"PAST\",null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,null,\"null\"],[\"listo_eso_5\",\"MATERIA\",\"INGLES\",\"PARTICIPLE\",null,null,null,null,null,null,null,\"\",0,null,null,\"\",null,null,\"null\"]]]",
+    "idioma": "en",
+    "tema": "NAVIDAD",
+    "creada": 1796809870568,
+    "nPreguntas": 5,
+    "nBatalla": 8,
+    "pruebas": [
+     {
+      "id": "listo_eso_1",
+      "preguntas": [
+       {
+        "texto": "What is the result?",
+        "opciones": [
+         "55",
+         "56",
+         "57",
+         "45"
+        ],
+        "correcta": 0,
+        "materia": "MATES",
+        "detalle": "1 + 9 · 6",
+        "grande": true
+       },
+       {
+        "texto": "What is the result?",
+        "opciones": [
+         "-6",
+         "4",
+         "-8",
+         "-5"
+        ],
+        "correcta": 0,
+        "materia": "MATES",
+        "detalle": "4x − 9 = -33   →   x = ?",
+        "grande": true
+       },
+       {
+        "texto": "What is the result?",
+        "opciones": [
+         "44",
+         "35",
+         "45",
+         "55"
+        ],
+        "correcta": 2,
+        "materia": "MATES",
+        "detalle": "75 % of 60",
+        "grande": true
+       },
+       {
+        "texto": "What is the result?",
+        "opciones": [
+         "19",
+         "10",
+         "30",
+         "20"
+        ],
+        "correcta": 3,
+        "materia": "MATES",
+        "detalle": "(8) − (-12)",
+        "grande": true
+       },
+       {
+        "texto": "What is the result?",
+        "opciones": [
+         "22",
+         "21",
+         "25",
+         "19"
+        ],
+        "correcta": 0,
+        "materia": "MATES",
+        "detalle": "14 + 4 · 2",
+        "grande": true
+       }
+      ],
+      "candado": {
+       "clave": "Candado de 4 cifras",
+       "titulo": "4-digit lock",
+       "instruccion": "Each digit of the code is the result of a calculation. Solve the four calculations in the clues and write the digits in order.",
+       "tipo": "numero",
+       "longitud": 4,
+       "pistas": [
+        {
+         "texto": "The first digit is: 5·4 + 7 − 23"
+        },
+        {
+         "texto": "The second digit is: (-4) + (6)"
+        },
+        {
+         "texto": "The third digit is: 3·6 + 15 − 27"
+        },
+        {
+         "texto": "The fourth digit is: (2) + (1)"
+        }
+       ],
+       "soluciones": [
+        "4263"
+       ],
+       "solucionVisible": "4263"
+      }
+     },
+     {
+      "id": "listo_eso_2",
+      "preguntas": [
+       {
+        "texto": "Belgrade is the capital of which country?",
+        "opciones": [
+         "Peru",
+         "Colombia",
+         "Ukraine",
+         "Serbia"
+        ],
+        "correcta": 3,
+        "materia": "GEOGRAFIA"
+       },
+       {
+        "texto": "Bamako is the capital of which country?",
+        "opciones": [
+         "Serbia",
+         "Mozambique",
+         "Poland",
+         "Mali"
+        ],
+        "correcta": 3,
+        "materia": "GEOGRAFIA"
+       },
+       {
+        "texto": "What is the capital of Myanmar?",
+        "opciones": [
+         "Lima",
+         "Naypyidaw",
+         "Copenhagen",
+         "Santiago"
+        ],
+        "correcta": 1,
+        "materia": "GEOGRAFIA"
+       },
+       {
+        "texto": "Bogotá is the capital of which country?",
+        "opciones": [
+         "Colombia",
+         "Kenya",
+         "Finland",
+         "South Korea"
+        ],
+        "correcta": 0,
+        "materia": "GEOGRAFIA"
+       },
+       {
+        "texto": "Which country does this flag belong to?",
+        "opciones": [
+         "Cameroon",
+         "Turkey",
+         "Venezuela",
+         "Tunisia"
+        ],
+        "correcta": 0,
+        "materia": "GEOGRAFIA",
+        "img": "https://flagcdn.com/w320/cm.png"
+       }
+      ],
+      "candado": {
+       "clave": "La capital secreta",
+       "titulo": "The secret capital",
+       "instruccion": "The ghost librarian is hiding a city. Use the clues to find out which country the flag belongs to… and write its CAPITAL!",
+       "tipo": "texto",
+       "longitud": 5,
+       "pistas": [
+        {
+         "texto": "This is the country’s flag:",
+         "img": "https://flagcdn.com/w320/jp.png"
+        },
+        {
+         "texto": "The country is in Asia."
+        },
+        {
+         "texto": "The capital starts with “T”."
+        },
+        {
+         "texto": "The capital’s name has 5 letters."
+        }
+       ],
+       "soluciones": [
+        "Tokyo",
+        "Tokio"
+       ],
+       "solucionVisible": "Tokyo (Japan)"
+      }
+     },
+     {
+      "id": "listo_eso_3",
+      "preguntas": [
+       {
+        "texto": "Which muscle is it?",
+        "opciones": [
+         "Pectoralis major",
+         "Biceps",
+         "Sternocleidomastoid",
+         "Soleus"
+        ],
+        "correcta": 1,
+        "materia": "BIOLOGIA",
+        "detalle": "The muscle at the front of the arm that bends the elbow."
+       },
+       {
+        "texto": "Which bone is it?",
+        "opciones": [
+         "Shoulder blade",
+         "Sacrum",
+         "Pelvis",
+         "Tibia"
+        ],
+        "correcta": 3,
+        "materia": "BIOLOGIA",
+        "detalle": "The main bone of the leg, below the knee."
+       },
+       {
+        "texto": "Which body system does it belong to: Tibia?",
+        "opciones": [
+         "excretory system",
+         "skeletal system",
+         "endocrine and digestive systems",
+         "nervous system"
+        ],
+        "correcta": 1,
+        "materia": "BIOLOGIA"
+       },
+       {
+        "texto": "Which organ is it?",
+        "opciones": [
+         "Bladder",
+         "Gallbladder",
+         "Pituitary gland",
+         "Brain"
+        ],
+        "correcta": 1,
+        "materia": "BIOLOGIA",
+        "detalle": "It stores and concentrates the bile made by the liver."
+       },
+       {
+        "texto": "Which bone is it?",
+        "opciones": [
+         "Tibia",
+         "Sacrum",
+         "Ulna",
+         "Stirrup"
+        ],
+        "correcta": 3,
+        "materia": "BIOLOGIA",
+        "detalle": "The smallest bone in the human body, inside the middle ear."
+       }
+      ],
+      "candado": {
+       "clave": "La pieza perdida del esqueleto",
+       "titulo": "The skeleton’s missing piece",
+       "instruccion": "The guardian is missing a piece: it is a bone. Put the clues together and write its name.",
+       "tipo": "texto",
+       "longitud": 6,
+       "pistas": [
+        {
+         "texto": "It belongs to the skeletal system."
+        },
+        {
+         "texto": "What I know: “A triangular bone at the base of the spine, made of fused vertebrae.”"
+        },
+        {
+         "texto": "It starts with “S” and has 6 letters."
+        },
+        {
+         "texto": "It is a bone. It ends in “um”."
+        }
+       ],
+       "soluciones": [
+        "Sacrum"
+       ],
+       "solucionVisible": "Sacrum"
+      }
+     },
+     {
+      "id": "listo_eso_4",
+      "preguntas": [
+       {
+        "texto": "Past simple of…",
+        "opciones": [
+         "threw",
+         "heard",
+         "buyed",
+         "bought"
+        ],
+        "correcta": 3,
+        "materia": "INGLES",
+        "detalle": "buy",
+        "grande": true
+       },
+       {
+        "texto": "Past simple of…",
+        "opciones": [
+         "cut",
+         "sold",
+         "grew",
+         "growed"
+        ],
+        "correcta": 2,
+        "materia": "INGLES",
+        "detalle": "grow",
+        "grande": true
+       },
+       {
+        "texto": "Past simple of…",
+        "opciones": [
+         "shut",
+         "shuted",
+         "lay",
+         "showed"
+        ],
+        "correcta": 0,
+        "materia": "INGLES",
+        "detalle": "shut",
+        "grande": true
+       },
+       {
+        "texto": "Past simple of…",
+        "opciones": [
+         "bought",
+         "bed",
+         "threw",
+         "was/were"
+        ],
+        "correcta": 3,
+        "materia": "INGLES",
+        "detalle": "be",
+        "grande": true
+       },
+       {
+        "texto": "Past simple of…",
+        "opciones": [
+         "found",
+         "rang",
+         "ringed",
+         "heard"
+        ],
+        "correcta": 1,
+        "materia": "INGLES",
+        "detalle": "ring",
+        "grande": true
+       }
+      ],
+      "candado": {
+       "clave": "The witch’s password",
+       "titulo": "The witch’s password",
+       "instruccion": "The witch only opens the door with a password IN ENGLISH. Put the clues together to guess it.",
+       "tipo": "texto",
+       "longitud": 5,
+       "pistas": [
+        {
+         "texto": "Riddle: She flies on a broomstick and has a cauldron."
+        },
+        {
+         "texto": "In English it has 5 letters."
+        },
+        {
+         "texto": "It starts with «W» and ends with «H»."
+        },
+        {
+         "texto": "Scrambled letters: I T C W H"
+        }
+       ],
+       "soluciones": [
+        "WITCH"
+       ],
+       "solucionVisible": "WITCH"
+      }
+     },
+     {
+      "id": "listo_eso_5",
+      "preguntas": [
+       {
+        "texto": "Past participle of…",
+        "opciones": [
+         "buyed",
+         "lent",
+         "hit",
+         "bought"
+        ],
+        "correcta": 3,
+        "materia": "INGLES",
+        "detalle": "buy",
+        "grande": true
+       },
+       {
+        "texto": "Past participle of…",
+        "opciones": [
+         "had",
+         "let",
+         "lain",
+         "leted"
+        ],
+        "correcta": 1,
+        "materia": "INGLES",
+        "detalle": "let",
+        "grande": true
+       },
+       {
+        "texto": "Past participle of…",
+        "opciones": [
+         "wined",
+         "shot",
+         "kept",
+         "won"
+        ],
+        "correcta": 3,
+        "materia": "INGLES",
+        "detalle": "win",
+        "grande": true
+       },
+       {
+        "texto": "Past participle of…",
+        "opciones": [
+         "sent",
+         "told",
+         "keeped",
+         "kept"
+        ],
+        "correcta": 3,
+        "materia": "INGLES",
+        "detalle": "keep",
+        "grande": true
+       },
+       {
+        "texto": "Past participle of…",
+        "opciones": [
+         "drawn",
+         "hidden",
+         "thought",
+         "drawed"
+        ],
+        "correcta": 0,
+        "materia": "INGLES",
+        "detalle": "draw",
+        "grande": true
+       }
+      ],
+      "candado": {
+       "clave": "The witch’s password",
+       "titulo": "The witch’s password",
+       "instruccion": "The witch only opens the door with a password IN ENGLISH. Put the clues together to guess it.",
+       "tipo": "texto",
+       "longitud": 7,
+       "pistas": [
+        {
+         "texto": "Riddle: A creature that lives under the bed."
+        },
+        {
+         "texto": "In English it has 7 letters."
+        },
+        {
+         "texto": "It starts with «M» and ends with «R»."
+        },
+        {
+         "texto": "Scrambled letters: R T O S N E M"
+        }
+       ],
+       "soluciones": [
+        "MONSTER"
+       ],
+       "solucionVisible": "MONSTER"
+      }
+     }
+    ],
+    "batalla": [
+     {
+      "texto": "What is the result?",
+      "opciones": [
+       "13",
+       "18",
+       "8",
+       "7"
+      ],
+      "correcta": 2,
+      "materia": "MATES",
+      "detalle": "10 % of 80",
+      "grande": true
+     },
+     {
+      "texto": "Past participle of…",
+      "opciones": [
+       "drawn",
+       "bed",
+       "known",
+       "been"
+      ],
+      "correcta": 3,
+      "materia": "INGLES",
+      "detalle": "be",
+      "grande": true
+     },
+     {
+      "texto": "What is the capital of Angola?",
+      "opciones": [
+       "Copenhagen",
+       "Kyiv",
+       "Luanda",
+       "Vilnius"
+      ],
+      "correcta": 2,
+      "materia": "GEOGRAFIA"
+     },
+     {
+      "texto": "Past simple of…",
+      "opciones": [
+       "stood",
+       "took",
+       "did",
+       "taked"
+      ],
+      "correcta": 1,
+      "materia": "INGLES",
+      "detalle": "take",
+      "grande": true
+     },
+     {
+      "texto": "Which organ is it?",
+      "opciones": [
+       "Bladder",
+       "Stomach",
+       "Kidneys",
+       "Gallbladder"
+      ],
+      "correcta": 2,
+      "materia": "BIOLOGIA",
+      "detalle": "Organs that filter the blood to make urine and get rid of waste."
+     },
+     {
+      "texto": "Which body system does it belong to: Humerus?",
+      "opciones": [
+       "muscular system",
+       "skeletal system",
+       "excretory system",
+       "cardiovascular system"
+      ],
+      "correcta": 1,
+      "materia": "BIOLOGIA"
+     },
+     {
+      "texto": "Which country does this flag belong to?",
+      "opciones": [
+       "Egypt",
+       "Morocco",
+       "Slovenia",
+       "South Korea"
+      ],
+      "correcta": 1,
+      "materia": "GEOGRAFIA",
+      "img": "https://flagcdn.com/w320/ma.png"
+     },
+     {
+      "texto": "Which country does this flag belong to?",
+      "opciones": [
+       "Netherlands",
+       "Mexico",
+       "Saudi Arabia",
+       "Hungary"
+      ],
+      "correcta": 2,
+      "materia": "GEOGRAFIA",
+      "img": "https://flagcdn.com/w320/sa.png"
+     }
+    ]
+   }
+  }
+ }
+]

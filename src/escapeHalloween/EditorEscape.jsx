@@ -13,6 +13,8 @@ import { BuscadorRecursosEscape, CuerpoPruebaRecurso, pruebaDeRecurso } from './
 import { MIN_PREGUNTAS_RECURSO, MAX_PREGUNTAS_RECURSO } from './recursosEscape';
 import { tr, esIngles } from './i18n';
 import { SelectorIdiomaEscape } from './comunes';
+import { temaValido, TEMAS_ESCAPE, temaEscape } from './tema';
+import { JUEGOS_ESCAPE, ORDEN_JUEGOS, juegoDe, cfgJuego, pruebaJuego } from './juegos/catalogo';
 
 /**
  *  Editor del escape room (profesor): pruebas en orden (de materia con su tema o propias con texto + código),
@@ -39,11 +41,17 @@ export function limpiarConfig(c = {}) {
                 .slice(0, MAX_PREGUNTAS_RECURSO)
                 .map(q => ({ texto: String(q.texto), ...(q.detalle ? { detalle: String(q.detalle) } : {}), opciones: q.opciones.map(String), correcta: Number(q.correcta) })),
         }
+        : p.tipo === 'JUEGO'
+        ? {
+            id: p.id || nuevaId(), tipo: 'JUEGO', juego: JUEGOS_ESCAPE[p.juego] ? p.juego : 'CONECTA', nombre: p.nombre || '',
+            cfg: Object.fromEntries(Object.entries(p.cfg || {}).filter(([, v]) => ['string', 'number', 'boolean'].includes(typeof v))),
+        }
         : p.tipo === 'MANUAL'
         ? { id: p.id || nuevaId(), tipo: 'MANUAL', nombre: p.nombre || '', emoji: p.emoji || '🗝️', texto: p.texto || '', codigo: p.codigo || '', pista: p.pista || '', imagen: p.imagen || '', materiaRetos: p.materiaRetos || null, temaRetos: p.temaRetos || 'MIX' }
         : { id: p.id || nuevaId(), tipo: 'MATERIA', materia: SALAS[p.materia] ? p.materia : 'MATES', tema: p.tema || 'MIX', nombre: p.nombre || '' }));
     return {
         etapa: c.etapa === 'PRIMARIA' ? 'PRIMARIA' : 'ESO',
+        tema: temaValido(c.tema),   // 🎃 Halloween (los antiguos) o 🎄 Navidad
         minutos: Number(c.minutos) || 30, ritmo: Number(c.ritmo) || 5, zombi: ZOMBIS[c.zombi] ? c.zombi : 'NORMAL',
         pruebas: pruebas.length ? pruebas : [pruebaMateria('MATES')],
         partida: c.partida && Array.isArray(c.partida.pruebas) && Array.isArray(c.partida.batalla) ? c.partida : null,
@@ -158,6 +166,7 @@ function TarjetaPruebaEditor({ prueba, idx, pruebas, onCambiar, onMover, onBorra
     const set = (c) => onCambiar({ ...prueba, ...c });
     const manual = prueba.tipo === 'MANUAL';
     const recurso = prueba.tipo === 'RECURSO';
+    const juego = prueba.tipo === 'JUEGO';
     return (
         <div className="eh-panel" style={{ padding: 14, borderColor: (info.color || '#ff8c1a') + '88' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -165,7 +174,7 @@ function TarjetaPruebaEditor({ prueba, idx, pruebas, onCambiar, onMover, onBorra
                 <div style={{ fontSize: '1.5rem' }}>{info.emoji}</div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{info.nombre}</div>
-                    <div style={{ fontSize: '.78rem', opacity: .75 }}>{manual ? tr("🗝️ Prueba propia{0}", [prueba.materiaRetos ? tr(' · antes, preguntas de {0}', [SALAS[prueba.materiaRetos]?.materia]) : tr(' · solo código')]) : recurso ? `📚 ${info.materia}` : info.materia}</div>
+                    <div style={{ fontSize: '.78rem', opacity: .75 }}>{juego ? `🎮 ${info.materia}` : manual ? tr("🗝️ Prueba propia{0}", [prueba.materiaRetos ? tr(' · antes, preguntas de {0}', [SALAS[prueba.materiaRetos]?.materia]) : tr(' · solo código')]) : recurso ? `📚 ${info.materia}` : info.materia}</div>
                 </div>
                 <button className="eh-btn2" style={{ padding: '5px 8px' }} disabled={idx === 0} onClick={() => onMover(-1)} title={tr("Subir")}>↑</button>
                 <button className="eh-btn2" style={{ padding: '5px 8px' }} disabled={idx === pruebas.length - 1} onClick={() => onMover(1)} title={tr("Bajar")}>↓</button>
@@ -178,7 +187,28 @@ function TarjetaPruebaEditor({ prueba, idx, pruebas, onCambiar, onMover, onBorra
             )}
             {recurso && <CuerpoPruebaRecurso prueba={prueba} onCambiar={onCambiar} onCambiarRecurso={onCambiarRecurso} />}
 
-            {!manual && !recurso && <>
+            {juego && <>
+                <div style={fila}>
+                    {ORDEN_JUEGOS.map(id => (
+                        <button key={id} className={`eh-chip ${prueba.juego === id ? 'on' : ''}`} style={{ padding: '6px 10px', fontSize: '.82rem' }}
+                            onClick={() => set({ juego: id, cfg: { ...JUEGOS_ESCAPE[id].porDefecto } })}>{JUEGOS_ESCAPE[id].emoji} {JUEGOS_ESCAPE[id].nombre}</button>
+                    ))}
+                </div>
+                {juegoDe(prueba).opciones.map(o => (
+                    <div key={o.clave} style={{ ...fila, alignItems: 'center' }}>
+                        <span style={{ fontSize: '.8rem', fontWeight: 700, opacity: .85, minWidth: 80 }}>{o.l}:</span>
+                        {o.valores.map(v => (
+                            <button key={String(v.v)} className={`eh-chip ${cfgJuego(prueba)[o.clave] === v.v ? 'on' : ''}`} style={{ padding: '5px 9px', fontSize: '.78rem' }}
+                                onClick={() => set({ cfg: { ...cfgJuego(prueba), [o.clave]: v.v } })}>{v.l}</button>
+                        ))}
+                    </div>
+                ))}
+                <div style={{ fontSize: '.78rem', opacity: .75, marginTop: 6 }}>{info.historia}</div>
+                <label style={etiqueta}>{tr("Nombre de la sala (opcional)")}</label>
+                <input style={campo} value={prueba.nombre} maxLength={50} placeholder={juegoDe(prueba).sala} onChange={e => set({ nombre: e.target.value })} />
+            </>}
+
+            {!manual && !recurso && !juego && <>
                 <SelectorMateria materia={prueba.materia} tema={prueba.tema} onChange={(m, t) => set({ materia: m || 'MATES', tema: t })} />
                 <label style={etiqueta}>{tr("Nombre de la sala (opcional)")}</label>
                 <input style={campo} value={prueba.nombre} maxLength={50} placeholder={infoPrueba({ ...prueba, nombre: '' }, idx, pruebas).nombre} onChange={e => set({ nombre: e.target.value })} />
@@ -273,7 +303,7 @@ function Biblioteca({ usuario, onAbrir, onCerrar, modoActual }) {
                     const c = limpiarConfig(r.config);
                     return (
                         <div key={(r.local ? 'l' : 'n') + r.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, background: 'rgba(0,0,0,.3)', border: '1px solid rgba(255,255,255,.12)' }}>
-                            <div style={{ fontSize: '1.6rem' }}>🎃</div>
+                            <div style={{ fontSize: '1.6rem' }}>{TEMAS_ESCAPE[c.tema]?.emoji || '🎃'}</div>
                             <div style={{ flex: 1, minWidth: 0 }}>
                                 <div style={{ fontWeight: 800 }}>{r.titulo || tr("Sin título")} {r.local ? <span style={{ fontSize: '.7rem', opacity: .7 }}>{tr("(este navegador)")}</span> : r.isPrivate === false ? <span style={{ fontSize: '.7rem', opacity: .7 }}>{tr("(público)")}</span> : null}</div>
                                 <div style={{ fontSize: '.8rem', opacity: .75 }}>
@@ -363,6 +393,7 @@ export default function EditorEscape({ config, setConfig, usuario: usuarioProp, 
         setEntrando(false);
     };
 
+    const conJuegos = config.pruebas.some(p => p.tipo === 'JUEGO');
     const crear = () => {
         const errs = erroresConfig(config); setErrores(errs);
         if (errs.length) return;
@@ -407,6 +438,12 @@ export default function EditorEscape({ config, setConfig, usuario: usuarioProp, 
                     <button className="eh-btn2" onClick={() => setVista('ABRIR')}>{tr("📂 Abrir guardado")}</button>
                 </div>
                 <h2 className="eh-titulo" style={{ fontSize: '2.2rem', marginTop: 10 }}>{tr("Preparar la mansión")}</h2>
+                <div style={{ ...fila, marginTop: 10, alignItems: 'center' }}>
+                    <span style={{ fontWeight: 800 }}>{tr('Ambientación:')}</span>
+                    {Object.values(TEMAS_ESCAPE).map(t => (
+                        <button key={t.id} className={`eh-chip ${(config.tema || temaEscape()) === t.id ? 'on' : ''}`} onClick={() => setConfig(c => ({ ...c, tema: t.id }))}>{t.emoji} {t.nombre[esIngles() ? 'en' : 'es']}</button>
+                    ))}
+                </div>
                 <h4 style={{ margin: '14px 0 0' }}>{tr("🎓 Etapa")}</h4>
                 <div style={fila}>{ETAPAS.map(e => <button key={e.v} className={`eh-chip ${config.etapa === e.v ? 'on' : ''}`} onClick={() => setConfig(c => ({ ...c, etapa: e.v }))}>{e.l}</button>)}</div>
 
@@ -431,6 +468,7 @@ export default function EditorEscape({ config, setConfig, usuario: usuarioProp, 
                     <button className="eh-btn2" disabled={pruebas.length >= MAX_PRUEBAS} onClick={() => setPruebas(l => [...l, pruebaMateria('MATES')])}>{tr("➕ Prueba de una materia")}</button>
                     <button className="eh-btn2" disabled={pruebas.length >= MAX_PRUEBAS} onClick={() => setPruebas(l => [...l, pruebaManual()])}>{tr("🗝️ Prueba propia (texto + código)")}</button>
                     <button className="eh-btn2" disabled={pruebas.length >= MAX_PRUEBAS} onClick={() => setBuscador('NUEVA')}>{tr("📚 Prueba con un recurso de otro profe")}</button>
+                    <button className="eh-btn2" disabled={pruebas.length >= MAX_PRUEBAS} onClick={() => setPruebas(l => [...l, pruebaJuego('CONECTA', nuevaId())])}>{tr('🎮 Sala de juego (unir puntos, MathLe, acertijos…)')}</button>
                     <span style={{ fontSize: '.78rem', opacity: .6, alignSelf: 'center' }}>{pruebas.length}/{MAX_PRUEBAS}</span>
                 </div>
 
@@ -492,7 +530,8 @@ export default function EditorEscape({ config, setConfig, usuario: usuarioProp, 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 10, marginTop: 8 }}>
                     {Object.keys(MODOS).map(k => (
                         <div key={k} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                            <button className="eh-btn" style={{ fontSize: '1.02rem' }} onClick={() => (k === 'ONLINE' ? crear() : jugarPizarra(k))}>{MODOS[k].emoji} {MODOS[k].nombre}</button>
+                            <button className="eh-btn" style={{ fontSize: '1.02rem' }} disabled={k === 'ONLINE' && conJuegos} onClick={() => (k === 'ONLINE' ? crear() : jugarPizarra(k))}>{MODOS[k].emoji} {MODOS[k].nombre}</button>
+                            {k === 'ONLINE' && conJuegos && <div style={{ fontSize: '.78rem', color: '#fcd34d' }}>{tr('Las salas de juego se juegan en la pizarra: elige pizarra o mandos.')}</div>}
                             <div style={{ fontSize: '.78rem', opacity: .8, lineHeight: 1.35 }}>{MODOS[k].desc}{modo === k && <b style={{ color: '#fcd34d' }}> {tr("· El de la última vez")}</b>}</div>
                         </div>
                     ))}

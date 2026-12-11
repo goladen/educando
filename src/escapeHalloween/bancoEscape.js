@@ -19,6 +19,8 @@ import { TEMAS } from '../lengua/ejercicios';
 import { bibliotecaIrregularVerbs } from '../BibliotecaIrregularVerbs';
 import { preguntaDeRecurso, candadoRecurso, candadoPropio, codigoLimpio } from './recursosEscape';
 import { tr, esIngles } from './i18n';
+import { emojiTema } from './tema';
+import { juegoDe, cfgJuego } from './juegos/catalogo';
 import { CAPITALES_EN, PAISES_EN, CONTINENTES_EN, SISTEMAS_EN, CATEGORIAS_EN, ANATOMIA_EN, ADIVINANZAS_EN } from './contenidoEn';
 
 export const rInt = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
@@ -101,7 +103,21 @@ const AMULETOS_EXTRA = [
 
 /** Datos de presentación de una prueba (sala) del escape room. */
 export function infoPrueba(prueba, idx = 0, pruebas = []) {
+    const i = infoPruebaBase(prueba, idx, pruebas);
+    // 🎄 en Navidad los emojis de las salas y de los amuletos (regalos) cambian
+    return { ...i, emoji: emojiTema(i.emoji), amuleto: { emoji: emojiTema(i.amuleto.emoji), nombre: i.amuleto.nombre } };
+}
+
+function infoPruebaBase(prueba, idx, pruebas) {
     if (!prueba) return SALAS.MATES;
+    if (prueba.tipo === 'JUEGO') {
+        const j = juegoDe(prueba);
+        return {
+            id: prueba.id, materia: tr('Sala de juego · {0}', [j.nombre]), emoji: j.emoji, color: j.color,
+            nombre: prueba.nombre || j.sala, historia: j.historia(cfgJuego(prueba)),
+            amuleto: AMULETOS_EXTRA[idx % AMULETOS_EXTRA.length], decor: 'MANUAL',
+        };
+    }
     if (prueba.tipo === 'MANUAL') {
         return {
             id: prueba.id, materia: tr('Prueba propia'), emoji: prueba.emoji || '🗝️', color: '#fb923c',

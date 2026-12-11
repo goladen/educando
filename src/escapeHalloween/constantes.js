@@ -1,4 +1,5 @@
 import { ORDEN_SALAS } from './bancoEscape';
+import { pruebaJuego } from './juegos/catalogo';
 import { tr } from './i18n';
 
 export const TIPO_JUEGO = 'ESCAPE_HALLOWEEN';
@@ -40,5 +41,6 @@ export const PLANTILLAS = [
     },
     { id: 'CIENCIAS', get l() { return tr("🦴 Ciencias y Geografía"); }, crear: () => [pruebaMateria('BIOLOGIA', 'HUESOS'), pruebaMateria('GEOGRAFIA', 'BANDERAS'), pruebaMateria('BIOLOGIA', 'ORGANOS'), pruebaMateria('GEOGRAFIA', 'CAPITALES')] },
     { id: 'LETRAS', get l() { return tr("📜 Lengua, Historia e Inglés"); }, crear: () => [pruebaMateria('LENGUA', 'ORTOGRAFIA'), pruebaMateria('HISTORIA'), pruebaMateria('INGLES', 'PAST'), pruebaMateria('LENGUA', 'LEXICO')] },
+    { id: 'JUEGOS', get l() { return tr("🎮 Salas de juegos"); }, crear: () => ['CONECTA', 'RELOJES', 'MATHLE', 'VANILA', 'ENIGMIC', 'ACERTIJO'].map(j => pruebaJuego(j, nuevaId())) },
     { id: 'ENGLISH', get l() { return tr("🇬🇧 Clase de inglés"); }, crear: () => [pruebaMateria('INGLES', 'PAST'), pruebaMateria('GEOGRAFIA', 'CAPITALES'), pruebaMateria('INGLES', 'PARTICIPLE'), pruebaMateria('BIOLOGIA', 'ORGANOS'), pruebaMateria('INGLES', 'VOCAB')] },
 ];

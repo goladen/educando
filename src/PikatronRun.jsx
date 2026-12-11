@@ -351,7 +351,7 @@ export default function PikatronRun({ recurso, onExit, usuario, modoOlimpico = f
             questionsPool = [...manuales];
 
             // B) Preguntas Generadas (Solo si es PRO)
-            if (esProBurbujas) {
+            if (esProBurbujas || parseInt(hoja.mathConfig?.mathCount || 0) > 0) {
                 // CAMBIO IMPORTANTE: 
                 // Usamos la config de la hoja si existe, si no, usamos la global como respaldo.
                 const configGenerador = hoja.mathConfig || config;

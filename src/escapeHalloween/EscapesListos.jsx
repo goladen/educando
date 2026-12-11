@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import LISTOS_ES from './escapesListos.json';
 import LISTOS_EN from './escapesListos.en.json';
+import LISTOS_NAV_ES from './escapesListos.navidad.json';
+import LISTOS_NAV_EN from './escapesListos.navidad.en.json';
+import { esNavidad } from './tema';
 import { infoPrueba } from './bancoEscape';
 import { descargarPdfEscape } from './FichasEscape';
 import { tr, esIngles } from './i18n';
@@ -11,7 +14,7 @@ import { tr, esIngles } from './i18n';
  *  1) imprimir la hoja de respuestas (o el cuadernillo)  2) proyectar y jugar.
  */
 export default function EscapesListos({ onJugar, onPersonalizar, onAtras }) {
-    const LISTOS = esIngles() ? LISTOS_EN : LISTOS_ES;
+    const LISTOS = esNavidad() ? (esIngles() ? LISTOS_NAV_EN : LISTOS_NAV_ES) : (esIngles() ? LISTOS_EN : LISTOS_ES);
     const [creando, setCreando] = useState('');
     const pdf = async (listo, tipo, soluciones) => {
         const clave = listo.id + tipo + soluciones;
@@ -43,9 +46,9 @@ export default function EscapesListos({ onJugar, onPersonalizar, onAtras }) {
                     return (
                         <div key={listo.id} className="eh-panel" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 12, borderColor: 'rgba(255,140,26,.6)' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                                <div style={{ fontSize: '2.6rem' }}>{listo.id === 'PRIMARIA' ? '🎒' : '🎓'}</div>
+                                <div style={{ fontSize: '2.6rem' }}>{listo.id === 'JUEGOS' ? '🎮' : listo.id === 'PRIMARIA' ? '🎒' : '🎓'}</div>
                                 <div>
-                                    <div className="eh-titulo" style={{ fontSize: '1.6rem' }}>{listo.id === 'PRIMARIA' ? tr("Primaria") : 'ESO'}</div>
+                                    <div className="eh-titulo" style={{ fontSize: '1.6rem' }}>{listo.id === 'JUEGOS' ? tr('Salas de juegos') : listo.id === 'PRIMARIA' ? tr("Primaria") : 'ESO'}</div>
                                     <div style={{ fontSize: '.85rem', opacity: .8 }}>{config.pruebas.length} {tr("salas ·")} {nPreg} {tr("preguntas +")} {config.partida.batalla.length} {tr("en la batalla ·")} {config.minutos} {tr("min")}</div>
                                 </div>
                             </div>

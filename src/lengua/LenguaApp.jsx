@@ -18,6 +18,7 @@ import { sonidoCorrecto, sonidoIncorrecto, sonidoFinal, despertarAudio, sonidoAc
 import { TEMAS, temaPorId, configPorDefecto, resumenConfig, barajar, CAMPOS } from './ejercicios';
 import BotonFichas from '../components/BotonFichas';
 const PatioJuegos = lazy(() => import('../patio/PatioJuegos'));
+const PruebasDiagnostico = lazy(() => import('../diagnostico/PruebasDiagnostico'));
 
 const PRACTICA_N = 10;
 const PRACTICA_N_EMPAREJAR = 4;
@@ -63,6 +64,7 @@ export default function LenguaApp({ onExit, usuario, recurso, isHost, codigoSala
     const [temaId, setTemaId] = useState(temaInicial);
     const [ej, setEj] = useState(null);
     const [patio, setPatio] = useState(false);
+    const [diag, setDiag] = useState(false);
     const salir = () => (typeof onExit === 'function' ? onExit() : window.location.assign('/'));
 
     if (directoSintaxis) return <SintaxisGame onExit={onExit} usuario={usuario} recurso={recurso} isHost={isHost} codigoSala={codigoSala} />;
@@ -71,14 +73,22 @@ export default function LenguaApp({ onExit, usuario, recurso, isHost, codigoSala
     // Patio de Juegos de Primaria (juegos de lengua por curso para la pizarra)
     if (patio) return <Suspense fallback={<div style={S.pagina} />}><PatioJuegos materiaInicial="lengua" onExit={() => setPatio(false)} /></Suspense>;
 
+    // Pruebas de diagnóstico de Lengua (src/diagnostico/, materia 'lengua')
+    if (diag) return (
+        <div style={S.pagina}>
+            <Barra titulo="📋 Pruebas de diagnóstico de Lengua" onVolver={() => setDiag(false)} />
+            <Suspense fallback={<div style={{ textAlign: 'center', padding: 40 }}>Cargando…</div>}><PruebasDiagnostico materia="lengua" /></Suspense>
+        </div>
+    );
+
     const tema = temaPorId(temaId);
     if (tema && ej) return <PantallaEjercicio tema={tema} ej={ej} onVolver={() => setEj(null)} />;
     if (tema) return <PantallaTema tema={tema} onElegir={setEj} onVolver={() => setTemaId(null)} />;
-    return <PantallaInicio onElegir={setTemaId} onSalir={salir} onPatio={() => setPatio(true)} />;
+    return <PantallaInicio onElegir={setTemaId} onSalir={salir} onPatio={() => setPatio(true)} onDiag={() => setDiag(true)} />;
 }
 
 // ── Inicio: los 4 temas ─────────────────────────────────────────────
-function PantallaInicio({ onElegir, onSalir, onPatio }) {
+function PantallaInicio({ onElegir, onSalir, onPatio, onDiag }) {
     return (
         <div style={S.pagina}>
             <Barra titulo="📖 Lengua" onVolver={onSalir} textoVolver="← Salir" />
@@ -111,6 +121,17 @@ function PantallaInicio({ onElegir, onSalir, onPatio }) {
                         <div style={{ fontSize: '0.9rem', color: '#2b1d4e', fontWeight: 700, lineHeight: 1.4 }}>Sílabas, letras dudosas, tildes, clases de palabras y sinónimos de 1º a 6º. Para jugar solo, en carrera en la pizarra o con toda la clase, y con fichas en PDF.</div>
                     </div>
                     <div style={{ fontWeight: 900, fontSize: '1.4rem', color: '#2b1d4e' }}>▶</div>
+                </button>
+
+                {/* Pruebas de diagnóstico oficiales (2.º ESO) con audio, práctica y enlace para alumnos */}
+                <button onClick={onDiag}
+                    style={{ ...S.tarjeta, marginTop: 18, width: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: '16px 18px', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', border: '3px solid #0f766e33' }}>
+                    <div style={{ fontSize: '2.6rem' }}>📋</div>
+                    <div style={{ flex: 1 }}>
+                        <div style={{ fontWeight: 900, fontSize: '1.2rem', color: '#0f766e' }}>Pruebas de diagnóstico · 4.º Primaria y 2.º ESO</div>
+                        <div style={{ fontSize: '0.88rem', color: '#6b6355', lineHeight: 1.4 }}>Comprensión oral (con los audios) y escrita de las pruebas oficiales 2025-2026. Practicar con la solución paso a paso o compartir una parte con los alumnos.</div>
+                    </div>
+                    <div style={{ fontWeight: 900, fontSize: '1.4rem', color: '#0f766e' }}>▶</div>
                 </button>
 
                 {/* ⭐ Imprescindibles de Lengua (Preguntas de PiKT, bancoPreguntas/datos/lengua.js): selector de juego /?jp= */}

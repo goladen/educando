@@ -26,7 +26,7 @@ const textoMin = (min) => {
     return r ? `${m} min ${r} s` : `${m} min`;
 };
 
-const ESTILO_ANIM = `
+export const ESTILO_ANIM = `
 @keyframes pvGiro { from { transform: rotate(-180deg); } to { transform: rotate(0deg); } }
 @keyframes pvBrillo { 0%,100% { box-shadow: 0 0 0 0 rgba(22,163,74,0.0); } 50% { box-shadow: 0 0 0 8px rgba(22,163,74,0.25); } }
 `;
@@ -63,7 +63,8 @@ const VELOCIDADES = [
     { id: 4, txt: 'Tiempo real', f: 1 / 60 },
 ];
 
-function SimuladorRelojes({ oscuro, config = {} }) {
+// fijo = sin poder cambiar los relojes ni el objetivo (escape room); onLogrado = se ha medido el tiempo exacto
+export function SimuladorRelojes({ oscuro, config = {}, fijo = false, onLogrado }) {
     const [caps, setCaps] = useState([config.a || 4, config.b || 7]);
     const [objetivo, setObjetivo] = useState(config.objetivo || 9);
     const [arriba, setArriba] = useState([0, 0]);       // minutos de arena en el bulbo de arriba
@@ -141,6 +142,7 @@ function SimuladorRelojes({ oscuro, config = {} }) {
 
     const medido = inicio == null ? null : (fin ?? t) - inicio;
     const exacto = fin != null && Math.abs(medido - objetivo) < 1 / 120;
+    useEffect(() => { if (exacto) onLogrado?.(); }, [exacto]); // eslint-disable-line react-hooks/exhaustive-deps
     const tinta = oscuro ? 'white' : '#1f2937';
     const panel = { background: oscuro ? 'rgba(255,255,255,0.07)' : 'white', borderRadius: 14, padding: 12, border: oscuro ? '1px solid rgba(255,255,255,0.15)' : '1px solid #e5e7eb' };
     const colores = ['#7c3aed', '#0891b2'];
@@ -150,12 +152,14 @@ function SimuladorRelojes({ oscuro, config = {} }) {
         <div style={{ color: tinta }}>
             {/* Configuración */}
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12, fontSize: '0.88rem' }}>
+                {!fijo && <>
                 <label>Reloj A <input type="number" min={1} max={60} value={caps[0]} style={inpNum}
                     onChange={e => reiniciar([entero(e.target.value, 1, 60, 4), caps[1]])} /> min</label>
                 <label>Reloj B <input type="number" min={1} max={60} value={caps[1]} style={inpNum}
                     onChange={e => reiniciar([caps[0], entero(e.target.value, 1, 60, 7)])} /> min</label>
                 <label>Hay que medir <input type="number" min={1} max={120} value={objetivo} style={inpNum}
                     onChange={e => setObjetivo(entero(e.target.value, 1, 120, 9))} /> min</label>
+                </>}
                 <select value={vel} onChange={e => setVel(Number(e.target.value))} style={{ ...inpNum, width: 'auto' }}>
                     {VELOCIDADES.map(v => <option key={v.id} value={v.id}>{v.txt}</option>)}
                 </select>
@@ -274,7 +278,7 @@ function CuboSVG({ capacidad, litros, color, maxCap, verLitros }) {
     );
 }
 
-function SimuladorJarras({ oscuro, config = {} }) {
+export function SimuladorJarras({ oscuro, config = {}, fijo = false, onLogrado }) {
     const [caps, setCaps] = useState([config.a || 5, config.b || 3]);
     const [objetivo, setObjetivo] = useState(config.objetivo || 4);
     const [nombre, setNombre] = useState(config.nombre || 'Cubo');
@@ -286,7 +290,7 @@ function SimuladorJarras({ oscuro, config = {} }) {
 
     const conseguido = litros[0] === objetivo || litros[1] === objetivo;
     useEffect(() => {
-        if (conseguido && pasos.length && !avisado.current) { avisado.current = true; try { sonidoCorrecto(); } catch { /* sin audio */ } }
+        if (conseguido && pasos.length && !avisado.current) { avisado.current = true; try { sonidoCorrecto(); } catch { /* sin audio */ } onLogrado?.(); }
         if (!conseguido) avisado.current = false;
     }, [conseguido, pasos.length]);
 
@@ -323,6 +327,7 @@ function SimuladorJarras({ oscuro, config = {} }) {
     return (
         <div style={{ color: tinta }}>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12, fontSize: '0.88rem' }}>
+                {!fijo && <>
                 <select value={nombre} onChange={e => setNombre(e.target.value)} style={{ ...inpNum, width: 'auto' }}>
                     <option>Cubo</option><option>Jarra</option><option>Bidón</option>
                 </select>
@@ -332,6 +337,7 @@ function SimuladorJarras({ oscuro, config = {} }) {
                     onChange={e => reiniciar([caps[0], entero(e.target.value, 1, 30, 3)])} /> L</label>
                 <label>Conseguir <input type="number" min={1} max={30} value={objetivo} style={inpNum}
                     onChange={e => { setObjetivo(entero(e.target.value, 1, 30, 4)); setVerPosible(false); }} /> L</label>
+                </>}
                 <label style={{ fontSize: '0.8rem' }}><input type="checkbox" checked={verLitros} onChange={e => setVerLitros(e.target.checked)} /> Ver litros</label>
             </div>
 

@@ -5,12 +5,18 @@ import App from './App.jsx'
 import CargandoChunk from './components/CargandoChunk.jsx'
 import { LanguageProvider } from './i18n/LanguageContext.jsx'
 import { instalarCapturaErrores } from './utils/reportarError.js'
+import { instalarParcheTraductor } from './utils/parcheTraductor.js'
+import { instalarRecargaTrasDespliegue } from './utils/recargaTrasDespliegue.js'
 import SelectorNombresGlobal from './components/SelectorNombresGlobal.jsx'
 import CalculadoraGlobal from './calculadora/CalculadoraGlobal.jsx'
 import CopiarGlobal from './copiar/CopiarGlobal.jsx'
 
 // Registro de fallos de los usuarios (errores_web, panel 🐞 del admin)
 instalarCapturaErrores();
+// Traductor de Chrome + React: evita «removeChild … not a child of this node»
+instalarParcheTraductor();
+// Chunk de la versión anterior tras publicar → recargar una vez
+instalarRecargaTrasDespliegue();
 // When a new Service Worker takes control, reload the page so users get
 // the latest bundles instead of the old cached version.
 // Only when replacing an existing SW: on the first visit the SW claims the page

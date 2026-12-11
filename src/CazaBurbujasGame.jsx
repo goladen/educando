@@ -781,7 +781,7 @@ function EngineBurbujas({ recurso, modo, hoja, setPuntuacionTotal, onFinish, onE
 
             // B) Generador
             let generadas = [];
-            if (recurso.tipo === 'PRO-BURBUJAS' || config.mathCount > 0) {
+            if (recurso.tipo === 'PRO-BURBUJAS' || config.mathCount > 0 || parseInt(h.mathConfig?.mathCount || 0) > 0) {
                 const configGen = h.mathConfig || config;
                 // Nota: Asegúrate de que generarPreguntasMatematicas está definida fuera
                 generadas = generarPreguntasMatematicas(configGen);

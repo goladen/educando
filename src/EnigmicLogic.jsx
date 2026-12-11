@@ -898,7 +898,7 @@ function Picker({ cat, lang, N, grid, fila, casilla, notas, fijas, onElegir, onN
    para que, mientras los alumnos trabajan con la ficha en papel, el profesor
    resuelva el enigma en la pantalla con la clase.
    `solucion` lo controlan los botones «👁 Todas / 🙈 Ocultar» de la pizarra. */
-export function EnigmaPizarra({ enigma, lang = 'en', size = '1.2rem', solucion = false }) {
+export function EnigmaPizarra({ enigma, lang = 'en', size = '1.2rem', solucion = false, onResuelto }) {
     const [grid, setGrid] = useState(() => Array.from({ length: enigma.K }, () => new Array(enigma.N).fill(null)));
     const [notas, setNotas] = useState({});
     const [picker, setPicker] = useState(null);
@@ -944,7 +944,7 @@ export function EnigmaPizarra({ enigma, lang = 'en', size = '1.2rem', solucion =
         setMarcarErrores(true);
         if (sin) setAviso(`Faltan ${sin} casilla${sin === 1 ? '' : 's'}${mal ? ` y hay ${mal} mal colocada${mal === 1 ? '' : 's'}` : ''}.`);
         else if (mal) setAviso(`${mal} casilla${mal === 1 ? '' : 's'} mal colocada${mal === 1 ? '' : 's'} (en rojo).`);
-        else setAviso('¡Resuelto! Todas las casillas son correctas. 🎉');
+        else { setAviso('¡Resuelto! Todas las casillas son correctas. 🎉'); onResuelto?.(); }   // escape room: abre la puerta
     };
 
     const btn = (bg, extra = {}) => ({

@@ -38,6 +38,7 @@ const EscapeHalloween = lazy(() => import('./EscapeHalloween'));
 const MoneyBoard = lazy(() => import('./MoneyBoard'));
 const EnigmicLogic = lazy(() => import('./EnigmicLogic'));
 const CanguroAlumno = lazy(() => import('./pizarrasVerticales/CanguroReto'));
+const DiagnosticoAlumno = lazy(() => import('./diagnostico/DiagnosticoAlumno'));
 const SixSeven = lazy(() => import('./SixSeven'));
 const BingoCantor = lazy(() => import('./bingo/BingoCantor.jsx'));
 const QuizMandos = lazy(() => import('./mandos/QuizMandos.jsx'));
@@ -99,7 +100,7 @@ const RUTAS_RESERVADAS = new Set([
   'sopa','sopa_letras','question_sender','q-sender',
   'omninteractive','videoquizz','sintaxis','listening',
   'etiquetas','etiquetame',
-  'geometrix','trigonometria','trigonometría','calculo','calculadora','pizarras_verticales','pizarrasverticales','canguro','fracciones','dinero','fichas','funciones','funciones2','geometria_analitica','geometriaanalitica',
+  'geometrix','trigonometria','trigonometría','calculo','calculadora','pizarras_verticales','pizarrasverticales','canguro','diagnostico','fracciones','dinero','fichas','funciones','funciones2','geometria_analitica','geometriaanalitica',
   'ecuaciones','oca','domino','musica',
   'algebra','polinomios','estadistica','probabilidad',
   'api','admin','login','app','join','alumno',
@@ -145,6 +146,9 @@ function App() {
     const [usuario, setUsuario] = useState(null);
     const [rol, setRol] = useState(null);
     const [cargando, setCargando] = useState(true);
+    // No se pudo leer users/{uid} (sin conexión con Firestore): se avisa y se
+    // reintenta, en vez de mostrar el formulario de registro (cambiaría el rol)
+    const [sinConexion, setSinConexion] = useState(false);
 
     // ESTADO PARA EL TOKEN DE DRIVE
     const [googleToken, setGoogleToken] = useState(null);
@@ -236,7 +240,7 @@ function App() {
           || slug === 'arkade' || slug === 'imperios' || slug === 'whoknows'
           || slug === 'quienesquien' || slug === 'quienhistorico' || slug === 'pizarra' || slug === 'bunker'
           || slug === 'enigmic' || slug === 'calamar' || slug === 'visor3d' || slug === 'esculpir' || slug === 'comic' || slug === 'piktboard'
-          || slug === 'moneyboard' || slug === 'videos' || slug === 'sixseven' || slug === 'bingo' || slug === 'matesmandos' || slug === 'labmicrobit' || slug === 'vanila' || slug === 'escaperoom' || slug === 'ovni' || slug === 'conducir' || slug === 'carreras' || slug === 'aviones' || slug === 'arco' || slug === 'mansion' || slug === 'micole' || slug === 'objeto3d' || slug === 'aula3d' || slug === 'invasores' || slug === 'manos' || slug === 'avatar' || slug === 'orientacion' || slug === 'dinamicas' || slug === 'canguro' || slug === 'phishing' || slug.startsWith('phishing/')) {
+          || slug === 'moneyboard' || slug === 'videos' || slug === 'sixseven' || slug === 'bingo' || slug === 'matesmandos' || slug === 'labmicrobit' || slug === 'vanila' || slug === 'escaperoom' || slug === 'ovni' || slug === 'conducir' || slug === 'carreras' || slug === 'aviones' || slug === 'arco' || slug === 'mansion' || slug === 'micole' || slug === 'objeto3d' || slug === 'aula3d' || slug === 'invasores' || slug === 'manos' || slug === 'avatar' || slug === 'orientacion' || slug === 'dinamicas' || slug === 'canguro' || slug === 'diagnostico' || slug === 'phishing' || slug.startsWith('phishing/')) {
         setRutaPublica(slug.startsWith('phishing/') ? 'phishing' : slug);
         return;
       }
@@ -356,6 +360,16 @@ function App() {
         return () => unsubscribe();
     }, []);
 
+    // Sin conexión al arrancar: reintentar al volver la red y, por si el aviso
+    // «online» no llega (cortafuegos), también cada 15 s
+    useEffect(() => {
+        if (!sinConexion || !usuario) return;
+        const reintentar = () => consultarDatosUsuario(usuario.uid);
+        window.addEventListener('online', reintentar);
+        const t = setInterval(reintentar, 15000);
+        return () => { window.removeEventListener('online', reintentar); clearInterval(t); };
+    }, [sinConexion, usuario]); // eslint-disable-line react-hooks/exhaustive-deps
+
     // Una tarjeta de la landing pide abrirse como ruta pública
     useEffect(() => {
         const handler = (e) => setRutaPublica(e.detail);
@@ -379,7 +393,16 @@ function App() {
     // 2. BUSCAR DATOS EN FIRESTORE
     const consultarDatosUsuario = async (uid) => {
         const docRef = doc(db, "users", uid);
-        const docSnap = await getDoc(docRef);
+        let docSnap;
+        try {
+            docSnap = await getDoc(docRef);
+        } catch (e) {
+            // Típico en el aula: wifi caída o cortafuegos ("client is offline")
+            console.warn('No se pudieron leer los datos del usuario:', e);
+            setSinConexion(true);
+            return;
+        }
+        setSinConexion(false);
 
         if (docSnap.exists()) {
             const data = docSnap.data();
@@ -484,6 +507,7 @@ function App() {
     if (rutaPublica === 'quienesquien') return <><QuienEsQuien onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />{anotadorUI}</>;
     if (rutaPublica === 'quienhistorico') return <><QuienEsQuienHistorico onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />{anotadorUI}</>;
     if (rutaPublica === 'canguro') return <CanguroAlumno onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />;
+    if (rutaPublica === 'diagnostico') return <Suspense fallback={null}><DiagnosticoAlumno onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} /></Suspense>;
     if (rutaPublica === 'enigmic') return <><EnigmicLogic onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />{anotadorUI}</>;
     if (rutaPublica === 'vanila') return <><VaniLa onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />{anotadorUI}</>;
     if (rutaPublica === 'conducir') return <><SimuladorConduccion onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />{anotadorUI}</>;
@@ -565,6 +589,15 @@ function App() {
     if (vqRecurso) return <VideoQuizzApp recursoDirecto={vqRecurso} onBack={() => { setVqRecurso(null); window.history.pushState({}, '', '/'); }} />;
 
     if (cargando && !deepLinkGame) return <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>Cargando...</div>;
+
+    if (sinConexion && usuario && !deepLinkGame) return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14, justifyContent: 'center', alignItems: 'center', height: '100vh', padding: 20, textAlign: 'center', fontFamily: 'sans-serif' }}>
+            <div style={{ fontSize: '2.5rem' }}>📡</div>
+            <h2 style={{ margin: 0, color: '#2c3e50' }}>No hay conexión con PiKT</h2>
+            <p style={{ margin: 0, color: '#555', maxWidth: 420 }}>Comprueba el wifi o la red del centro. Se reintentará solo al volver la conexión.</p>
+            <button onClick={() => consultarDatosUsuario(usuario.uid)} style={{ padding: '10px 22px', background: '#2196F3', color: 'white', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 'bold' }}>🔄 Reintentar</button>
+        </div>
+    );
 
     // DEEP LINK: abrir juego directamente (funciona para todos, incluso sin cuenta)
     if (deepLinkGame && mitadDual !== null) {

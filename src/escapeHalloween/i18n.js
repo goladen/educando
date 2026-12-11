@@ -9,6 +9,7 @@
 //  el del selector de la web, o el de la sala en el móvil del alumno.
 // ═══════════════════════════════════════════════════════════════════
 import { EN } from './i18n.en.js';
+import { textoTema } from './tema.js';
 
 export const IDIOMAS_ESCAPE = {
     es: { bandera: '🇪🇸', etiqueta: 'Español' },
@@ -32,5 +33,6 @@ export function tr(texto, vars) {
         if (t !== undefined) s = t;
         else if (import.meta.env?.DEV && !avisadas.has(texto)) { avisadas.add(texto); console.warn('[escape i18n] falta en inglés:', texto); }
     }
+    s = textoTema(texto, s, idioma);   // 🎄 en Navidad: zombi → Grinch, mansión → cabaña…
     return vars ? s.replace(/\{(\d+)\}/g, (_, i) => String(vars[i] ?? '')) : s;
 }

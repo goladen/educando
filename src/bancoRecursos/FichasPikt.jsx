@@ -4,18 +4,40 @@
 //  así los temas nuevos aparecen solos. Los motores se cargan al abrir esta
 //  pestaña (import dinámico) y cada centro se abre encima con BotonFichas.
 // ─────────────────────────────────────────────────────────────────────────────
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import BotonFichas from '../components/BotonFichas';
 
-const ETAPAS_F = { primaria: 'Primaria', eso: 'ESO', bach: 'Bachillerato' };
+// «📚 Por temas»: los temas de /temas por curso y materia, con su ficha ya preparada
+const TemasPdf = lazy(() => import('../centroPdf/TemasPdf'));
+const LS_MODO = 'pikt_fichas_modo';
+
+const ETAPAS_F = { infantil: 'Infantil', primaria: 'Primaria', eso: 'ESO', bach: 'Bachillerato' };
 
 // Herramientas con motor de fichas propio (fuera de Math World y de las materias)
 const APPS_EXTRA = [
     { clave: 'app-enigmic', abrir: { app: 'enigmic' }, nombre: 'Enigmic: acertijos de lógica', emoji: '🕵️', color: '#7c3aed',
         desc: 'Acertijos tipo Einstein con tablas de deducción', grupo: 'Lógica', etapas: ['primaria', 'eso', 'bach'] },
+    { clave: 'app-pasatiempos', abrir: { app: 'pasatiempos' }, nombre: 'Misterios y pasatiempos', emoji: '🔎', color: '#6d28d9',
+        desc: 'Casos de detective (descartar, ordenar, relacionar, mini sudoku) y pasatiempos con dibujos: laberintos, intruso, series, diferencias, sombras, sopa, mensaje secreto… Para Infantil, 1.º-2.º y 5.º-6.º, con temas (Navidad, Invierno, Animales, El cole).',
+        grupo: 'Lógica', etapas: ['infantil', 'primaria'], tipos: 15 },
 ];
 
-export default function FichasPikt() {
+export default function FichasPikt({ temaInicial = null }) {
+    const [modo, setModo] = useState(() => { if (temaInicial) return 'temas'; try { return localStorage.getItem(LS_MODO) || 'herramientas'; } catch { return 'herramientas'; } });
+    const elegirModo = (m) => { setModo(m); try { localStorage.setItem(LS_MODO, m); } catch { /* sin almacenamiento */ } };
+    const selector = (
+        <div role="tablist" style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap', marginBottom: 14 }}>
+            {[['temas', '📚 Por temas del curso'], ['herramientas', '🧰 Por herramienta']].map(([k, l]) => (
+                <button key={k} role="tab" aria-selected={modo === k} onClick={() => elegirModo(k)}
+                    style={{ ...BTN, fontSize: '0.92rem', padding: '9px 16px', background: modo === k ? '#4a148c' : 'white', color: modo === k ? 'white' : '#4a148c', border: '2px solid #4a148c' }}>{l}</button>
+            ))}
+        </div>
+    );
+    if (modo === 'temas') return <div>{selector}<Suspense fallback={<div style={{ textAlign: 'center', color: '#607d8b', margin: 30 }}>Cargando temas…</div>}><TemasPdf temaInicial={temaInicial} /></Suspense></div>;
+    return <div>{selector}<PorHerramienta /></div>;
+}
+
+function PorHerramienta() {
     const [lista, setLista] = useState(null);
     const [error, setError] = useState('');
     const [texto, setTexto] = useState('');

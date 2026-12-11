@@ -7,11 +7,11 @@
 //  Al final, una hoja con las soluciones de todas las partes (generarPdfMix).
 //  Los ejercicios se pintan fuera de pantalla y se capturan por bloques.
 // ─────────────────────────────────────────────────────────────────────────────
-import { forwardRef, useContext, useMemo, useRef, useState } from 'react';
+import { forwardRef, useMemo, useRef, useState } from 'react';
 import { FUENTES } from '../fichas/motorMathWorld';
 import { MATERIAS_FICHAS, motorMateria } from '../fichas/motorMaterias';
 import { crearMotorMultitema } from '../fichas/motorMultitema';
-import { MotorCtx, EditorEjercicio, nuevoEjercicio, LETRAS, ESPACIOS } from '../fichas/FichasImprimibles';
+import { MotorCtx, EditorEjercicio, nuevoEjercicio, ESPACIOS, FilasEjercicioHoja } from '../fichas/FichasImprimibles';
 import { formatosDisponibles, hojasDe, contarElementos, generarPdfMix } from '../utils/pdfRecurso';
 import SelectorRecursoPdf, { ETIQUETA_JUEGO } from './SelectorRecursoPdf';
 
@@ -312,30 +312,9 @@ function ParteRecurso({ parte, i, total, onChange, onMover, onBorrar }) {
 // ── Ejercicio generado, pintado fuera de pantalla por bloques [data-bloque] ──
 // (misma maquetación que la hoja de las fichas, sin cabecera)
 const BloquesEjercicio = forwardRef(function BloquesEjercicio({ ej, soluciones = false, espacio = 'normal' }, ref) {
-    const motor = useContext(MotorCtx);
-    const { cols, alto } = motor.layout(ej);
-    const factor = ESPACIOS[espacio] || 1;
-    const filas = [];
-    for (let i = 0; i < ej.apartados.length; i += cols) filas.push(ej.apartados.slice(i, i + cols).map((ap, k) => ({ ap, idx: i + k })));
     return (
         <div ref={ref} style={{ position: 'fixed', left: -12000, top: 0, width: 760, background: 'white', fontFamily: "'Segoe UI', Tahoma, sans-serif", color: '#2c3e50' }}>
-            {filas.map((fila, fi) => (
-                <div key={fi} data-bloque="fila" style={{ padding: '4px 4px 8px' }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 14 }}>
-                        {fila.map(({ ap, idx }) => (
-                            <div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                                <div style={{ display: 'flex', alignItems: motor.esTexto(ap) ? 'flex-start' : 'center', gap: 8 }}>
-                                    <b style={{ fontSize: 15, color: '#7b1fa2' }}>{LETRAS[idx]})</b>
-                                    <div style={{ flex: 1, minWidth: 0 }}><motor.Enunciado ap={ap} size={motor.sizeHoja ? motor.sizeHoja(ap) : '1.3rem'} /></div>
-                                </div>
-                                {soluciones
-                                    ? <div style={{ paddingLeft: 22 }}><motor.Solucion ap={ap} size="1.2rem" /></div>
-                                    : <div style={{ height: Math.round(alto * factor) }} />}
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            ))}
+            <FilasEjercicioHoja ej={ej} soluciones={soluciones} factor={ESPACIOS[espacio] || 1} />
         </div>
     );
 });

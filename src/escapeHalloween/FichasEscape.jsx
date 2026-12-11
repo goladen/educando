@@ -4,6 +4,7 @@ import { infoPrueba } from './bancoEscape';
 import { LETRAS, candadoParaPapel } from './partidaFija';
 import { ETAPAS } from './constantes';
 import { tr } from './i18n';
+import { esNavidad, infoTema } from './tema';
 
 /**
  *  Fichas en papel del escape room (modo pizarra):
@@ -14,11 +15,11 @@ import { tr } from './i18n';
  */
 
 const NARANJA = '#ea580c', MORADO = '#5b21b6', TINTA = '#1f1235', SUAVE = '#fff7ed';
-const fuenteTitulo = "'Creepster', 'Chiller', fantasy";
+const fuenteTitulo = () => (esNavidad() ? "'Mountains of Christmas', Georgia, serif" : "'Creepster', 'Chiller', fantasy");
 const ANCHO = 794; // A4 a 96 ppp
 
 const Titulo = ({ children, size = 34, color = MORADO, style }) => (
-    <div style={{ fontFamily: fuenteTitulo, fontSize: size, color, letterSpacing: 1.5, lineHeight: 1.1, ...style }}>{children}</div>
+    <div style={{ fontFamily: fuenteTitulo(), fontSize: size, color, letterSpacing: 1.5, lineHeight: 1.1, ...style }}>{children}</div>
 );
 
 const Linea = ({ etiqueta, ancho = 260 }) => (
@@ -86,7 +87,7 @@ function Portada({ config, titulo, partida, soluciones, modo }) {
         <div data-bloque style={{ border: `4px solid ${NARANJA}`, borderRadius: 22, padding: '18px 24px', background: `linear-gradient(180deg, ${SUAVE}, #fff 60%)`, color: TINTA, marginBottom: 14 }}>
             <Decoracion />
             <div style={{ textAlign: 'center', marginTop: 4 }}>
-                <div style={{ fontSize: 46 }}>🏚️🧟</div>
+                <div style={{ fontSize: 46 }}>{infoTema().casa}{infoTema().villano}</div>
                 <Titulo size={50} color={NARANJA}>{tr("La mansión del zombi")}</Titulo>
                 <div style={{ fontWeight: 800, fontSize: 18, color: MORADO, marginTop: 4 }}>{titulo || tr("Escape Room de Halloween")} {soluciones && <span style={{ color: '#15803d' }}>{tr("· SOLUCIONES")}</span>}</div>
                 <div style={{ fontSize: 13, opacity: .75 }}>{etapa} · {partida.pruebas.length} {tr("salas ·")} {config.minutos} {tr("min")}</div>
@@ -125,6 +126,13 @@ function CabeceraSala({ inf, idx, prueba }) {
 }
 
 function BloqueCandado({ candado: original, soluciones, idx }) {
+    // sala de juego: no hay candado en papel, se resuelve en la pizarra
+    if (original?.juego) return (
+        <div data-bloque style={{ marginTop: 10, padding: '12px 16px', borderRadius: 16, border: `3px dashed ${MORADO}`, background: '#faf5ff', color: TINTA, display: 'flex', gap: 12, alignItems: 'center' }}>
+            <span style={{ fontSize: 32 }}>🎮</span>
+            <div><div style={{ fontWeight: 900, fontSize: 18 }}>{original.titulo}</div><div style={{ fontSize: 14 }}>{tr('Sala de juego: la clase la resuelve en la pizarra digital para abrir la puerta.')}</div></div>
+        </div>
+    );
     const candado = candadoParaPapel(original);
     const pistas = candado.pistas || [];
     return (
@@ -170,7 +178,7 @@ export function Cuadernillo({ config, titulo, soluciones }) {
                 );
             })}
             <div data-bloque data-salto="" style={{ marginTop: 0, padding: '12px 16px', borderRadius: 16, border: '3px solid #b91c1c', background: '#fef2f2', color: TINTA, display: 'flex', gap: 14, alignItems: 'center' }}>
-                <div style={{ fontSize: 44 }}>🧟</div>
+                <div style={{ fontSize: 44 }}>{infoTema().villano}</div>
                 <div><Titulo size={30} color="#b91c1c">{tr("Batalla final en el sótano")}</Titulo>
                     <div style={{ fontSize: 13 }}>{tr("Cada acierto es un golpe al zombi. ¡Cada fallo, un mordisco! Tenéis 3 vidas + una por cada amuleto.")}</div></div>
             </div>
@@ -208,9 +216,9 @@ export function HojaRespuestas({ config, titulo, soluciones }) {
                                     <div style={{ width: 24, height: 26, border: `2px solid ${NARANJA}`, borderRadius: 5, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, color: '#15803d' }}>{soluciones ? LETRAS[q.correcta] : ''}</div>
                                 </div>
                             ))}
-                            {pp.preguntas.length === 0 && <div style={{ fontSize: 11, opacity: .6, alignSelf: 'center' }}>{tr("(sin preguntas: ¡buscad el código!)")}</div>}
+                            {pp.preguntas.length === 0 && <div style={{ fontSize: 11, opacity: .6, alignSelf: 'center' }}>{pp.candado?.juego ? tr('(🎮 sala de juego: se resuelve en la pizarra)') : tr("(sin preguntas: ¡buscad el código!)")}</div>}
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 4, visibility: pp.candado?.juego ? 'hidden' : 'visible' }}>
                             <span>🔐</span>
                             <div style={{ width: 150, height: 26, borderBottom: `2px solid ${MORADO}`, fontWeight: 900, color: '#15803d', fontSize: 13, overflow: 'hidden', whiteSpace: 'nowrap' }}>{soluciones ? String(pp.candado.solucionVisible || '').replace(/\s*\(.*\)$/, '') : ''}</div>
                         </div>
@@ -242,13 +250,13 @@ async function prepararNodo(elemento) {
     if (!document.getElementById('eh-fuente-creepster')) {
         const l = document.createElement('link');
         l.id = 'eh-fuente-creepster'; l.rel = 'stylesheet';
-        l.href = 'https://fonts.googleapis.com/css2?family=Creepster&display=swap';
+        l.href = 'https://fonts.googleapis.com/css2?family=Creepster&family=Mountains+of+Christmas:wght@700&display=swap';
         document.head.appendChild(l);
     }
     const root = createRoot(cont);
     root.render(elemento);
     await esperar(80);
-    try { await document.fonts.load("40px 'Creepster'"); await document.fonts.ready; } catch { /* sin fuente: se usa la alternativa */ }
+    try { await document.fonts.load(esNavidad() ? "700 40px 'Mountains of Christmas'" : "40px 'Creepster'"); await document.fonts.ready; } catch { /* sin fuente: se usa la alternativa */ }
     await Promise.all([...cont.querySelectorAll('img')].map(img => (img.complete ? null : new Promise(r => { img.onload = img.onerror = r; setTimeout(r, 4000); }))));
     return { cont, cerrar: () => { root.unmount(); cont.remove(); } };
 }

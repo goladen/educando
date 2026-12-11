@@ -7,6 +7,8 @@
 import { generarPregunta, generarCandado, materiaDePrueba, temaDePrueba, ORDEN_SALAS, pick, tienePreguntas, preguntaDePrueba } from './bancoEscape';
 import { candadoRecurso, candadoPropio, codigoLimpio } from './recursosEscape';
 import { tr, idiomaEscape } from './i18n';
+import { temaEscape } from './tema';
+import { juegoDe } from './juegos/catalogo';
 
 export const LETRAS = ['A', 'B', 'C', 'D', 'E', 'F'];
 export const PREGUNTAS_POR_SALA = [4, 5, 6, 8, 10];
@@ -15,7 +17,7 @@ export const PREGUNTAS_BATALLA = [6, 8, 10, 12];
 /** Huella de las pruebas: si cambian, la partida fija ya no corresponde. */
 export const firmaPruebas = (config) => JSON.stringify([
     config.etapa,
-    (config.pruebas || []).map(p => [p.id, p.tipo, p.materia, p.tema, p.codigo, p.texto, p.pista, p.imagen, p.materiaRetos, p.temaRetos, p.recursoId, (p.hojas || []).join('|'), p.preguntas?.length || 0, p.candadoModo, p.candadoCodigo, (p.candadoPistas || []).join('|'), p.candadoPista]),
+    (config.pruebas || []).map(p => [p.id, p.tipo, p.materia, p.tema, p.codigo, p.texto, p.pista, p.imagen, p.materiaRetos, p.temaRetos, p.recursoId, (p.hojas || []).join('|'), p.preguntas?.length || 0, p.candadoModo, p.candadoCodigo, (p.candadoPistas || []).join('|'), p.candadoPista, p.juego, JSON.stringify(p.cfg || null)]),
 ]);
 
 // Instrucciones de los candados para jugar en papel / pizarra (sin repartir pistas entre móviles).
@@ -42,6 +44,7 @@ export function candadoParaPapel(c) {
 
 export const partidaVigente = (config) => !!config?.partida && config.partida.firma === firmaPruebas(config)
     && (config.partida.idioma || 'es') === idiomaEscape()
+    && (config.partida.tema || 'HALLOWEEN') === temaEscape()   // los textos de los candados van congelados en el tema
     && (!config.nPreguntas || config.partida.nPreguntas === config.nPreguntas)
     && (!config.nBatalla || config.partida.nBatalla === config.nBatalla);
 
@@ -68,6 +71,8 @@ const limpiar = (q) => {
 
 /** Candado congelado. Las pruebas propias guardan el código tal cual (es la configuración del profe). */
 function candadoFijo(prueba, etapa) {
+    // sala de juego: la puerta se abre al resolver el juego en la pizarra (sin código)
+    if (prueba.tipo === 'JUEGO') return { juego: true, titulo: juegoDe(prueba).nombre, instruccion: '', tipo: 'texto', longitud: null, pistas: [], soluciones: [], solucionVisible: '' };
     if (prueba.tipo === 'MANUAL') {
         const codigos = String(prueba.codigo || '').split('|').map(c => c.trim()).filter(Boolean);
         return {
@@ -108,11 +113,12 @@ export function generarPartidaFija(config, { nPreguntas = 6, nBatalla = 8 } = {}
     const batalla = [];
     const vistas = new Set(pruebas.flatMap(pp => pp.preguntas.map(q => `${q.texto}|${q.detalle || ''}|${q.img || ''}`)));
     for (let i = 0; batalla.length < nBatalla && i < nBatalla * 15; i++) {
-        const p = conPreguntas.length ? pick(conPreguntas) : { tipo: 'MATERIA', materia: pick(ORDEN_SALAS), tema: 'MIX' };
+        // sin salas de preguntas (p. ej. todo salas de juego): batalla de materias con contenido en el idioma de la partida
+        const p = conPreguntas.length ? pick(conPreguntas) : { tipo: 'MATERIA', materia: pick(idiomaEscape() === 'en' ? ['MATES', 'GEOGRAFIA', 'BIOLOGIA', 'INGLES'] : ORDEN_SALAS), tema: 'MIX' };
         const q = preguntaDePrueba(p, etapa);
         const clave = `${q.texto}|${q.detalle || ''}|${q.img || ''}`;
         if (vistas.has(clave)) continue;
         vistas.add(clave); batalla.push(limpiar(q));
     }
-    return { firma: firmaPruebas(config), idioma: idiomaEscape(), creada: Date.now(), nPreguntas, nBatalla, pruebas, batalla };
+    return { firma: firmaPruebas(config), idioma: idiomaEscape(), tema: temaEscape(), creada: Date.now(), nPreguntas, nBatalla, pruebas, batalla };
 }

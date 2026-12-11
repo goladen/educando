@@ -147,7 +147,7 @@ function recursoAHojas(recurso) {
 
     const construir = (preguntasManuales, mathConfig) => {
         let pool = (preguntasManuales || []).map(normalizarPregunta).filter(Boolean);
-        if (esPro) {
+        if (esPro || parseInt(mathConfig?.mathCount || 0) > 0) {
             const generadas = generarPreguntasMatematicas(mathConfig || config).map(normalizarPregunta).filter(Boolean);
             pool = [...pool, ...generadas];
         }

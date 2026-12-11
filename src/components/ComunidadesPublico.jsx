@@ -463,7 +463,9 @@ export default function ComunidadesPublico({ onExit }) {
             s => { clearTimeout(t); setMiembro({ comId, val: (s.data()?.miembros || []).includes(user.uid) }); },
             () => { clearTimeout(t); setMiembro({ comId, val: false }); });
         return () => { clearTimeout(t); off(); };
-    }, [estado.comId, user?.uid]); // eslint-disable-line react-hooks/exhaustive-deps
+        // OJO: user?.uid vale undefined tanto «comprobando» (undefined) como «sin sesión» (null);
+        // sin distinguirlos el efecto no se repetía y la vista pública se quedaba cargando sin cuenta.
+    }, [estado.comId, user === undefined ? '…' : (user?.uid || 'anonimo')]); // eslint-disable-line react-hooks/exhaustive-deps
     const esMiembro = miembro?.comId === estado.comId ? miembro.val : null; // null = comprobando
 
     // Sincroniza con navegación atrás/adelante del navegador
@@ -493,6 +495,7 @@ export default function ComunidadesPublico({ onExit }) {
                     ? <div style={{ maxWidth: 1000, margin: '0 auto', padding: isMobile ? '0 2px 40px' : '0 4px 40px' }}>
                         <DetalleComunidadMiembro key={estado.comId} usuario={user} comunidadId={estado.comId}
                             tabInicial={TAB_EDICION[estado.cursoId ? 'calendarios' : estado.tab] || 'cursos'}
+                            cursoInicial={estado.cursoId}
                             onBack={volverLista}
                             accionExtra={<button onClick={() => verPublica(estado.comId, true)} style={{ ...st.btnSec, marginBottom: 14 }}><Eye size={14} /> Ver vista pública</button>} />
                       </div>

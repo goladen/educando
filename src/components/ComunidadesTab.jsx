@@ -2551,9 +2551,9 @@ function CursosPanel({ usuario, comunidad, soloLectura }) {
 }
 
 // ─── Panel: todos los calendarios con selector ────────────────────────────────
-function PanelCalendarios({ usuario, comunidad, soloLectura }) {
+function PanelCalendarios({ usuario, comunidad, soloLectura, cursoInicial = null }) {
     const [cursos, setCursos]   = useState([]);
-    const [sel, setSel]         = useState('todos');
+    const [sel, setSel]         = useState(cursoInicial || 'todos'); // enlace /comunidad/<id>/curso/<cursoId>
     const [cargando, setCargando] = useState(true);
 
     useEffect(() => {
@@ -3035,7 +3035,7 @@ function ProfesoresPanel({ usuario, comunidad, soloLectura }) {
 }
 
 // ─── Detalle de una comunidad (soy miembro) ───────────────────────────────────
-function DetalleComunidad({ usuario, comunidad, onBack, onSalir, onCambio, tabInicial = 'cursos', textoVolver = 'Comunidades', accionExtra = null }) {
+function DetalleComunidad({ usuario, comunidad, onBack, onSalir, onCambio, tabInicial = 'cursos', cursoInicial = null, textoVolver = 'Comunidades', accionExtra = null }) {
     const [tab, setTab] = useState(tabInicial); // cursos | calendario | mensajes | miembros
     const [compartidos, setCompartidos] = useState([]);
     const [cargando, setCargando]       = useState(true);
@@ -3174,7 +3174,7 @@ function DetalleComunidad({ usuario, comunidad, onBack, onSalir, onCambio, tabIn
 
             {tab === 'cursos' && <CursosPanel usuario={usuario} comunidad={comunidad} soloLectura={soloLectura} />}
             {tab === 'profesores' && <ProfesoresPanel usuario={usuario} comunidad={comunidad} soloLectura={soloLectura} />}
-            {tab === 'calendario' && <PanelCalendarios usuario={usuario} comunidad={comunidad} soloLectura={soloLectura} />}
+            {tab === 'calendario' && <PanelCalendarios usuario={usuario} comunidad={comunidad} soloLectura={soloLectura} cursoInicial={cursoInicial} />}
             {tab === 'competiciones' && <CompeticionesComunidadPanel usuario={usuario} comunidad={comunidad} soloLectura={soloLectura} />}
             {/* Colección de recursos (juegos) públicos de los miembros + su Banco de recursos */}
             {tab === 'recursos' && <EscaparateMiembros comunidad={comunidad} soloSeccion="recursos" />}
@@ -3192,7 +3192,7 @@ function DetalleComunidad({ usuario, comunidad, onBack, onSalir, onCambio, tabIn
 
 // ─── Vista de edición para miembros que entran por el enlace público ──────────
 // Escucha la comunidad en vivo; si el usuario deja de ser miembro, llama a onNoMiembro.
-export function DetalleComunidadMiembro({ usuario, comunidadId, tabInicial, onBack, onNoMiembro, accionExtra }) {
+export function DetalleComunidadMiembro({ usuario, comunidadId, tabInicial, cursoInicial = null, onBack, onNoMiembro, accionExtra }) {
     const [comunidad, setComunidad] = useState(null);
     const [error, setError]         = useState('');
 
@@ -3211,7 +3211,7 @@ export function DetalleComunidadMiembro({ usuario, comunidadId, tabInicial, onBa
 
     if (error) return <div style={st.error}>{error}</div>;
     if (!esMiembro) return <div style={st.loader}><RefreshCw size={26} style={{ animation: 'spin 1s linear infinite' }} /><style>{spin}</style></div>;
-    return <DetalleComunidad usuario={usuario} comunidad={comunidad} tabInicial={tabInicial} textoVolver="Todas las comunidades"
+    return <DetalleComunidad usuario={usuario} comunidad={comunidad} tabInicial={tabInicial} cursoInicial={cursoInicial} textoVolver="Todas las comunidades"
         accionExtra={accionExtra} onBack={onBack} onSalir={salir} onCambio={() => {}} />;
 }
 

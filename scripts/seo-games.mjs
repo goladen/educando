@@ -203,6 +203,20 @@ export const GAMES = [
     nivel: 'Primaria, Secundaria y Bachillerato', materia: 'Todas las materias',
   },
   {
+    slug: 'esqui', emoji: '⛷️', color: '#4fc3f7',
+    h1: 'Slalom 3D: esquí alpino con preguntas',
+    title: 'Juego de esquí 3D con preguntas para clase, gratis | PiKT',
+    desc: 'Baja una pista de esquí realista entre puertas rojas y azules y responde en cada una a cámara lenta: acierta para seguir bajando o caerás en la nieve. De 1 a 4 jugadores, en el ordenador, el móvil o la pizarra digital.',
+    nivel: 'Primaria, Secundaria y Bachillerato', materia: 'Todas las materias',
+  },
+  {
+    slug: 'exploracion', emoji: '🚀', color: '#7c4dff',
+    h1: 'Misión Sistema Solar: juego de exploración espacial',
+    title: 'Juego de exploración del sistema solar en 3D para ESO, gratis | PiKT',
+    desc: 'Viaja a la Luna, Marte, Venus, Júpiter y el resto de planetas: calcula el viaje y los suministros, elige la energía y el laboratorio adecuados a cada mundo y completa su ficha de campo con datos reales. Matemáticas, física, biología y tecnología.',
+    nivel: 'Secundaria (ESO)', materia: 'Física y Química, Biología, Matemáticas y Tecnología',
+  },
+  {
     slug: 'arco', emoji: '🏹', color: '#7cb342',
     h1: 'Tiro con arco 3D con preguntas',
     title: 'Tiro con arco 3D con preguntas y gafas VR, gratis | PiKT',

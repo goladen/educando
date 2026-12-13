@@ -66,6 +66,7 @@ export function crearSimulacro(motor) {
             if (s.id === bloqueada) { celdas.forEach(n => { libre[n] = 0; }); continue; }
             const llegada = cercana(s.ir.x, s.ir.z, libre); if (llegada < 0) continue;
             celdas.forEach(n => { enlazar(n, llegada); enlazar(llegada, n); zona.set(n, s.id); });
+            zona.set(llegada, s.id); // (el salto también puede empezar en la llegada de la otra planta)
         }
         const dist = new Float64Array(NX * NZ).fill(Infinity), meta = cercana(PE.x, PE.z, libre);
         // montículo binario de [distancia, celda]

@@ -220,6 +220,22 @@ export const MUEBLES = {
             p.caja(W + 0.6, 0.3, D + 0.6, 0, H + 0.15, 0, '#8f8a80');
         },
     },
+    arbolNavidad: { // abeto con bolas y estrella (escape room de Navidad)
+        huella: [1.1, 1.1],
+        dibujar(p, m) {
+            const a = m.alto || 2.2, BOLAS = ['#dc2626', '#facc15', '#2563eb', '#f8fafc', '#db2777'];
+            p.caja(0.5, 0.35, 0.5, 0, 0.175, 0, '#b91c1c'); p.cil(0.07, 0.3, 0, 0.45, 0, '#6b4423');
+            [[0.62, 0.55], [0.5, 1.05], [0.36, 1.5]].forEach(([r, y], i) => p.cil(r * a / 2.2, 0.75 * a / 2.2, 0, y * a / 2.2 + 0.35, 0, i % 2 ? '#166534' : '#15803d', 0.04));
+            for (let i = 0; i < 16; i++) { const t = i / 16, ang = i * 2.4, r = (0.55 - t * 0.42) * a / 2.2, y = (0.55 + t * 1.25) * a / 2.2 + 0.3; p.caja(0.08, 0.08, 0.08, Math.cos(ang) * r, y, Math.sin(ang) * r, BOLAS[i % BOLAS.length]); }
+            p.caja(0.16, 0.16, 0.04, 0, a + 0.3, 0, '#facc15'); p.caja(0.04, 0.16, 0.16, 0, a + 0.3, 0, '#facc15');
+            [[-0.45, 0.35, '#7c3aed'], [0.4, 0.4, '#dc2626'], [0.1, -0.5, '#16a34a']].forEach(([x, z, c]) => { p.caja(0.3, 0.24, 0.3, x, 0.12, z, c); p.caja(0.32, 0.04, 0.06, x, 0.25, z, '#facc15'); });
+        },
+    },
+    regalo: { // caja de regalo con lazo
+        huella: [0.45, 0.45],
+        dibujar(p, m) { const c = m.color || '#dc2626'; p.caja(0.42, 0.34, 0.42, 0, 0.17, 0, c); p.caja(0.44, 0.35, 0.07, 0, 0.175, 0, '#facc15'); p.caja(0.07, 0.35, 0.44, 0, 0.175, 0, '#facc15'); p.caja(0.18, 0.08, 0.06, 0, 0.38, 0, '#facc15'); },
+    },
+    murete: { huella: m => [m.ancho || 0.14, m.fondo || 3], dibujar() { } }, // solo choca (el murete de la escalera lo dibuja la escalera)
     // Escalera de ida y vuelta (dos tramos y un rellano al fondo). Se entra por el frente (+z), por el tramo de la
     // izquierda (−x) y se vuelve por el de la derecha. `sentido`: 1 = sube (planta baja), −1 = baja (hueco hacia abajo:
     // la sala no debe tener suelo). `ancho` × `largo` = el hueco entero. Sin huella: se pisa (al entrar, se cambia de planta).
@@ -239,12 +255,13 @@ export const MUEBLES = {
             }
             peldano(0, -L / 2 + rell / 2, s * (n + 1) * h, rell, W); // rellano
             // murete central con pasamanos y paredes del hueco (si baja)
-            const yM0 = s > 0 ? 0 : FONDO, yM1 = s > 0 ? 2.6 : 0.95;
+            const yM0 = s > 0 ? 0 : FONDO, yM1 = s > 0 ? 4.3 : 0.95; // abajo, hasta por encima del tramo que sube
             p.caja(0.12, yM1 - yM0, L - rell, 0, (yM0 + yM1) / 2, rell / 2, LADO);
             p.caja(0.06, 0.05, L - rell, 0, yM1 + 0.02, rell / 2, '#7b3f1f');
             if (s < 0) {
                 p.caja(W, -FONDO, 0.08, 0, FONDO / 2, -L / 2, LADO);
                 LADOS.forEach(k => p.caja(0.08, -FONDO, L, k * W / 2, FONDO / 2, 0, LADO));
+                p.caja(W / 2, -FONDO, 0.08, e * W / 4, FONDO / 2, L / 2, LADO); // bajo la barandilla de la entrada: el hueco del otro tramo
             }
         },
     },

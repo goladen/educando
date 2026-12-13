@@ -1,0 +1,23 @@
+{
+ "clave": "cerler",
+ "nombre": "Cerler",
+ "zona": "Benasque (Huesca)",
+ "centro": [
+  42.559,
+  0.562
+ ],
+ "cerca": {
+  "n": 1041,
+  "paso": 10,
+  "radio": 5200,
+  "archivo": "relieve_cerca.png"
+ },
+ "lejos": {
+  "n": 834,
+  "paso": 60,
+  "radio": 25000,
+  "archivo": "relieve_lejos.png"
+ },
+ "atribucion": "Relieve: Terrarium (AWS Open Data · SRTM, EU-DEM y otras fuentes). Pistas, remontes y bosques: © colaboradores de OpenStreetMap (ODbL).",
+ "generado": "2026-12-13"
+}

@@ -48,6 +48,9 @@ const LabMicrobit = lazy(() => import('./labMicrobit/LabMicrobit.jsx'));
 const OvniAbduccion = lazy(() => import('./OvniAbduccion'));
 const RacingGame3D = lazy(() => import('./RacingGame3D'));
 const AvionesGame3D = lazy(() => import('./AvionesGame3D'));
+const EsquiGame3D = lazy(() => import('./EsquiGame3D'));
+const MandoMovilEsqui = lazy(() => import('./esqui/MandoMovil'));
+const ExploracionEspacial = lazy(() => import('./ExploracionEspacial'));
 const ArcoGame3D = lazy(() => import('./ArcoGame3D'));
 const MansionPitagoricaGame = lazy(() => import('./MansionPitagoricaGame'));
 const VisitaCole = lazy(() => import('./cole3d/VisitaCole'));
@@ -107,7 +110,7 @@ const RUTAS_RESERVADAS = new Set([
   'irregular_verbs','sistema_solar',
   'retos','conectapuntos','sudoku',
   'imperios','geografia','quienesquien','quienhistorico','pizarra','bunker','enigmic','calamar',
-  'visor3d','esculpir','comic','piktboard','moneyboard','videos','sixseven','bingo','matesmandos','labmicrobit','vanila','escaperoom','ovni','conducir','carreras','aviones','arco','mansion','micole','objeto3d','aula3d','invasores','manos','avatar','orientacion','dinamicas','corrector','retosemana','phishing',
+  'visor3d','esculpir','comic','piktboard','moneyboard','videos','sixseven','bingo','matesmandos','labmicrobit','vanila','escaperoom','ovni','conducir','carreras','aviones','esqui','exploracion','arco','mansion','micole','objeto3d','aula3d','escapecole','invasores','manos','avatar','orientacion','dinamicas','corrector','retosemana','phishing',
   'comunidades','comunidad','competicion','banco','pdf','imprimir',
   'fisica',
   'math_world','primaria','feria','patio',
@@ -154,6 +157,8 @@ function App() {
     const [googleToken, setGoogleToken] = useState(null);
     const [deepLinkGame, setDeepLinkGame] = useState(null);
     // ?escaner=CODIGO → el móvil del profe como cámara de las tarjetas de PiLive (sin sesión)
+    // ?mando=CODIGO → el móvil como mando del Slalom 3D (sin sesión)
+    const [mandoEsqui, setMandoEsqui] = useState(() => { try { const v = new URLSearchParams(window.location.search).get('mando'); return v === null ? null : v; } catch { return null; } });
     const [escanerTarjetas, setEscanerTarjetas] = useState(() => { try { const v = new URLSearchParams(window.location.search).get('escaner'); return v === null ? null : v; } catch { return null; } });
     // ?corregir=CODIGO → el móvil del profe como cámara del Corrector de exámenes (sin sesión)
     const [correctorMovil, setCorrectorMovil] = useState(() => { try { return new URLSearchParams(window.location.search).get('corregir'); } catch { return null; } });
@@ -240,7 +245,7 @@ function App() {
           || slug === 'arkade' || slug === 'imperios' || slug === 'whoknows'
           || slug === 'quienesquien' || slug === 'quienhistorico' || slug === 'pizarra' || slug === 'bunker'
           || slug === 'enigmic' || slug === 'calamar' || slug === 'visor3d' || slug === 'esculpir' || slug === 'comic' || slug === 'piktboard'
-          || slug === 'moneyboard' || slug === 'videos' || slug === 'sixseven' || slug === 'bingo' || slug === 'matesmandos' || slug === 'labmicrobit' || slug === 'vanila' || slug === 'escaperoom' || slug === 'ovni' || slug === 'conducir' || slug === 'carreras' || slug === 'aviones' || slug === 'arco' || slug === 'mansion' || slug === 'micole' || slug === 'objeto3d' || slug === 'aula3d' || slug === 'invasores' || slug === 'manos' || slug === 'avatar' || slug === 'orientacion' || slug === 'dinamicas' || slug === 'canguro' || slug === 'diagnostico' || slug === 'phishing' || slug.startsWith('phishing/')) {
+          || slug === 'moneyboard' || slug === 'videos' || slug === 'sixseven' || slug === 'bingo' || slug === 'matesmandos' || slug === 'labmicrobit' || slug === 'vanila' || slug === 'escaperoom' || slug === 'ovni' || slug === 'conducir' || slug === 'carreras' || slug === 'aviones' || slug === 'esqui' || slug === 'exploracion' || slug === 'arco' || slug === 'mansion' || slug === 'micole' || slug === 'objeto3d' || slug === 'aula3d' || slug === 'escapecole' || slug === 'invasores' || slug === 'manos' || slug === 'avatar' || slug === 'orientacion' || slug === 'dinamicas' || slug === 'canguro' || slug === 'diagnostico' || slug === 'phishing' || slug.startsWith('phishing/')) {
         setRutaPublica(slug.startsWith('phishing/') ? 'phishing' : slug);
         return;
       }
@@ -482,6 +487,7 @@ function App() {
     );
 
     if (correctorMovil !== null) return <Suspense fallback={null}><CorrectorMovil codigoInicial={correctorMovil} onExit={() => { setCorrectorMovil(null); window.history.pushState({}, '', '/'); }} /></Suspense>;
+    if (mandoEsqui !== null) return <Suspense fallback={null}><MandoMovilEsqui codigoInicial={mandoEsqui} onExit={() => { setMandoEsqui(null); window.history.pushState({}, '', '/'); }} /></Suspense>;
     if (escanerTarjetas !== null) return <Suspense fallback={null}><EscanerMovil codigoInicial={escanerTarjetas} onExit={() => { setEscanerTarjetas(null); window.history.pushState({}, '', '/'); }} /></Suspense>;
     if (rutaPublica === 'escalada') return <ClimbingHub onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />;
     if (rutaPublica === 'whoknows') return <WhoKnows onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />;
@@ -513,10 +519,13 @@ function App() {
     if (rutaPublica === 'conducir') return <><SimuladorConduccion onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />{anotadorUI}</>;
     if (rutaPublica === 'carreras') return <><RacingGame3D usuario={usuario} alTerminar={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />{anotadorUI}</>;
     if (rutaPublica === 'aula3d') return <Suspense fallback={null}><Aula3D onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} /></Suspense>;
+    if (rutaPublica === 'escapecole') return <Suspense fallback={null}><Aula3D inicio="escape" onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} /></Suspense>;
     if (rutaPublica === 'objeto3d') return <Suspense fallback={null}><DisenaObjeto onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} /></Suspense>;
     if (rutaPublica === 'micole') return <Suspense fallback={null}><VisitaCole onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} /></Suspense>;
     if (rutaPublica === 'mansion') return <><MansionPitagoricaGame alTerminar={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />{anotadorUI}</>;
     if (rutaPublica === 'arco') return <><ArcoGame3D alTerminar={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />{anotadorUI}</>;
+    if (rutaPublica === 'exploracion') return <><ExploracionEspacial alTerminar={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />{anotadorUI}</>;
+    if (rutaPublica === 'esqui') return <><EsquiGame3D alTerminar={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />{anotadorUI}</>;
     if (rutaPublica === 'aviones') return <><AvionesGame3D alTerminar={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />{anotadorUI}</>;
     if (rutaPublica === 'ovni') return <><OvniAbduccion onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />{anotadorUI}</>;
     if (rutaPublica === 'invasores') return <><InvasoresArcade onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />{anotadorUI}</>;

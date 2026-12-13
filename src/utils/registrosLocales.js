@@ -66,6 +66,8 @@ export const JUEGOS_REGISTRO_META = {
     OVNI:                { nombre: 'Ovni Abducción',      emoji: '🛸', color: '#22d3ee' },
     RACING3D:            { nombre: 'Racing 3D',           emoji: '🏁', color: '#00C6FF' },
     AVIONES:             { nombre: 'Pilota el avión',     emoji: '✈️', color: '#29b6f6' },
+    ESQUI:               { nombre: 'Slalom 3D',           emoji: '⛷️', color: '#4fc3f7' },
+    EXPLORACION_ESPACIAL: { nombre: 'Misión Sistema Solar', emoji: '🚀', color: '#7c4dff' },
     ARCO:                { nombre: 'Tiro con arco',       emoji: '🏹', color: '#7cb342' },
     CONDUCCION:          { nombre: 'Simulador de conducción', emoji: '🛞', color: '#fb8c00' },
     INVASORES:           { nombre: 'Invasión Pi',         emoji: '👾', color: '#22d3ee' },

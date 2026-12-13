@@ -5,8 +5,9 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 const Visor3D = lazy(() => import('../Visor3D'));
 const VisitaCole = lazy(() => import('./VisitaCole'));
 const DisenaObjeto = lazy(() => import('../objetos3d/DisenaObjeto'));
+const EscapeCole = lazy(() => import('./EscapeCole'));
 
-const RUTA = { portada: '/aula3d', visor: '/visor3d', cole: '/micole', objeto: '/objeto3d' };
+const RUTA = { portada: '/aula3d', visor: '/visor3d', cole: '/micole', objeto: '/objeto3d', escape: '/escapecole' };
 const HERRAMIENTAS = [
     { id: 'cole', emoji: '🏫', titulo: 'Mi cole 3D', color: '#c2410c',
         texto: 'Tu aula en 3D, también con gafas: coloca las mesas y los alumnos, escribe con tiza, da una lección en la pantalla (o tu Canva), graba vídeos y comparte la clase en Classroom.' },
@@ -14,6 +15,8 @@ const HERRAMIENTAS = [
         texto: 'Modelos 3D para girar, acercar y etiquetar: células, esqueletos, monumentos… Modo reto, salas tipo museo y realidad virtual.' },
     { id: 'objeto', emoji: '🧩', titulo: 'Diseña tu objeto', color: '#7c3aed',
         texto: 'Cada alumno programa un objeto 3D interactivo (a mano o con su IA), lo moldea y lo envía a la clase conjunta con su diálogo.' },
+    { id: 'escape', emoji: '🎄', titulo: 'Escape de Navidad', color: '#b91c1c',
+        texto: 'El Grinch ha cerrado el instituto: recorred las aulas, resolved sus retos, juntad las letras y vencedlo para salir a la nieve. Para jugar en clase, en el monitor.' },
 ];
 const cargando = <div style={{ position: 'fixed', inset: 0, background: '#101820', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: '"Segoe UI", sans-serif' }}>Cargando…</div>;
 
@@ -31,6 +34,7 @@ export default function Aula3D({ inicio = 'portada', usuario = null, onExit }) {
     if (vista === 'visor') return <Suspense fallback={cargando}><Visor3D usuario={usuario} onExit={volver} /></Suspense>;
     if (vista === 'cole') return <Suspense fallback={cargando}><VisitaCole onExit={volver} /></Suspense>;
     if (vista === 'objeto') return <Suspense fallback={cargando}><DisenaObjeto onExit={volver} /></Suspense>;
+    if (vista === 'escape') return <Suspense fallback={cargando}><EscapeCole onExit={volver} /></Suspense>;
 
     return (
         <div style={{ position: 'fixed', inset: 0, zIndex: 9999, overflowY: 'auto', background: 'linear-gradient(160deg, #0f2a33 0%, #123d3a 55%, #2b1d3f 100%)', color: '#fff', fontFamily: '"Segoe UI", sans-serif' }}>

@@ -23,6 +23,7 @@ const VisorCuerpo = lazy(() => import('../anatomia/VisorCuerpo'));
 const BancoProblemasFisica = lazy(() => import('../ecuaciones/BancoProblemasFisica'));
 const ImprimirTarjetas = lazy(() => import('../tarjetas/ImprimirTarjetas.jsx'));
 const FichasVistas = lazy(() => import('../vistasDiedricas/FichasVistas'));
+const FichaExploracion = lazy(() => import('../exploracion/FichaExploracion'));
 
 const MORADO = '#6D28D9';
 
@@ -83,6 +84,10 @@ const ITEMS = [
         desc: 'Varios retos por página (1, 2, 4 o 6) de áreas o de volúmenes con prismas en 3D: los de Primaria y Secundaria, tus retos generados o retos nuevos al azar. Con pista opcional y hoja de soluciones paso a paso.',
         donde: 'Menseki → «🖨️ Fichas PDF», marca los retos (o añade nuevos al azar) → «Descargar PDF».', etapas: ['Primaria', 'ESO'], materias: 'Matemáticas', accion: { ir: 'menseki' },
         claves: 'menseki area maze laberinto areas rectangulos cotas geometria medidas volumen volumenes prismas ortoedro cubo 3d' },
+    { id: 'exploracion', bloque: 'JUEGOS', emoji: '🚀', nombre: 'Misión Sistema Solar', estetica: 'Cuaderno de misión espacial', color: '#5b21b6',
+        desc: 'Cuaderno de misión para trabajar en papel: eliges los destinos (Luna, Marte… Neptuno), el nivel y los retos de cada fase (viaje, suministros, energía, gravedad, laboratorio, día y año…). Con ficha de campo para completar, fórmulas, espacio para los cálculos, decisiones para justificar y hoja de soluciones con los pasos.',
+        donde: 'Se abre aquí mismo (también en el menú del juego → «🖨️ Ficha en papel»).', etapas: ['ESO'], materias: 'Física y Química, Biología, Matemáticas, Tecnología', accion: { vista: 'EXPLORACION' },
+        claves: 'sistema solar planetas espacio astronomia cohete exploracion espacial mision luna marte gravedad energia solar' },
     { id: 'vistas', bloque: 'JUEGOS', emoji: '📐', nombre: 'Vistas diédricas: alzado, planta y perfil', estetica: 'Figuras de cubos en perspectiva y cuadrículas', color: '#7c3aed',
         desc: 'Dos tipos de ejercicio: dibujar las tres vistas de una figura de cubos, o dibujar la figura en papel de puntos isométrico a partir de sus vistas (o mezclados). Figuras nuevas al azar por niveles o las de PiKT, perfil izquierdo o derecho, y hoja de soluciones.',
         donde: 'Se abre aquí mismo (también en Vistas Diédricas → «🖨️ Fichas PDF» o «Ficha con mi figura» en Construir con cubos).', etapas: ['Primaria', 'ESO'], materias: 'Tecnología, Dibujo, Matemáticas', accion: { vista: 'VISTAS' },
@@ -261,6 +266,7 @@ export default function CentroPdf({ onExit, onIr }) {
                     </div>
                 )}
                 {vista === 'TARJETAS' && <ImprimirTarjetas onClose={volverVista} />}
+                {vista === 'EXPLORACION' && <FichaExploracion onVolver={volverVista} textoVolver="← Generar en PDF" />}
                 {vista === 'VISTAS' && <FichasVistas onBack={volverVista} textoVolver="← Generar en PDF" />}
                 {vista === 'ETIQUETAME' && (
                     <div style={S.pagina}>

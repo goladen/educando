@@ -150,10 +150,11 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
         scene.add(eje);
         // `corredera`: la hoja se desliza por fuera, a lo largo del muro (la puerta de la valla), en vez de girar
         if (h.corredera) pivote.position.z = 0.11;
-        const p = { pivote, sentido: h.abre || 1, bloque: col2d.puertas.get(clave), abierta: false, t: 0, corredera: h.corredera ? h.ancho - 0.15 : 0 };
+        // `cerrojo`: puerta cerrada con llave (escape room); al pulsarla se avisa (cb.onCerrojo) y solo se abre con desbloquear(id)
+        const p = { pivote, sentido: h.abre || 1, bloque: col2d.puertas.get(clave), abierta: false, t: 0, corredera: h.corredera ? h.ancho - 0.15 : 0, cerrojo: h.cerrojo || null };
         hoja.userData.puerta = p; puertas.push(p); pulsables.push(hoja);
     }
-    const mGiro = new THREE.Matrix4(), mallas = [];
+    const mGiro = new THREE.Matrix4(), mallas = [], desbloqueadas = new Set();
     /** Dibuja con `fn` girado `ang` alrededor de la bisagra (a `u` metros del inicio del muro). */
     function girada(u, ang, fn) { const antes = base.clone(); base.multiply(mGiro.makeRotationY(ang).setPosition(u, 0, 0)); fn(); base.copy(antes); }
     cole.muros.forEach((m, i) => {
@@ -549,7 +550,8 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
         panel.mesh.lookAt(h.x, h.y - 0.1, h.z); panel.mesh.visible = true;
     }
     function activar(obj, hit) {
-        const { panel: esPanel, info, puerta, pantalla, tiza, diapo, persona, objetoClase, modeloAula } = obj.userData;
+        const { panel: esPanel, info, puerta, pantalla, tiza, diapo, persona, objetoClase, modeloAula, accion } = obj.userData;
+        if (accion) { accion(); return; } // objetos que pone un módulo de fuera (regalos del escape room)
         if (esPanel) panel.mesh.visible = false;
         else if (diapo) { // lección: de lejos, acercarse; delante o en las gafas, pasar (a la izquierda, volver)
             if (renderer.xr.isPresenting || sentado === diapo) cb.onDiapo?.(hit?.uv && hit.uv.x < 0.3 ? -1 : 1);
@@ -571,6 +573,7 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
             const ses = renderer.xr.getSession();
             if (ses) ses.end().catch(() => { }).finally(() => sentarse(pantalla)); else sentarse(pantalla);
         }
+        else if (puerta?.cerrojo && !desbloqueadas.has(puerta.cerrojo)) cb.onCerrojo?.(puerta.cerrojo);
         else if (puerta) {
             const h = cabeza(); // no se cierra con alguien en medio
             if (!puerta.abierta || Math.hypot(h.x - puerta.bloque.x, h.z - puerta.bloque.z) > 0.6) puerta.abierta = !puerta.abierta;
@@ -596,6 +599,36 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
         cb.onPlanta?.(d.planta);
     }
     let saltosOn = true; // el simulacro los apaga mientras recorre el camino él solo
+    // ── Escaleras andables (cole.escalerasAndables = { dx, dy }): la cámara sube y baja con los peldaños. Las plantas están
+    // una al lado de otra (dx), así que a media escalera (pasado el rellano) se cambia de planta; como la escalera de arriba
+    // es la misma que la de abajo en espejo, bajada dy, no se nota el salto.
+    const andables = cole.escalerasAndables ? cole.muebles.filter(m => m.tipo === 'escalera').map(m => ({ m, c: Math.cos(rad(m.giro)), s: Math.sin(rad(m.giro)) })) : [];
+    let alturaSuelo = 0, baseVR = 0;
+    function alturaEscalera(e, x, z) { // altura de los peldaños bajo (x, z), o null si está fuera de esa escalera
+        const dx = x - e.m.x, dz = z - e.m.z, lx = dx * e.c - dz * e.s, lz = dx * e.s + dz * e.c, W = e.m.ancho, L = e.m.largo;
+        if (Math.abs(lx) > W / 2 + 0.05 || Math.abs(lz) > L / 2 + 0.05) return null;
+        const n = 9, h = 0.17, rell = 1.15, run = (L - rell) / n, sen = e.m.sentido === -1 ? -1 : 1, esp = e.m.espejo ? -1 : 1, z0 = -L / 2 + rell;
+        let k;
+        if (lz < z0) k = n + 1; // rellano
+        else if (esp * lx < 0) k = Math.max(0, Math.min(n + 1, (L / 2 - lz) / run)); // tramo 1: del frente al fondo
+        else k = Math.max(n + 1, Math.min(2 * n + 1, n + 1 + (lz - z0) / run)); // tramo 2: del rellano al frente
+        return sen * k * h;
+    }
+    function pisarEscaleras(vuelta = 0) {
+        if (!andables.length) return;
+        const h = cabeza(), { dx, dy } = cole.escalerasAndables;
+        let alt = 0;
+        for (const e of andables) {
+            const a = alturaEscalera(e, h.x, h.z); if (a == null) continue;
+            const cambio = e.m.sentido === -1 ? (a < -dy / 2 - 0.05 ? dx : 0) : (a > dy / 2 + 0.05 ? -dx : 0);
+            if (cambio && vuelta === 0) { // a la otra planta, en el mismo punto de la misma escalera
+                rig.position.x += cambio; rig.updateMatrixWorld(true); destino = null; enSalto = null;
+                cb.onPlanta?.(e.m.sentido === -1 ? 0 : 1); return pisarEscaleras(1);
+            }
+            alt = a; break;
+        }
+        alturaSuelo = alt;
+    }
     const alPaso = new Set(); // funciones de módulos de fuera (simulacro) que se llaman cada fotograma
     let enSalto = null; // zona de escalera en la que está (para saltar solo al entrar)
     function mirarSaltos() {
@@ -691,7 +724,7 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
             if (d < 0.03) destino = null;
             else { col2d.mover(p, dx / d * paso, dz / d * paso); if (Math.hypot(p.x - ax, p.z - az) < paso * 0.15) destino = null; }
         }
-        p.y = alturaPlano; rig.rotation.y = yaw; camera.position.set(0, alturaOjos, 0); camera.rotation.set(pitch, 0, 0);
+        p.y = alturaPlano + alturaSuelo; rig.rotation.y = yaw; camera.position.set(0, alturaOjos, 0); camera.rotation.set(pitch, 0, 0);
         rig.updateMatrixWorld(true);
     }
 
@@ -781,6 +814,7 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
             rig.position.x += pos.x - ix; rig.position.z += pos.z - iz; rig.updateMatrixWorld(true);
         }
         vineta.poner(anda ? 0.6 : 0, dt);
+        rig.position.y = baseVR + alturaSuelo;
         const c = cabeza(); negro.visible = col2d.enMuro(c.x, c.z) || !col2d.enSala(c.x, c.z); // no se ve a través de las paredes
         mandos.forEach(k => {
             if (!k.userData.fuente) return;
@@ -789,7 +823,7 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
     }
     async function entrarVR() {
         const ses = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'hand-tracking'] });
-        const poner = tipo => { renderer.xr.setReferenceSpaceType(tipo); rig.position.y = tipo === 'local' ? OJOS : 0; return renderer.xr.setSession(ses); };
+        const poner = tipo => { renderer.xr.setReferenceSpaceType(tipo); baseVR = tipo === 'local' ? OJOS : 0; rig.position.y = baseVR; return renderer.xr.setSession(ses); };
         try { await poner('local-floor'); }
         catch { try { await poner('local'); } catch (e) { try { ses.end(); } catch { /* */ } throw e; } }
     }
@@ -994,7 +1028,8 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
             controlesVR(dt);
         } else if (anim) pasoAnimacion(dt);
         else if (!sentado) controlesNormales(dt);
-        if (!sentado && saltosOn) mirarSaltos();
+        if (!sentado && saltosOn && !cole.escalerasAndables) mirarSaltos(); // con escaleras andables se sube y se baja andando
+        if (!sentado && !anim) pisarEscaleras();
         for (const f of alPaso) f(dt, t);
         animarPersonas(dt);
         for (const e of objetosClase) e.obj.paso(dt);
@@ -1016,10 +1051,17 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
 
     return {
         irASala, entrarVR, levantarse, joystick(x, y) { joy.x = x; joy.y = y; },
+        /** Quita el cerrojo `id` (y abre esas puertas si `abrir`). */
+        desbloquear(id, abrir = true) { desbloqueadas.add(id); puertas.forEach(p => { if (p.cerrojo === id && abrir) p.abierta = true; }); },
+        /** Posición de las puertas con cerrojo (para poner cosas delante: regalos, carteles…). */
+        puertasCerrojo: () => puertas.filter(p => p.cerrojo).map(p => { p.pivote.parent.updateMatrixWorld(); const v = new THREE.Vector3(); p.pivote.parent.getWorldPosition(v); return { id: p.cerrojo, x: v.x, z: v.z }; }),
         /** Para módulos que dibujan y animan cosas en la escena (simulacro de incendio). */
         interno: {
             THREE, scene, camera, col2d, cole, cabeza: () => cabeza().clone(), ir, encuadrar, alPaso,
             enVR: () => renderer.xr.isPresenting,
+            /** Hace pulsable una malla (ya en la escena): al pulsarla se llama a `fn`. */
+            pulsable(m, fn) { m.userData.accion = fn; if (!pulsables.includes(m)) pulsables.push(m); },
+            quitarPulsable(m) { const i = pulsables.indexOf(m); if (i >= 0) pulsables.splice(i, 1); },
             saltos(v) { saltosOn = v; }, abrirPuertas(v) { puertas.forEach(p => { p.abierta = v; }); },
             ojos(h) { alturaOjos = h ?? (yo ? yo.ojos.pie : OJOS); },
             verPersonas(v) { personas.forEach(p => { p.malla.visible = v ? (p === profe ? !!yo : p !== yo) : false; }); },

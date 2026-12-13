@@ -21,6 +21,7 @@ import { sonidoFinal } from '../utils/sonidosFeedback';
 import PanelModelos, { modeloParaAula } from './PanelModelos';
 import PanelCompartir from './PanelCompartir';
 import PanelSimulacro from './PanelSimulacro';
+import Joystick from './Joystick';
 
 // El Visor 3D de siempre, abierto encima de la clase (lazy: three + loaders en su chunk)
 const Visor3D = lazy(() => import('../Visor3D'));
@@ -39,25 +40,6 @@ const grande = { ...boton, padding: '14px 24px', fontSize: 18, color: '#fff' };
 const NARANJA = '#c2410c', MORADO = '#5f3dc4';
 const barra = { display: 'flex', gap: 4, alignItems: 'center', background: 'rgba(255,255,255,.94)', borderRadius: 12, padding: 4, boxShadow: '0 2px 8px rgba(0,0,0,.2)', pointerEvents: 'auto' };
 const chip = activo => ({ border: 0, borderRadius: 9, padding: '7px 10px', font: '700 14px "Segoe UI", sans-serif', cursor: 'pointer', background: activo ? NARANJA : 'transparent', color: activo ? '#fff' : '#24323c' });
-
-function Joystick({ alMover }) {
-    const [p, setP] = useState([0, 0]), id = useRef(null);
-    const mover = e => {
-        if (id.current !== e.pointerId) return;
-        const r = e.currentTarget.getBoundingClientRect();
-        let x = (e.clientX - r.left - r.width / 2) / 45, y = (e.clientY - r.top - r.height / 2) / 45;
-        const n = Math.hypot(x, y); if (n > 1) { x /= n; y /= n; }
-        setP([x, y]); alMover(x, y);
-    };
-    const fin = e => { if (id.current !== e.pointerId) return; id.current = null; setP([0, 0]); alMover(0, 0); };
-    return (
-        <div onPointerDown={e => { if (id.current !== null) return; id.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); mover(e); }}
-            onPointerMove={mover} onPointerUp={fin} onPointerCancel={fin}
-            style={{ position: 'absolute', left: 20, bottom: 24, width: 120, height: 120, boxSizing: 'border-box', borderRadius: '50%', background: 'rgba(255,255,255,.35)', border: '2px solid rgba(255,255,255,.8)', touchAction: 'none' }}>
-            <div style={{ position: 'absolute', left: 34 + p[0] * 34, top: 34 + p[1] * 34, width: 48, height: 48, borderRadius: '50%', background: 'rgba(255,255,255,.9)', pointerEvents: 'none' }} />
-        </div>
-    );
-}
 
 /** Visita virtual 3D del centro (/micole): ordenador, móvil, pantalla táctil y gafas Meta Quest. */
 export default function VisitaCole({ cole: coleFijo, onExit }) {

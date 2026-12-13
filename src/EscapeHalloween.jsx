@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback, lazy, Suspense } from 'react';
 import { db } from './firebase';
 import { doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimestamp, increment, arrayUnion } from 'firebase/firestore';
 import QRSalaBoton, { urlSalaEnVivo } from './components/QRSalaBoton';
@@ -20,6 +20,8 @@ import { tr, fijarIdiomaEscape, idiomaEscape } from './escapeHalloween/i18n';
 import { useLanguage } from './i18n/LanguageContext';
 import { fijarTemaEscape, temaEscape, temaInicial, recordarTema, infoTema, TEMAS_ESCAPE } from './escapeHalloween/tema';
 import { validarNombre, nombreSeguro } from './utils/filtroNombres';
+// Escape de Navidad en el instituto 3D (three.js): solo se descarga al entrar
+const EscapeCole = lazy(() => import('./cole3d/EscapeCole'));
 
 /**
  *  ESCAPE ROOM DE HALLOWEEN — «La mansión del zombi»
@@ -1058,8 +1060,8 @@ export default function EscapeHalloween({ usuario, onExit, codigoSala = null, pa
     const setTemaMenu = (t) => { setTemaMenuState(t); recordarTema(t); };
     const enSalaAlumno = ['CLIENTE', 'DISFRAZ'].includes(pantalla);
     // Módulos de idioma y de tema del escape room (textos, preguntas, fichas, narrador, sonido, 3D): se fijan antes de pintar nada
-    fijarIdiomaEscape(enSalaAlumno && idiomaSala ? idiomaSala : idiomaWeb);
-    fijarTemaEscape(enSalaAlumno && temaSala ? temaSala
+    fijarIdiomaEscape(pantalla === 'COLE' ? 'es' : enSalaAlumno && idiomaSala ? idiomaSala : idiomaWeb);
+    fijarTemaEscape(pantalla === 'COLE' ? 'NAVIDAD' : enSalaAlumno && temaSala ? temaSala
         : ['HOST', 'PIZARRA'].includes(pantalla) && configPartida ? configPartida.tema
         : pantalla === 'CONFIG' ? (config.tema || temaMenu) : temaMenu);
     // Entrada directa con el código de la sala (QR): se lee su idioma y su tema para el editor del disfraz
@@ -1072,6 +1074,11 @@ export default function EscapeHalloween({ usuario, onExit, codigoSala = null, pa
 
     const salirAlMenu = () => { setPantalla('MENU'); setSemilla(s => s + 1); };
 
+    if (pantalla === 'COLE') return (
+        <Suspense fallback={<div style={{ position: 'fixed', inset: 0, background: '#0b1a2e', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.4rem' }}>🎄 Cargando el instituto…</div>}>
+            <EscapeCole onExit={salirAlMenu} />
+        </Suspense>
+    );
     if (pantalla === 'PIZARRA' && configPartida?.partida) return <PizarraEscape key={'p' + semilla} config={configPartida} titulo={tituloPartida} onSalir={() => setPantalla(vueltaPizarra)} />;
     if (pantalla === 'HOST' && configPartida) return <HostEscape key={'h' + semilla} config={configPartida} usuario={usuario} onSalir={salirAlMenu} />;
     if (pantalla === 'CLIENTE') return <ClienteEscape key={'c' + codigoEntrada} codigo={codigoEntrada} nombre={nombre.trim()} avatarInicial={avatar} onIdioma={setIdiomaSala} onTema={setTemaSala} onSalir={() => { setIdiomaSala(null); setTemaSala(null); if (codigoSala) onExit?.(); else salirAlMenu(); }} />;
@@ -1172,6 +1179,15 @@ export default function EscapeHalloween({ usuario, onExit, codigoSala = null, pa
                         <p style={{ opacity: .85, fontSize: '.95rem', margin: 0 }}>{tr("Escape room ya montado (Primaria o ESO) con sus fichas en PDF. Imprímelas, proyecta y a jugar. Sin móviles.")}</p>
                     </div>
                     <button className="eh-btn" style={{ fontSize: '1.1rem', padding: '14px 24px' }} onClick={() => setPantalla('LISTOS')}>{tr("🎃 Empezar")}</button>
+                </div>
+                <div className="eh-panel" style={{ padding: 22, marginTop: 16, borderColor: '#22c55e', boxShadow: '0 0 30px rgba(34,197,94,.3)', textAlign: 'left', display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <div style={{ fontSize: '3.4rem' }}>🏫</div>
+                    <div style={{ flex: 1, minWidth: 240 }}>
+                        <div style={{ fontSize: '.78rem', fontWeight: 900, letterSpacing: 2, color: '#86efac' }}>{tr("ESPECIAL DE NAVIDAD · EN 3D")}</div>
+                        <h3 style={{ margin: '2px 0 4px', fontSize: '1.4rem' }}>{tr("Escape en el instituto")}</h3>
+                        <p style={{ opacity: .85, fontSize: '.95rem', margin: 0 }}>{tr("Recorred el instituto en 3D: cada clase es una prueba y dentro hay un regalo con una sorpresa y una letra. Juntad la frase secreta, abrid la puerta del centro y venced al Grinch con Six Seven o VaniLa.")}</p>
+                    </div>
+                    <button className="eh-btn" style={{ fontSize: '1.1rem', padding: '14px 24px', background: 'linear-gradient(180deg,#4ade80,#16a34a)', color: '#052e12' }} onClick={() => setPantalla('COLE')}>{tr("🎄 Jugar")}</button>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 16, marginTop: 16 }}>
                     <div className="eh-panel" style={{ padding: 22 }}>

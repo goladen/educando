@@ -64,6 +64,7 @@ const SALAS = {
         ['vestuario', 'Aseo y vestuario', 'aseo', 155, 2230, 385, 2470, { puertas: [['e', 2268]] }],
         ['ascensor1', 'Ascensor', 'almacen', 385, 'Cs', 500, 2470, { oculta: true }],
         ['pasooeste1', 'Paso a la escalera oeste', 'pasillo', 500, 'Cs', 645, 'S', { abierto: true }],
+        ['rellanooeste1', 'Rellano de la escalera oeste', 'pasillo', 377, 2470, 500, 'S', { abierto: true, oculta: true }],
         ['a101', '2º A', 'aula', 645, 'N', 1235, 'Cn', { puertas: a2(645, 1235), mesas: 25, tablero: 'e' }],
         ['a102', '1º B', 'aula', 1235, 'N', 1835, 'Cn', { puertas: a2(1235, 1835), mesas: 22, tablero: 'e' }],
         ['a103', '1º A', 'aula', 1835, 'N', 2420, 'Cn', { puertas: a2(1835, 2420), mesas: 27, tablero: 'e' }],
@@ -89,7 +90,7 @@ const SALAS = {
         ['aseoprof0', 'Aseo del profesorado', 'aseo', 170, 690, 400, 'Cn', { puertas: [['e', 740]] }],
         ['paseos0', 'Pasillo de los aseos', 'pasillo', 400, 'N', 470, 'Cn', { abierto: true }],
         ['aseosm0', 'Aseos de chicos', 'aseo', 470, 'N', 670, 'Cn', { puertas: [['w', 700]] }],
-        ['direccion', 'Dirección', 'despacho', 170, 'Cn', 390, 1090, { puertas: [['e', 845]] }],
+        ['direccion', 'Dirección', 'despacho', 170, 'Cn', 390, 1065, { puertas: [['e', 845]] }],
         ['vestoeste0', 'Vestíbulo oeste', 'pasillo', 390, 'Cn', 650, 1210, { abierto: true }],
         ['despachooeste0', 'Despacho', 'despacho', 390, 1210, 650, 'S', { puertas: [['n', 520]] }],
         ['a001', '4º DIV', 'aula', 670, 'N', 1240, 'Cn', { puertas: a2(670, 1240), mesas: 9, tablero: 'e' }],
@@ -117,8 +118,10 @@ const SALAS = {
 };
 // Escaleras: [planta primera, planta baja]; `entra` = lado por el que se entra (n | e) y `espejo` = tramo de subida al otro lado
 const ESCALERAS = [
-    { id: 'central', nombre: 'Escalera central', p: { 1: [2420, 2405, 2750, 'S', 'n'], 0: [2420, 1000, 2740, 'S', 'n'] } },
-    { id: 'oeste', nombre: 'Escalera oeste', p: { 1: [155, 2470, 500, 'S', 'e'], 0: [170, 1090, 390, 'S', 'e', true] } },
+    // la misma escalera en las dos plantas (mismo sitio y tamaño) y en ESPEJO: el tramo por el que se baja desde arriba
+    // es el mismo por el que se sube desde abajo, así se puede ir andando (motor: «escaleras andables»)
+    { id: 'central', nombre: 'Escalera central', p: { 1: [2420, 2405, 2750, 'S', 'n', true], 0: [2420, 1000, 2740, 'S', 'n'] } },
+    { id: 'oeste', nombre: 'Escalera oeste', p: { 1: [155, 2470, 377, 'S', 'e'], 0: [170, 1065, 390, 'S', 'e', true] } },
 ];
 
 // ── Paredes a partir de las salas ─────────────────────────────────────────────
@@ -196,13 +199,20 @@ function amueblar(s) {
 }
 
 /** Una planta: salas, paredes, carteles, escaleras y saltos entre plantas. */
-function planta(pl) {
+function planta(pl, cerrojos = null) { // cerrojos: Set de ids de sala con la puerta cerrada con llave (escape room)
     const salas = SALAS[pl].map(([id, nombre, tipo, x0, y0, x1, y1, o = {}]) => ({ id, nombre, tipo, ...o, r: [Xm(pl, x0), Ym(pl, y0), Xm(pl, x1), Ym(pl, y1)] }));
     ESCALERAS.forEach(e => {
         const [x0, y0, x1, y1] = e.p[pl];
-        salas.push({ id: `esc_${e.id}_${pl}`, nombre: e.nombre, tipo: 'escalera', abierto: true, oculta: true, r: [Xm(pl, x0), Ym(pl, y0), Xm(pl, x1), Ym(pl, y1)] });
+        // abajo, el hueco de la escalera llega hasta el techo de la planta primera (se sube andando)
+        salas.push({ id: `esc_${e.id}_${pl}`, nombre: e.nombre, tipo: 'escalera', abierto: true, oculta: true, alto: pl === 0 ? ALTO + PLANTAS[1].cota : ALTO, r: [Xm(pl, x0), Ym(pl, y0), Xm(pl, x1), Ym(pl, y1)] });
     });
     const muros = generar(salas), carteles = [], muebles = salas.flatMap(amueblar);
+    // escape room: un regalo delante de la pizarra de cada aula con reto (lo dibuja y anima EscapeCole: se abre al pulsarlo)
+    const regalos = [];
+    if (cerrojos) salas.filter(s => cerrojos.has(s.id)).forEach((s, i) => {
+        const [X0, Y0, X1, Y1] = s.r, k = s.tablero === 'w' ? -1 : 1, [x, z] = L((k > 0 ? X1 : X0) - k * 1.0, (Y0 + Y1) / 2);
+        regalos.push({ aula: s.id, x, z, giro: 20 * i, color: ['#dc2626', '#16a34a', '#2563eb', '#7c3aed', '#db2777'][(i + pl) % 5] });
+    });
     // Puertas (en la pared que las contiene) y un cartel con el nombre por fuera de cada sala
     const huecos = new Map();
     salas.forEach(s => (s.puertas || []).forEach(([lado, centro, ancho = 0.92, tipo], k) => {
@@ -218,12 +228,13 @@ function planta(pl) {
         const h = { tipo: 'puerta', en: r2(en), ancho, alto: salida || tipo === 'doble' ? 2.2 : 2.05, fija: true, abierta: !salida, doble: tipo === 'doble' || salida,
             abre: (salida ? !haciaCara0 : haciaCara0) ? 1 : -1, color: salida ? '#7a4a2a' : '#7a3420', marco: '#b0703a' };
         // puertas de la calle: de madera con cristal, cerradas; se abren al pulsarlas (hacia fuera) y se sale al patio
-        if (salida) Object.assign(h, { fija: false, abierta: false, doble: false, cristal: true });
+        if (salida) Object.assign(h, { fija: false, abierta: false, doble: false, cristal: true }, cerrojos ? { cerrojo: 'salida' } : {});
         // como en las fotos: aulas en crema con cristal encima (montante); biblioteca, plástica… de pino con cristal; el resto, madera oscura
         else Object.assign(h, s.puerta === 'pino' ? { color: '#a8652e', cristal: true, manilla: '#c9a43a', marco: '#8a4f22' }
             : s.tipo === 'cabina' ? { color: '#dfe3e6', cristal: true, manilla: '#55595c', marco: '#c9cdd0' }
             : s.tipo === 'aula' ? { color: '#efe2bf', montante: 2.05, alto: 2.42, manilla: '#e8e8e8', marco: '#8a5a33' }
             : { color: '#7a3f22', manilla: '#c9a43a', marco: '#6b3a20' });
+        if (cerrojos?.has(s.id) && !salida) Object.assign(h, { fija: false, abierta: false, doble: false, montante: undefined, alto: 2.05, cerrojo: s.id }); // cerrada con llave
         if (!huecos.has(m)) huecos.set(m, []); huecos.get(m).push(h);
         // cartel encima: por fuera de la sala (en las salidas, por dentro y en verde)
         const fuera = (dentroMas ? -1 : 1) * (salida ? -1 : 1), nX = H ? 0 : fuera, nY = H ? fuera : 0;
@@ -253,16 +264,28 @@ function planta(pl) {
             }
         }
         // en la planta baja, la fachada sube hasta el forjado (encima va la de la planta primera, ver montarInstituto)
-        return { a: L(...A), b: L(...B), alto: fachada && pl === 0 ? PLANTAS[1].cota : ALTO, rodapie: '#a39886', colores: [a0, a1], bajo: { alto: 1.45, colores: [b0, b1] }, huecos: lista, fuera: fachada ? fuera : 0 };
+        const deEscalera = pl === 0 && !fachada && (m.mas?.tipo === 'escalera' || m.menos?.tipo === 'escalera');
+        return { a: L(...A), b: L(...B), alto: fachada && pl === 0 ? PLANTAS[1].cota : deEscalera ? ALTO + PLANTAS[1].cota : ALTO, rodapie: '#a39886', colores: [a0, a1], bajo: { alto: 1.45, colores: [b0, b1] }, huecos: lista, fuera: fachada ? fuera : 0 };
     });
     // Escaleras: los peldaños, la zona que al pisarla te lleva a la otra planta y el icono para pulsar
-    const otra = pl === 1 ? 0 : 1, saltos = [], info = [];
+    const otra = pl === 1 ? 0 : 1, saltos = [], info = [], extra = [];
     ESCALERAS.forEach(e => {
         const sala = salas.find(s => s.id === `esc_${e.id}_${pl}`), [X0, Y0, X1, Y1] = sala.r, entra = e.p[pl][4];
         const cx = (X0 + X1) / 2, cy = (Y0 + Y1) / 2, n = entra === 'n';
         const [x, z] = L(cx, cy);
         muebles.push({ tipo: 'escalera', x, z, giro: (n ? 180 : 90) + 90, ancho: r2(n ? X1 - X0 : Y1 - Y0) - 0.1, largo: r2(n ? Y1 - Y0 : X1 - X0) - 0.1, sentido: pl === 1 ? -1 : 1, espejo: !!e.p[pl][5] });
         if (pl === 1) sala.sinSuelo = true; // baja: se ve el hueco
+        // En la entrada, la mitad del OTRO tramo: arriba, barandilla de malla (como la del vestíbulo, en la foto) sobre el
+        // hueco; abajo, pared (debajo pasa el tramo que sube). Y el murete entre los dos tramos, que no se puede cruzar.
+        const gp = n ? 180 : 90, fd = [Math.sin(gp * Math.PI / 180), Math.cos(gp * Math.PI / 180)], ex = [Math.cos(gp * Math.PI / 180), -Math.sin(gp * Math.PI / 180)];
+        const esp = e.p[pl][5] ? -1 : 1, f2 = [ex[0] * esp, ex[1] * esp], medio = n ? [cx, Y0] : [X1, cy], mitad = (n ? X1 - X0 : Y1 - Y0) / 2;
+        const esquina = [medio[0] + f2[0] * mitad, medio[1] + f2[1] * mitad], otraEsq = [medio[0] - f2[0] * mitad, medio[1] - f2[1] * mitad];
+        extra.push(pl === 1
+            ? { a: L(...medio), b: L(...esquina), alto: 1.0, malla: true, colores: ['#2b2f33', '#2b2f33'], huecos: [] }
+            : { a: L(...medio), b: L(...esquina), alto: ALTO + PLANTAS[1].cota, rodapie: '#a39886', colores: [ARRIBA, ARRIBA], bajo: { alto: 1.45, colores: [BAJO, BAJO] }, huecos: [] });
+        if (pl === 0) extra.push({ a: L(...otraEsq), b: L(...esquina), y: ALTO, alto: PLANTAS[1].cota, colores: [ARRIBA, ARRIBA], huecos: [] }); // encima de la entrada
+        const largoEsc = r2(n ? Y1 - Y0 : X1 - X0) - 0.1, [mx, mz] = L(cx + fd[0] * 0.575, cy + fd[1] * 0.575);
+        muebles.push({ tipo: 'murete', x: mx, z: mz, giro: (n ? 180 : 90) + 90, ancho: 0.14, fondo: r2(largoEsc - 1.15) });
         // zona que te lleva: la escalera menos 0,6 m de la entrada
         const zona = n ? [X0, Y0 + 0.6, X1, Y1] : [X0, Y0, X1 - 0.6, Y1];
         // a dónde llegas: delante de la misma escalera en la otra planta, de espaldas a ella
@@ -280,10 +303,10 @@ function planta(pl) {
     const P = PLANTAS[pl];
     const salasMotor = salas.filter(s => !s.propia).map(s => {
         const e = ESTILO[s.tipo], [X0, Y0, X1, Y1] = s.r, a = L(X0, Y0), b = L(X1, Y1);
-        return { id: s.id, nombre: s.tipo === 'aula' && /^d/.test(s.nombre) ? `Aula ${s.nombre}` : s.nombre, emoji: EMOJI[s.tipo], rect: [a[0], b[1], b[0], a[1]], alto: ALTO, suelo: s.sinSuelo ? 'ninguno' : e.suelo, color: e.color,
+        return { id: s.id, nombre: s.tipo === 'aula' && /^d/.test(s.nombre) ? `Aula ${s.nombre}` : s.nombre, emoji: EMOJI[s.tipo], rect: [a[0], b[1], b[0], a[1]], alto: s.alto || ALTO, suelo: s.sinSuelo ? 'ninguno' : e.suelo, color: e.color,
             luces: 'tubo', planta: pl, cota: P.cota, oculta: !!s.oculta, evacuable: ['aula', 'lab', 'taller', 'biblioteca'].includes(s.tipo) };
     });
-    return { salas: salasMotor, muros: paredes, carteles, muebles, saltos, info };
+    return { salas: salasMotor, muros: [...paredes, ...extra], carteles, muebles, saltos, info, regalos };
 }
 
 // ── Por fuera ────────────────────────────────────────────────────────────────
@@ -336,7 +359,13 @@ function valla() { // valla verde alrededor del recinto
 /** El instituto con nuestra aula montada como diga `opciones` (las de montarAula). */
 export function montarInstituto(opciones = {}) {
     const aula = montarAula({ ...opciones, enEdificio: true });
-    const p1 = planta(1), p0 = planta(0);
+    // escape room de Navidad (`opciones.escape` = ids de las aulas con reto): puertas con llave, regalos, árboles y se empieza abajo
+    const cerrojos = opciones.escape ? new Set(opciones.escape) : null;
+    const p1 = planta(1, cerrojos), p0 = planta(0, cerrojos);
+    if (cerrojos?.has('aula')) aula.muros[3].huecos.forEach(h => { if (h.tipo === 'puerta') h.cerrojo = 'aula'; });
+    const navidad = cerrojos ? [
+        { tipo: 'arbolNavidad', x: D + 3.6, z: 9.4, alto: 2.0 }, { tipo: 'arbolNavidad', x: 7.0, z: 13.2, alto: 1.9 },
+    ] : [];
     // fachadas de la planta primera: las generadas y las dos del aula (ventanas al norte, pizarra al este)
     const deAula = [{ ...aula.muros[1], fuera: 1 }, { ...aula.muros[0], fuera: -1 }];
     const arriba = fachadaDeArriba([...p1.muros.filter(m => m.fuera), ...deAula]);
@@ -348,7 +377,8 @@ export function montarInstituto(opciones = {}) {
         plantas: { 1: PLANTAS[1].nombre, 0: PLANTAS[0].nombre },
         salas: [...aula.salas.map(s => ({ ...s, nombre: s.id === 'aula' ? 'Mi aula' : s.nombre, planta: 1, cota: PLANTAS[1].cota, evacuable: s.id === 'aula' })), ...p1.salas, ...p0.salas, ...EXTERIOR],
         muros: [...aula.muros, ...p1.muros, ...p0.muros, ...arriba, ...valla()],
-        muebles: [...aula.muebles, ...p1.muebles, ...p0.muebles, ...adornos(), ...adornos(-D, -H1),
+        ...(cerrojos ? { inicio: { x: D + 5.2, z: r2(XW - (Xm(0, 2420) + Xm(0, 2740)) / 2), giro: 90 } } : {}),
+        muebles: [...aula.muebles, ...p1.muebles, ...p0.muebles, ...navidad, ...adornos(), ...adornos(-D, -H1),
             // la entrada de la foto: balcón encima de la puerta y chimenea en el tejado
             { tipo: 'balcon', x: D - 0.08, z: zEntrada, y: H1, giro: 270, ancho: 4.4, fondo: 1.4 },
             { tipo: 'chimenea', x: D + 3.2, z: zEntrada + 1.5, y: H1 + ALTO + 0.25 + 0.75 }],
@@ -357,9 +387,12 @@ export function montarInstituto(opciones = {}) {
         carteles: [...aula.carteles, { x: 6.49, y: 1.95, z: -4.65, giro: 90, ancho: 0.5, alto: 0.1, marco: '#145c32', fondo: '#1f8a4c', color: '#ffffff', texto: '3º A' }, ...p1.carteles, ...p0.carteles],
         info: [...aula.info, ...p1.info, ...p0.info],
         saltos: [...p1.saltos, ...p0.saltos],
+        regalos: [...p1.regalos, ...p0.regalos],
         // simulacro de incendio: punto de encuentro en el patio (lejos de la fachada) y escaleras con nombre
         puntoEncuentro: { x: D - 16, z: 8 },
         escaleras: ESCALERAS.map(e => ({ id: e.id, nombre: e.nombre })),
+        // escaleras andables: el motor sube y baja la cámara con los peldaños y, a media escalera, cambia de planta
+        escalerasAndables: { dx: D, dy: PLANTAS[1].cota },
         // escalera de cada clase según el plano de evacuación: en la planta primera, las del oeste del núcleo central (aseos
         // y vestíbulo) bajan por la escalera oeste; las del este, por la central
         escaleraDe: sala => ((sala.rect[1] + sala.rect[3]) / 2 > r2(XW - Xm(1, 2420)) ? 'oeste' : 'central'),

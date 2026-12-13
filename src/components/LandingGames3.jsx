@@ -24,6 +24,8 @@ import FullscreenBtn from '../MiniArcade/FullscreenBtn';
 const KartingTrack = lazy(() => import('../KartingTrack'));
 const RacingGame3D = lazy(() => import('../RacingGame3D'));
 const AvionesGame3D = lazy(() => import('../AvionesGame3D'));
+const EsquiGame3D = lazy(() => import('../EsquiGame3D'));
+const ExploracionEspacial = lazy(() => import('../ExploracionEspacial'));
 const ArcoGame3D = lazy(() => import('../ArcoGame3D'));
 const ThinkHootGame = lazy(() => import('../ThinkHootGame'));
 const PiLiveSolo = lazy(() => import('../PiLiveSolo'));
@@ -722,6 +724,26 @@ export const APPS = [
         shareUrl: `${window.location.origin}/aviones`
     },
     {
+        id: 'ESQUI',
+        name: 'Slalom 3D',
+        desc: 'Esquí alpino realista: baja entre puertas rojas y azules y responde en cada una a cámara lenta. Acierta y sigue bajando; si fallas, ¡a la nieve! Con rampas de salto. De 1 a 4 jugadores.',
+        color: '#4fc3f7',
+        emoji: '⛷️',
+        isSpecial: true,
+        shareable: true,
+        shareUrl: `${window.location.origin}/esqui`
+    },
+    {
+        id: 'EXPLORACION_ESPACIAL',
+        name: 'Misión Sistema Solar',
+        desc: 'Explora los planetas en 3D: calcula el viaje y los suministros, elige la energía y el laboratorio adecuados a cada mundo y completa su ficha de campo con datos reales. Mates, física, biología y tecnología.',
+        color: '#7c4dff',
+        emoji: '🚀',
+        isSpecial: true,
+        shareable: true,
+        shareUrl: `${window.location.origin}/exploracion`
+    },
+    {
         id: 'ARCO',
         name: 'Tiro con arco',
         desc: 'Tensa el arco y clava la flecha en la diana correcta. Física real: la flecha cae y el viento la desvía. También con gafas VR.',
@@ -1131,6 +1153,22 @@ export const GAME_INFO = {
         tipoPreguntas: 'Opción múltiple (las de escribir se convierten en opciones) de cualquier materia: recursos públicos del profesor o preguntas de PiKT por etapa y materia. También se puede volar sin preguntas.',
         biblioteca: 'No necesita recursos: incluye las preguntas de PiKT. También admite los recursos públicos del profesor.',
         multiplayer: 'Individual (pronto, dos pilotos en pantalla partida). Al acabar se puede enviar el informe al profesor con las preguntas falladas.',
+        materias: ['Universal'],
+        etapas: ['Primaria', 'ESO', 'Bachillerato'],
+    },
+    EXPLORACION_ESPACIAL: {
+        descripcion: 'Juego de exploración del sistema solar en 3D (con las texturas del simulador). Ruta de 8 destinos: Luna, Marte, Venus, Mercurio, Júpiter (base en Calisto), Saturno (Titán), Urano (estación orbital) y Neptuno (Tritón). Cada destino tiene 3 fases: 1) Trayecto y supervivencia: tiempo de viaje con la distancia y la velocidad, comida o agua reciclada para la tripulación, retraso de las comunicaciones y cómo aterrizar; 2) Asentamiento y laboratorio: luz solar con la ley de la inversa del cuadrado, fuente de energía (solar, nuclear/RTG…), producción de alimentos, peso con la gravedad del lugar y emplazamiento del laboratorio (superficie, estación flotante, órbita o luna), que se va construyendo en 3D con cada acierto; 3) Ficha de campo: duración del día y del año, tamaño comparado y tipo de planeta. Al acabar se desbloquea la ficha con los datos reales y la ruta al siguiente destino. Modo guiado (pistas con la fórmula) o misión avanzada (elegir la fórmula, datos de sobra, conversiones de km/s, volumen), y duración rápida (7 retos) o completa (13). Bitácora con créditos, estrellas, resultados por ámbito y un debate final: ¿qué laboratorio fue el más difícil?',
+        tipoPreguntas: 'Problemas numéricos con datos reales del sistema solar (con margen para redondear) y decisiones razonadas de opción múltiple que explican por qué cada opción es correcta o no. Los parámetros cambian en cada partida.',
+        biblioteca: 'No necesita recursos: los retos se generan con los datos reales de cada planeta.',
+        multiplayer: 'Individual. La campaña se guarda en el dispositivo y se puede continuar otro día. Se puede enviar la bitácora al profesor en cualquier momento (con los retos y el texto del debate).',
+        materias: ['Física y Química', 'Biología', 'Matemáticas', 'Tecnología'],
+        etapas: ['ESO'],
+    },
+    ESQUI: {
+        descripcion: 'Descenso de slalom en 3D con aspecto realista (nieve con destellos, pinos nevados, sombras suaves, niebla de montaña, spray de nieve en los giros). Se baja la pista pasando entre las puertas rojas y azules; en cada puerta salta una pregunta a cámara lenta (o con el descenso parado) y un tiempo para responder. Acierto = sigues la bajada sin perder velocidad, con puntos y combo; fallo o tiempo agotado = caída sobre la nieve. Puertas saltadas +3 s. Modos contrarreloj o 3 vidas, 10 a 25 puertas y trazado fácil, normal o difícil. Teclado (A/D o flechas, W huevo, S derrapar) y respuestas con 1-4 o el ratón; en el móvil se gira arrastrando el dedo y se responde con botones grandes.',
+        tipoPreguntas: 'Opción múltiple (2, 3 o 4 respuestas), verdadero/falso, respuesta corta y numérica (con tolerancia), con imagen o audio opcional. Banco propio por categorías (cultura general, matemáticas, cálculo mental, ciencias, historia y geografía) y dificultad; recursos públicos de los profesores y de PiKT; o un cuestionario propio en JSON (se puede pegar o cargar un archivo).',
+        biblioteca: 'No necesita recursos: trae su propio banco de preguntas y el de PiKT. También admite los recursos públicos del profesor y cuestionarios en formato JSON.',
+        multiplayer: '1 jugador (contrarreloj con récord) o de 2 a 4: pantalla dividida en el ordenador (cada uno con sus teclas o con su joystick en un monitor táctil), con los móviles como mando escaneando un QR (se inclina el móvil para girar y la pregunta llega al móvil de cada uno), o por turnos pasando el dispositivo, con el fantasma de la mejor bajada y marcador comparativo. Al acabar se puede enviar el informe al profesor.',
         materias: ['Universal'],
         etapas: ['Primaria', 'ESO', 'Bachillerato'],
     },
@@ -2349,6 +2387,8 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
                 setAula3dApp('cole');
             } else if (path === 'objeto3d') {
                 setAula3dApp('objeto');
+            } else if (path === 'escapecole') {
+                setAula3dApp('escape');
             } else if (path === 'visor3d') {
                 setVisor3dApp(true);
             } else if (path === 'esculpir') {
@@ -2367,6 +2407,10 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
                 setZonaActiva('MAIN'); setJuegoActivo({ tipoJuego: 'MANSION_PITAGORICA' });
             } else if (path === 'arco' || path === 'tiroconarco') {
                 setZonaActiva('MAIN'); setJuegoActivo({ tipoJuego: 'ARCO' });
+            } else if (path === 'exploracion' || path === 'misionespacial') {
+                setZonaActiva('MAIN'); setJuegoActivo({ tipoJuego: 'EXPLORACION_ESPACIAL' });
+            } else if (path === 'esqui' || path === 'slalom') {
+                setZonaActiva('MAIN'); setJuegoActivo({ tipoJuego: 'ESQUI' });
             } else if (path === 'aviones' || path === 'avion') {
                 setZonaActiva('MAIN'); setJuegoActivo({ tipoJuego: 'AVIONES' });
             } else if (path === 'ovni') {
@@ -2871,6 +2915,16 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
         if (appId === 'ARCO') {
             window.history.pushState({}, '', '/arco');
             setJuegoActivo({ tipoJuego: 'ARCO' });
+            return;
+        }
+        if (appId === 'EXPLORACION_ESPACIAL') {
+            window.history.pushState({}, '', '/exploracion');
+            setJuegoActivo({ tipoJuego: 'EXPLORACION_ESPACIAL' });
+            return;
+        }
+        if (appId === 'ESQUI') {
+            window.history.pushState({}, '', '/esqui');
+            setJuegoActivo({ tipoJuego: 'ESQUI' });
             return;
         }
         if (appId === 'AVIONES') {
@@ -3731,6 +3785,8 @@ if (juegoActivo.tipoJuego === 'ROBOTICA_BLOQUES') {
         if (juegoActivo.tipoJuego === 'KARTINGED') return <KartingTrack alTerminar={() => setJuegoActivo(null)} />;
         if (juegoActivo.tipoJuego === 'RACING3D') return <RacingGame3D usuario={usuario} alTerminar={() => { window.history.pushState({}, '', '/'); setJuegoActivo(null); }} />;
         if (juegoActivo.tipoJuego === 'ARCO') return <ArcoGame3D alTerminar={() => { window.history.pushState({}, '', '/'); setJuegoActivo(null); }} />;
+        if (juegoActivo.tipoJuego === 'EXPLORACION_ESPACIAL') return <ExploracionEspacial alTerminar={() => { window.history.pushState({}, '', '/'); setJuegoActivo(null); }} />;
+        if (juegoActivo.tipoJuego === 'ESQUI') return <EsquiGame3D alTerminar={() => { window.history.pushState({}, '', '/'); setJuegoActivo(null); }} />;
         if (juegoActivo.tipoJuego === 'AVIONES') return <AvionesGame3D alTerminar={() => { window.history.pushState({}, '', '/'); setJuegoActivo(null); }} />;
         if (juegoActivo.tipoJuego === 'MANSION_PITAGORICA') return <MansionPitagoricaGame alTerminar={() => { window.history.pushState({}, '', '/'); setJuegoActivo(null); }} />;
         if (juegoActivo.tipoJuego === 'ENIGMIC') return <EnigmicLogic usuario={usuario} onExit={() => { window.history.pushState({}, '', '/'); setJuegoActivo(null); }} />;

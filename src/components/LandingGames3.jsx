@@ -26,6 +26,7 @@ const RacingGame3D = lazy(() => import('../RacingGame3D'));
 const AvionesGame3D = lazy(() => import('../AvionesGame3D'));
 const EsquiGame3D = lazy(() => import('../EsquiGame3D'));
 const ExploracionEspacial = lazy(() => import('../ExploracionEspacial'));
+const PiktMatch = lazy(() => import('../piktMatch/PiktMatch'));
 const ArcoGame3D = lazy(() => import('../ArcoGame3D'));
 const ThinkHootGame = lazy(() => import('../ThinkHootGame'));
 const PiLiveSolo = lazy(() => import('../PiLiveSolo'));
@@ -734,6 +735,16 @@ export const APPS = [
         shareUrl: `${window.location.origin}/esqui`
     },
     {
+        id: 'PIKT_MATCH',
+        name: 'PiKT Match',
+        desc: 'Junta 3 fichas de la misma categoría: múltiplos, acentuación, órganos del cuerpo, clases de palabras, vocabulario en inglés… Fichas especiales, combos, niveles, modo Disparo de burbujas y modo dual para dos alumnos. Crea tu propio tablero y compártelo por enlace.',
+        color: '#818cf8',
+        emoji: '💎',
+        isSpecial: true,
+        shareable: true,
+        shareUrl: `${window.location.origin}/piktmatch`
+    },
+    {
         id: 'EXPLORACION_ESPACIAL',
         name: 'Misión Sistema Solar',
         desc: 'Explora los planetas en 3D: calcula el viaje y los suministros, elige la energía y el laboratorio adecuados a cada mundo y completa su ficha de campo con datos reales. Mates, física, biología y tecnología.',
@@ -1155,6 +1166,14 @@ export const GAME_INFO = {
         multiplayer: 'Individual (pronto, dos pilotos en pantalla partida). Al acabar se puede enviar el informe al profesor con las preguntas falladas.',
         materias: ['Universal'],
         etapas: ['Primaria', 'ESO', 'Bachillerato'],
+    },
+    PIKT_MATCH: {
+        descripcion: 'Juego de tipo «tres en raya» (match-3) por categorías con estética de cristal luminoso. Cada ficha muestra un elemento distinto (un número, una palabra, una operación) y se hace grupo al alinear 3 o más fichas de la MISMA categoría, en horizontal o en vertical. Se juega tocando dos fichas vecinas o deslizando, pensado para la pizarra digital, la tablet y el móvil. Línea de 4 = ficha cargada (barre su fila o columna); línea de 5 o en L/T = Núcleo PiKT (se lleva todas las fichas de una categoría). Cada grupo muestra un aviso con la categoría y sus elementos. Objetivos por categoría y niveles con límite de movimientos o modo libre. Fichas en modo guiado (color e icono por categoría), reto (todas iguales: hay que leer) o reto con colores trampa. Tablero 6×6, 7×7 u 8×8. Segundo juego, «Disparo de burbujas»: se apunta y se lanza una burbuja para juntarla con 2 o más de su misma categoría; las que quedan sueltas caen y cada pocos fallos baja el techo (guía de tiro completa, corta o sin guía; cambiar burbuja). Modo dual: dos alumnos a la vez en la pizarra con pantalla dividida y el mismo tablero; gana quien supere antes el nivel.',
+        tipoPreguntas: 'Clasificar elementos en categorías. 38 tableros PiKT por materias: Matemáticas (múltiplos, cálculo equivalente, fracciones/decimales/%, tipos de números, geometría, unidades), Lengua (acentuación, clases de palabras, sinónimos, géneros, tiempos verbales), Inglés, Francés, Biología, Física y Química, Geografía e Historia, Tecnología, Plástica, Música, Educación Física y Tutoría.',
+        biblioteca: 'No necesita recursos. El profesor puede crear su tablero (3 a 6 categorías con sus palabras), probarlo, guardarlo en el dispositivo, exportarlo/importarlo en JSON y compartirlo con un enlace que los alumnos abren sin registrarse. El juego avisa de palabras repetidas en dos categorías.',
+        multiplayer: 'Individual o toda la clase en la pizarra. El progreso (nivel y récord por tablero) se guarda en el dispositivo, sin registro.',
+        materias: ['Matemáticas', 'Lengua', 'Ciencias Naturales', 'Inglés', 'Universal'],
+        etapas: ['Primaria', 'ESO'],
     },
     EXPLORACION_ESPACIAL: {
         descripcion: 'Juego de exploración del sistema solar en 3D (con las texturas del simulador). Ruta de 8 destinos: Luna, Marte, Venus, Mercurio, Júpiter (base en Calisto), Saturno (Titán), Urano (estación orbital) y Neptuno (Tritón). Cada destino tiene 3 fases: 1) Trayecto y supervivencia: tiempo de viaje con la distancia y la velocidad, comida o agua reciclada para la tripulación, retraso de las comunicaciones y cómo aterrizar; 2) Asentamiento y laboratorio: luz solar con la ley de la inversa del cuadrado, fuente de energía (solar, nuclear/RTG…), producción de alimentos, peso con la gravedad del lugar y emplazamiento del laboratorio (superficie, estación flotante, órbita o luna), que se va construyendo en 3D con cada acierto; 3) Ficha de campo: duración del día y del año, tamaño comparado y tipo de planeta. Al acabar se desbloquea la ficha con los datos reales y la ruta al siguiente destino. Modo guiado (pistas con la fórmula) o misión avanzada (elegir la fórmula, datos de sobra, conversiones de km/s, volumen), y duración rápida (7 retos) o completa (13). Bitácora con créditos, estrellas, resultados por ámbito y un debate final: ¿qué laboratorio fue el más difícil?',
@@ -2407,6 +2426,8 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
                 setZonaActiva('MAIN'); setJuegoActivo({ tipoJuego: 'MANSION_PITAGORICA' });
             } else if (path === 'arco' || path === 'tiroconarco') {
                 setZonaActiva('MAIN'); setJuegoActivo({ tipoJuego: 'ARCO' });
+            } else if (path === 'piktmatch') {
+                setZonaActiva('MAIN'); setJuegoActivo({ tipoJuego: 'PIKT_MATCH' });
             } else if (path === 'exploracion' || path === 'misionespacial') {
                 setZonaActiva('MAIN'); setJuegoActivo({ tipoJuego: 'EXPLORACION_ESPACIAL' });
             } else if (path === 'esqui' || path === 'slalom') {
@@ -2915,6 +2936,11 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
         if (appId === 'ARCO') {
             window.history.pushState({}, '', '/arco');
             setJuegoActivo({ tipoJuego: 'ARCO' });
+            return;
+        }
+        if (appId === 'PIKT_MATCH') {
+            window.history.pushState({}, '', '/piktmatch');
+            setJuegoActivo({ tipoJuego: 'PIKT_MATCH' });
             return;
         }
         if (appId === 'EXPLORACION_ESPACIAL') {
@@ -3785,6 +3811,7 @@ if (juegoActivo.tipoJuego === 'ROBOTICA_BLOQUES') {
         if (juegoActivo.tipoJuego === 'KARTINGED') return <KartingTrack alTerminar={() => setJuegoActivo(null)} />;
         if (juegoActivo.tipoJuego === 'RACING3D') return <RacingGame3D usuario={usuario} alTerminar={() => { window.history.pushState({}, '', '/'); setJuegoActivo(null); }} />;
         if (juegoActivo.tipoJuego === 'ARCO') return <ArcoGame3D alTerminar={() => { window.history.pushState({}, '', '/'); setJuegoActivo(null); }} />;
+        if (juegoActivo.tipoJuego === 'PIKT_MATCH') return <Suspense fallback={null}><PiktMatch alTerminar={() => { window.history.pushState({}, '', '/'); setJuegoActivo(null); }} /></Suspense>;
         if (juegoActivo.tipoJuego === 'EXPLORACION_ESPACIAL') return <ExploracionEspacial alTerminar={() => { window.history.pushState({}, '', '/'); setJuegoActivo(null); }} />;
         if (juegoActivo.tipoJuego === 'ESQUI') return <EsquiGame3D alTerminar={() => { window.history.pushState({}, '', '/'); setJuegoActivo(null); }} />;
         if (juegoActivo.tipoJuego === 'AVIONES') return <AvionesGame3D alTerminar={() => { window.history.pushState({}, '', '/'); setJuegoActivo(null); }} />;

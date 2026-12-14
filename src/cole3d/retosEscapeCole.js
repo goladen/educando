@@ -42,7 +42,25 @@ export const RETOS = [
 ];
 export const AULAS_ESCAPE = RETOS.map(r => r.aula);
 export const retoDeAula = id => RETOS.find(r => r.aula === id) || null;
-export const letraDe = r => PALABRA[r.letra];
+export const letraDe = (r, palabra = PALABRA) => palabra[r.letra];
+
+// ── Personalización del profesor (frase y sorpresas; los retos no cambian) ──────
+/** Deja solo letras (A-Z y Ñ, sin tildes) y espacios simples. Devuelve { frase, palabra }. */
+export function normalizarFrase(texto) {
+    const frase = String(texto || '').toUpperCase().replace(/Ñ/g, '\u0001').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/\u0001/g, 'Ñ').replace(/[^A-ZÑ ]/g, ' ').replace(/\s+/g, ' ').trim();
+    return { frase, palabra: frase.replace(/ /g, '') };
+}
+/** Configuración del escape con lo que haya guardado el profesor (o lo de por defecto). */
+export function configEscape(guardada) {
+    const { frase, palabra } = normalizarFrase(guardada?.frase);
+    const ok = palabra.length === PALABRA.length;
+    const sorpresas = Object.fromEntries(RETOS.map(r => {
+        const g = guardada?.sorpresas?.[r.aula];
+        return [r.aula, g && (g.titulo || g.texto) ? { emoji: g.emoji || '🎁', titulo: g.titulo || '', texto: g.texto || '', efecto: g.tiempo ? 'tiempo' : undefined } : r.sorpresa];
+    }));
+    return { frase: ok ? frase : FRASE, palabra: ok ? palabra : PALABRA, sorpresas, propia: !!guardada };
+}
 
 // ── Provincias de España y su comunidad autónoma ─────────────────────────────
 const CCAA = {

@@ -3,6 +3,7 @@ import React from 'react';
 // Sello «NEW» oblicuo y parpadeante en las tarjetas de herramientas recientes.
 // Para marcar una nueva: añadir su id con la fecha de alta. Deja de salir sola a los DIAS días.
 export const NUEVOS = {
+    PIKT_MATCH: '2026-12-14',
     EXPLORACION_ESPACIAL: '2026-12-12',
     ESQUI: '2026-12-11',
     VISOR_3D: '2026-12-04', // ahora «Visor 3D y Mi cole» (portada conjunta /aula3d)

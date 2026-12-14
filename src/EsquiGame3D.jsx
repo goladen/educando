@@ -440,6 +440,14 @@ function Descenso({ config, preguntas, fuente, fantasmas = [], nombres, colores,
     const [pausa, setPausa] = useState(false);
     const [tactil, setTactil] = useState(esTactil());
     const [tam, setTam] = useState({ w: window.innerWidth, h: window.innerHeight });
+    // alto que ocupa el teclado del móvil (para subir la pregunta por encima)
+    const [teclado, setTeclado] = useState(0);
+    useEffect(() => {
+        const vv = window.visualViewport; if (!vv) return undefined;
+        const f = () => setTeclado(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
+        vv.addEventListener('resize', f); vv.addEventListener('scroll', f);
+        return () => { vv.removeEventListener('resize', f); vv.removeEventListener('scroll', f); };
+    }, []);
     const hist = useRef(Array.from({ length: 4 }, () => []));
     const finRef = useRef(false);
     const [cargando, setCargando] = useState(null);
@@ -616,40 +624,55 @@ function Descenso({ config, preguntas, fuente, fantasmas = [], nombres, colores,
             {!q && e.distSalto != null && e.distSalto < 45 && !e.aire && !e.terminado && !e.cayendo && (
                 <div style={{ position: 'absolute', top: chico ? 48 : 66, left: '50%', transform: 'translateX(-50%)', zIndex: 5, pointerEvents: 'none', ...caja, fontWeight: 800, fontSize: chico ? '0.75rem' : '0.9rem', color: '#80d8ff' }}>🛫 Salto en {e.distSalto} m · ¡agáchate para volar más!</div>
             )}
-            {/* pregunta */}
-            {q && (<>
-                <div style={{ position: 'absolute', top: chico ? 62 : compacto ? 66 : 78, left: '50%', transform: 'translateX(-50%)', width: compacto ? 'calc(100% - 16px)' : 'min(760px, 92%)', zIndex: 6, ...caja, padding: chico ? '6px 10px' : '10px 16px', border: `2px solid ${n > 1 ? color : '#ffd54f'}`, boxSizing: 'border-box', pointerEvents: 'none' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.72rem', fontWeight: 800, color: '#ffd54f', gap: 8 }}>
-                        <span>{CATEGORIAS[q.categoria] ? `${CATEGORIAS[q.categoria].emoji} ${CATEGORIAS[q.categoria].nombre}` : '❓ Pregunta'}{q.tipo === 'VF' ? ' · ¿Verdadero o falso?' : ''}</span>
-                        {resta != null && <span style={{ color: resta < 3 ? '#ff5252' : 'white', fontVariantNumeric: 'tabular-nums' }}>⏳ {resta.toFixed(1)} s</span>}
-                    </div>
-                    {resta != null && <div style={{ height: 5, background: 'rgba(255,255,255,0.15)', borderRadius: 3, margin: '5px 0', overflow: 'hidden' }}><div style={{ height: '100%', width: `${(resta / P.limite) * 100}%`, background: resta < 3 ? '#ff5252' : 'linear-gradient(90deg,#69f0ae,#ffd54f)' }} /></div>}
-                    <div style={{ fontSize: chico ? '0.9rem' : compacto ? '1.05rem' : 'clamp(1.1rem,2.3vw,1.45rem)', fontWeight: 800, lineHeight: 1.25, textAlign: 'center' }}>{q.enunciado}</div>
-                    {q.imagen && <div style={{ textAlign: 'center', marginTop: 6 }}><img src={q.imagen} alt="" style={{ maxHeight: chico ? '13vh' : compacto ? '18vh' : '24vh', maxWidth: '90%', borderRadius: 8, background: 'white' }} /></div>}
-                    {q.audio && <div style={{ textAlign: 'center', marginTop: 4, pointerEvents: 'auto' }}><button onClick={() => { try { new Audio(q.audio).play(); } catch { /* */ } }} style={{ ...btn, background: 'rgba(255,255,255,0.15)' }}>🔊 Escuchar</button></div>}
-                </div>
-                {/* respuestas: abajo, grandes y translúcidas */}
-                <div style={{ position: 'absolute', left: 8, right: 8, bottom: (n >= 3 && j < 2) || (n === 2 && !apaisada && j === 0) ? 24 : 10, zIndex: 7, display: 'flex', justifyContent: 'center' }}>
-                    {q.opciones ? (
-                        <div style={{ display: 'grid', gridTemplateColumns: q.opciones.length <= 2 || (!chico && q.opciones.every(o => String(o).length < 22) && !compacto) ? `repeat(${q.opciones.length}, 1fr)` : '1fr 1fr', gap: 8, width: '100%', maxWidth: 900 }}>
-                            {q.opciones.map((o, i) => (
-                                <button key={i} onPointerDown={(ev) => { ev.preventDefault(); ev.stopPropagation(); responder(j, i); }}
-                                    style={{ minHeight: chico ? 42 : 58, borderRadius: 14, border: '2px solid rgba(255,255,255,0.55)', background: `${COLORES_OPCION[i]}d9`, color: 'white', fontWeight: 800, fontSize: chico ? '0.82rem' : '1.02rem', cursor: 'pointer', padding: '6px 10px', textShadow: '0 1px 3px rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', gap: 8, fontFamily: FUENTE, touchAction: 'manipulation', boxShadow: '0 4px 14px rgba(0,0,0,0.3)' }}>
-                                    <span style={{ background: 'rgba(0,0,0,0.3)', borderRadius: 7, padding: '2px 7px', fontSize: '0.78em', flexShrink: 0 }}>{q.tipo === 'VF' && n === 1 ? ['V', 'F'][i] : etiq[i]}</span>
-                                    <span style={{ flex: 1, textAlign: 'left', lineHeight: 1.2 }}>{o}</span>
-                                </button>
-                            ))}
+            {/* pregunta: en el móvil (1 jugador, pantalla pequeña) la pregunta y las respuestas van en UN bloque
+                abajo, encima del teclado si está abierto, para que nunca se tapen entre sí */}
+            {q && (() => {
+                const enBloque = n === 1 && compacto;
+                const panel = (
+                    <div style={{ ...(enBloque ? { position: 'relative', width: '100%' } : { position: 'absolute', top: chico ? 62 : compacto ? 66 : 78, left: '50%', transform: 'translateX(-50%)', width: compacto ? 'calc(100% - 16px)' : 'min(760px, 92%)', zIndex: 6 }), ...caja, background: 'rgba(6,18,36,0.78)', padding: chico ? '6px 10px' : '10px 16px', border: `2px solid ${n > 1 ? color : '#ffd54f'}`, boxSizing: 'border-box', pointerEvents: 'none' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.72rem', fontWeight: 800, color: '#ffd54f', gap: 8 }}>
+                            <span>{CATEGORIAS[q.categoria] ? `${CATEGORIAS[q.categoria].emoji} ${CATEGORIAS[q.categoria].nombre}` : '❓ Pregunta'}{q.tipo === 'VF' ? ' · ¿Verdadero o falso?' : ''}</span>
+                            {resta != null && <span style={{ color: resta < 3 ? '#ff5252' : 'white', fontVariantNumeric: 'tabular-nums' }}>⏳ {resta.toFixed(1)} s</span>}
                         </div>
-                    ) : (
-                        <form onSubmit={(ev) => { ev.preventDefault(); if (texto[j].trim()) responder(j, texto[j]); }} style={{ display: 'flex', gap: 8, width: '100%', maxWidth: 560, ...caja, padding: 8 }}>
-                            <input autoFocus value={texto[j]} inputMode={q.tipo === 'NUMERO' ? 'decimal' : 'text'} enterKeyHint="send" autoComplete="off" onChange={ev => { const v = ev.target.value; setTexto(t => { const c = [...t]; c[j] = v; return c; }); }}
-                                placeholder={q.tipo === 'NUMERO' ? 'Escribe el número…' : 'Escribe la respuesta…'}
-                                style={{ flex: 1, minWidth: 0, padding: '12px 14px', borderRadius: 10, border: '2px solid #ffd54f', background: 'rgba(255,255,255,0.95)', color: '#0b1f3a', fontSize: '1.1rem', fontWeight: 700 }} />
-                            <button type="submit" style={{ ...boton('linear-gradient(135deg,#43a047,#2e7d32)'), padding: '10px 18px' }}>OK ↵</button>
-                        </form>
-                    )}
-                </div>
-            </>)}
+                        {resta != null && <div style={{ height: 5, background: 'rgba(255,255,255,0.15)', borderRadius: 3, margin: '5px 0', overflow: 'hidden' }}><div style={{ height: '100%', width: `${(resta / P.limite) * 100}%`, background: resta < 3 ? '#ff5252' : 'linear-gradient(90deg,#69f0ae,#ffd54f)' }} /></div>}
+                        <div style={{ fontSize: chico ? '0.95rem' : compacto ? '1.08rem' : 'clamp(1.1rem,2.3vw,1.45rem)', fontWeight: 800, lineHeight: 1.25, textAlign: 'center', color: 'white', textShadow: '0 1px 3px rgba(0,0,0,0.6)' }}>{q.enunciado}</div>
+                        {q.imagen && <div style={{ textAlign: 'center', marginTop: 6 }}><img src={q.imagen} alt="" style={{ maxHeight: chico ? '13vh' : compacto ? '18vh' : '24vh', maxWidth: '90%', borderRadius: 8, background: 'white' }} /></div>}
+                        {q.audio && <div style={{ textAlign: 'center', marginTop: 4, pointerEvents: 'auto' }}><button onClick={() => { try { new Audio(q.audio).play(); } catch { /* */ } }} style={{ ...btn, background: 'rgba(255,255,255,0.15)' }}>🔊 Escuchar</button></div>}
+                    </div>
+                );
+                const respuestas = q.opciones ? (
+                    <div style={{ display: 'grid', gridTemplateColumns: q.opciones.length <= 2 || (!chico && q.opciones.every(o => String(o).length < 22) && !compacto) ? `repeat(${q.opciones.length}, 1fr)` : '1fr 1fr', gap: 8, width: '100%', maxWidth: 900 }}>
+                        {q.opciones.map((o, i) => (
+                            <button key={i} onPointerDown={(ev) => { ev.preventDefault(); ev.stopPropagation(); responder(j, i); }}
+                                style={{ minHeight: chico ? 42 : 58, borderRadius: 14, border: '2px solid rgba(255,255,255,0.55)', background: `${COLORES_OPCION[i]}d9`, color: 'white', fontWeight: 800, fontSize: chico ? '0.82rem' : '1.02rem', cursor: 'pointer', padding: '6px 10px', textShadow: '0 1px 3px rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', gap: 8, fontFamily: FUENTE, touchAction: 'manipulation', boxShadow: '0 4px 14px rgba(0,0,0,0.3)' }}>
+                                <span style={{ background: 'rgba(0,0,0,0.3)', borderRadius: 7, padding: '2px 7px', fontSize: '0.78em', flexShrink: 0 }}>{q.tipo === 'VF' && n === 1 ? ['V', 'F'][i] : etiq[i]}</span>
+                                <span style={{ flex: 1, textAlign: 'left', lineHeight: 1.2 }}>{o}</span>
+                            </button>
+                        ))}
+                    </div>
+                ) : (
+                    <form onSubmit={(ev) => { ev.preventDefault(); if (texto[j].trim()) responder(j, texto[j]); }} style={{ display: 'flex', gap: 8, width: '100%', maxWidth: 560, ...caja, padding: 8, boxSizing: 'border-box' }}>
+                        <input ref={(el) => { if (el && !el.dataset.enfocado && !tactil) { el.dataset.enfocado = '1'; el.focus({ preventScroll: true }); } }}
+                            value={texto[j]} inputMode={q.tipo === 'NUMERO' ? 'decimal' : 'text'} enterKeyHint="send" autoComplete="off" onChange={ev => { const v = ev.target.value; setTexto(t => { const c = [...t]; c[j] = v; return c; }); }}
+                            onFocus={() => setTimeout(() => window.scrollTo(0, 0), 60)}
+                            placeholder={q.tipo === 'NUMERO' ? 'Toca y escribe el número…' : 'Toca y escribe la respuesta…'}
+                            style={{ flex: 1, minWidth: 0, padding: '12px 14px', borderRadius: 10, border: '2px solid #ffd54f', background: 'rgba(255,255,255,0.95)', color: '#0b1f3a', fontSize: '1.1rem', fontWeight: 700 }} />
+                        <button type="submit" style={{ ...boton('linear-gradient(135deg,#43a047,#2e7d32)'), padding: '10px 18px' }}>OK ↵</button>
+                    </form>
+                );
+                if (enBloque) return (
+                    <div style={{ position: 'absolute', left: 8, right: 8, bottom: 10 + teclado, zIndex: 7, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, maxHeight: `calc(100% - ${16 + teclado}px)`, overflowY: 'auto' }}>
+                        {panel}{respuestas}
+                    </div>
+                );
+                return (<>
+                    {panel}
+                    {/* respuestas: abajo, grandes y translúcidas */}
+                    <div style={{ position: 'absolute', left: 8, right: 8, bottom: (n >= 3 && j < 2) || (n === 2 && !apaisada && j === 0) ? 24 : 10, zIndex: 7, display: 'flex', justifyContent: 'center' }}>
+                        {respuestas}
+                    </div>
+                </>);
+            })()}
             {/* resultado de la respuesta */}
             {F && (
                 <div key={F.id} style={{ position: 'absolute', top: '36%', left: '50%', transform: 'translateX(-50%)', zIndex: 6, pointerEvents: 'none', textAlign: 'center', width: '90%' }}>

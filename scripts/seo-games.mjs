@@ -210,6 +210,13 @@ export const GAMES = [
     nivel: 'Primaria, Secundaria y Bachillerato', materia: 'Todas las materias',
   },
   {
+    slug: 'piktmatch', emoji: '💎', color: '#818cf8',
+    h1: 'PiKT Match: junta 3 por categorías',
+    title: 'Juego match-3 educativo por categorías, gratis | PiKT',
+    desc: 'Junta 3 fichas de la misma categoría: múltiplos, acentuación, aparatos del cuerpo humano, clases de palabras y vocabulario en inglés. 38 tableros de 12 materias, fichas especiales, modo disparo de burbujas y modo para dos alumnos a la vez. Crea tu propio tablero y compártelo por enlace, sin registro. Para la pizarra digital, la tablet y el móvil.',
+    nivel: 'Primaria y Secundaria', materia: 'Matemáticas, Lengua, Ciencias e Inglés',
+  },
+  {
     slug: 'exploracion', emoji: '🚀', color: '#7c4dff',
     h1: 'Misión Sistema Solar: juego de exploración espacial',
     title: 'Juego de exploración del sistema solar en 3D para ESO, gratis | PiKT',

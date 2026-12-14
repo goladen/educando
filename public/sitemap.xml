@@ -40,6 +40,7 @@
   <url><loc>https://www.pikt.es/carreras</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://www.pikt.es/aviones</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://www.pikt.es/esqui</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.pikt.es/piktmatch</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://www.pikt.es/exploracion</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://www.pikt.es/arco</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://www.pikt.es/mansion</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>

@@ -2,17 +2,20 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { crearCole } from './motorCole';
 import { montarInstituto } from './instituto';
 import Joystick from './Joystick';
-import { RETOS, AULAS_ESCAPE, retoDeAula, letraDe, PALABRA, FRASE, MINUTOS, VIDAS_GRINCH, preguntaDeReto, preguntaSixSeven } from './retosEscapeCole';
+import { RETOS, AULAS_ESCAPE, retoDeAula, letraDe, configEscape, MINUTOS, VIDAS_GRINCH, preguntaDeReto, preguntaSixSeven } from './retosEscapeCole';
 import SalaJuego from '../escapeHalloween/juegos/SalaJuego';
 import { crearAudio, cssTema, TarjetaPregunta, Grinch, Confeti, useNarrador, Subtitulo, mmss } from '../escapeHalloween/comunes';
 import { fijarTemaEscape } from '../escapeHalloween/tema';
 import { fijarIdiomaEscape } from '../escapeHalloween/i18n';
 import { barajar } from '../escapeHalloween/bancoEscape';
 import { palabrasReto } from '../vanila/retoPalabras';
+import { validarNombre } from '../utils/filtroNombres';
+import EditorEscapeCole from './EditorEscapeCole';
+import { limpiarCodigo, existeCodigo, leerEscape, leerPartida, guardarPartida, idGrupo, leerHonor, guardarHonor } from './escapeColeNube';
 import { baseDe } from '../utils/diccionarios';
 
 // 🎄 Escape room de Navidad dentro del instituto 3D (ver retosEscapeCole.js). Se juega en el monitor de cada clase:
-// alguien se mueve por el centro y la clase resuelve los retos de cada aula. Sin Firestore: todo es local.
+// alguien se mueve por el centro y la clase resuelve los retos de cada aula. Con código de profesor guarda progreso (escapeColeNube.js); el cuadro de honor, siempre.
 const PENAL = 15000, PENAL_PUERTA = 30000;
 const ROJO = '#b91c1c', VERDE = '#15803d', ORO = '#facc15';
 const capa = { position: 'absolute', inset: 0, zIndex: 20, background: 'rgba(6,24,18,.88)', color: '#f8fafc', overflowY: 'auto', display: 'flex', padding: 16, boxSizing: 'border-box' };
@@ -39,6 +42,16 @@ export default function EscapeCole({ onExit }) {
     const [verLetras, setVerLetras] = useState(true);
     const [tactil] = useState(() => !!window.matchMedia?.('(any-pointer: coarse)').matches);
     const finRef = useRef(null);
+    // ── Personalización y progreso con el código de profesor (?c=CÓDIGO) ──
+    const [codigo, setCodigo] = useState(() => limpiarCodigo(new URLSearchParams(window.location.search).get('c')));
+    const [cfg, setCfg] = useState(() => configEscape(null)); // frase, palabra y sorpresas
+    const [estadoCodigo, setEstadoCodigo] = useState(codigo ? 'cargando' : ''); // '' | cargando | ok | malo
+    const [codigoInput, setCodigoInput] = useState('');
+    const [grupo, setGrupo] = useState(''), [grupoOtro, setGrupoOtro] = useState('');
+    const [partida, setPartida] = useState(null), [cargandoPartida, setCargandoPartida] = useState(false), [errorGrupo, setErrorGrupo] = useState('');
+    const [editor, setEditor] = useState(false), [guardado, setGuardado] = useState('');
+    const [tiempoFin, setTiempoFin] = useState(0), [verHonor, setVerHonor] = useState(false); // tiempo con el que escaparon · ver el cuadro de honor
+    const grupoFinal = grupo === 'OTRO' ? grupoOtro.trim() : grupo;
     const quedan = inicio ? Math.max(0, (MINUTOS + extra) * 60000 - (ahora - inicio) - penal) : MINUTOS * 60000;
     const pendientes = abiertas.filter(a => !letras[a]); // puertas abiertas con el regalo sin abrir
     const n = Object.keys(letras).length;
@@ -70,19 +83,73 @@ export default function EscapeCole({ onExit }) {
     }, [quedan, inicio, fase, decir]);
     useEffect(() => { if (!aviso) return undefined; const t = setTimeout(() => setAviso(''), 4500); return () => clearTimeout(t); }, [aviso]);
 
+    // el escape del profesor (frase y sorpresas)
+    useEffect(() => {
+        if (!codigo) return undefined;
+        let vivo = true; setEstadoCodigo('cargando');
+        (async () => {
+            try {
+                if (!(await existeCodigo(codigo))) { if (vivo) setEstadoCodigo('malo'); return; }
+                const g = await leerEscape(codigo);
+                if (!vivo) return;
+                setCfg(configEscape(g)); setEstadoCodigo('ok');
+            } catch (e) { if (vivo) setEstadoCodigo('malo'); }
+        })();
+        return () => { vivo = false; };
+    }, [codigo]);
+    // la partida guardada del grupo elegido
+    useEffect(() => {
+        setPartida(null); setErrorGrupo('');
+        if (estadoCodigo !== 'ok' || !idGrupo(grupoFinal)) return undefined;
+        let vivo = true; setCargandoPartida(true);
+        const t = setTimeout(() => {
+            leerPartida(codigo, grupoFinal).then(p => { if (vivo) setPartida(p); }).catch(() => { }).finally(() => { if (vivo) setCargandoPartida(false); });
+        }, grupo === 'OTRO' ? 600 : 0);
+        return () => { vivo = false; clearTimeout(t); };
+    }, [codigo, estadoCodigo, grupoFinal, grupo]);
+    const usarCodigo = async () => {
+        const c = limpiarCodigo(codigoInput); if (c.length < 3) return;
+        setCodigo(c);
+        if (window.location.pathname === '/escapecole') window.history.replaceState(window.history.state, '', `/escapecole?c=${c}`);
+    };
+    // guardar el progreso: al abrir puertas o regalos, cada 20 s y al ganar
+    const guardando = useRef(false);
+    const guardarAhora = (fin = false) => {
+        if (!codigo || estadoCodigo !== 'ok' || !idGrupo(grupoFinal) || !inicio || guardando.current) return;
+        guardando.current = true;
+        guardarPartida(codigo, grupoFinal, { abiertas, regalos: Object.keys(letras), usado: Date.now() - inicio, penal, extra, fin })
+            .then(() => setGuardado(new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })))
+            .catch(e => console.warn('No se pudo guardar la partida', e)).finally(() => { guardando.current = false; });
+    };
+    const guardarRef = useRef(guardarAhora); guardarRef.current = guardarAhora;
+    useEffect(() => { if (inicio) guardarRef.current(); }, [abiertas.length, n, extra, inicio]);
+    useEffect(() => {
+        if (!inicio || !['juego', 'reto', 'puerta'].includes(fase)) return undefined;
+        const t = setInterval(() => guardarRef.current(), 20000); return () => clearInterval(t);
+    }, [inicio, fase]);
+
     alCerrojo.current = id => {
         if (fase !== 'juego') return;
         if (id === 'salida') {
-            if (n < RETOS.length) { setAviso(`🔒 La puerta del instituto está cerrada con un candado de ${PALABRA.length} letras. Os faltan ${RETOS.length - n}.`); audio.fallo?.(); return; }
+            if (n < RETOS.length) { setAviso(`🔒 La puerta del instituto está cerrada con un candado de ${cfg.palabra.length} letras. Os faltan ${RETOS.length - n}.`); audio.fallo?.(); return; }
             setFase('puerta'); decir('candado'); return;
         }
         const r = retoDeAula(id); if (!r || letras[id]) return;
         setReto(r); setFase('reto');
         decir(n === RETOS.length - 1 ? 'ultima_sala' : `sala_${Math.min(3, n + 1)}`);
     };
-    const empezar = () => {
+    const empezar = (seguir = null) => {
+        if (codigo && estadoCodigo === 'ok' && grupoFinal) { const v = validarNombre(grupoFinal); if (!v.ok) { setErrorGrupo(v.mensaje); return; } }
         audio.desbloquear?.(); audio.musica?.(true, 'suspense'); audio.puertaCerrada?.();
-        setInicio(Date.now()); setAhora(Date.now()); setFase('juego'); decir('intro', 900);
+        if (seguir) { // se sigue donde se dejó: puertas y regalos abiertos, tiempo jugado y penalizaciones
+            const ab = (seguir.abiertas || []).filter(a => retoDeAula(a)), rg = (seguir.regalos || []).filter(a => ab.includes(a));
+            ab.forEach(a => motor.current?.desbloquear(a));
+            rg.forEach(a => { const r = retoDeAula(a); regalos3d.current?.abrir(a, cfg.sorpresas[a].emoji, letraDe(r, cfg.palabra)); });
+            setAbiertas(ab); setLetras(Object.fromEntries(rg.map(a => [a, letraDe(retoDeAula(a), cfg.palabra)])));
+            setPenal(seguir.penal || 0); setExtra(seguir.extra || 0);
+            const t0 = Date.now() - (seguir.usado || 0); setInicio(t0); setAhora(Date.now()); setFase('juego');
+            setAviso(`💾 Seguís donde lo dejasteis: ${rg.length} de ${RETOS.length} letras.`);
+        } else { setInicio(Date.now()); setAhora(Date.now()); setFase('juego'); decir('intro', 900); }
     };
     const resuelto = r => {
         motor.current?.desbloquear(r.aula); audio.puerta?.(); audio.acierto?.();
@@ -94,16 +161,17 @@ export default function EscapeCole({ onExit }) {
         const r = retoDeAula(aula); if (!r || fase !== 'juego' || letras[aula] || ganada) return;
         const h = motor.current?.interno?.cabeza(), sala = h && motor.current.interno.col2d.enSala(h.x, h.z);
         if (sala?.id !== aula) { setAviso('🎁 Entrad en el aula para abrir el regalo.'); return; }
-        regalos3d.current?.abrir(aula, r.sorpresa.emoji, letraDe(r)); audio.acierto?.();
+        const sorpresa = cfg.sorpresas[aula] || r.sorpresa;
+        regalos3d.current?.abrir(aula, sorpresa.emoji, letraDe(r, cfg.palabra)); audio.acierto?.();
         setTimeout(() => {
-            setLetras(l => ({ ...l, [aula]: letraDe(r) })); setGanada(r); audio.victoria?.();
-            if (r.sorpresa.efecto === 'tiempo') setExtra(x => x + 1);
+            setLetras(l => ({ ...l, [aula]: letraDe(r, cfg.palabra) })); setGanada({ ...r, sorpresa }); audio.victoria?.();
+            if (sorpresa.efecto === 'tiempo') setExtra(x => x + 1);
         }, 1300);
     };
     const fallo = () => { setPenal(p => p + PENAL); audio.fallo?.(); };
 
     // solo en desarrollo: todas las letras de golpe (para probar la puerta y la batalla)
-    if (import.meta.env.DEV) window.__escapeLetras = () => { RETOS.forEach(r => { motor.current?.desbloquear(r.aula); regalos3d.current?.abrir(r.aula, r.sorpresa.emoji, letraDe(r)); }); setAbiertas(AULAS_ESCAPE); setLetras(Object.fromEntries(RETOS.map(r => [r.aula, letraDe(r)]))); };
+    if (import.meta.env.DEV) window.__escapeLetras = () => { RETOS.forEach(r => { motor.current?.desbloquear(r.aula); regalos3d.current?.abrir(r.aula, cfg.sorpresas[r.aula].emoji, letraDe(r, cfg.palabra)); }); setAbiertas(AULAS_ESCAPE); setLetras(Object.fromEntries(RETOS.map(r => [r.aula, letraDe(r, cfg.palabra)]))); };
     const nombreAula = id => cole.salas.find(s => s.id === id)?.nombre?.replace(/^Aula /, '') || id;
     const nombreClase = id => (id === 'aula' ? '3º A' : nombreAula(id));
 
@@ -119,6 +187,8 @@ export default function EscapeCole({ onExit }) {
                     <div style={{ ...btn2, background: quedan < 5 * 60000 ? ROJO : 'rgba(15,23,42,.85)', fontSize: 20, pointerEvents: 'auto' }}>⏱ {mmss(quedan)}</div>
                     <button aria-expanded={verLetras} style={{ ...btn2, background: 'rgba(15,23,42,.85)', pointerEvents: 'auto' }} onClick={() => setVerLetras(v => !v)}>🎁 {n}/{RETOS.length}</button>
                     <button aria-label={sonido ? 'Quitar el sonido' : 'Poner el sonido'} style={{ ...btn2, background: 'rgba(15,23,42,.85)', pointerEvents: 'auto' }} onClick={() => setSonido(v => !v)}>{sonido ? '🔊' : '🔇'}</button>
+                    {fase === 'fuera' && <button style={{ ...btn2, background: 'rgba(15,23,42,.85)', pointerEvents: 'auto' }} onClick={() => setVerHonor(true)}>🏆 Cuadro de honor</button>}
+                    {guardado && <div title={`Partida de ${grupoFinal} guardada con el código ${codigo}`} style={{ ...btn2, background: 'rgba(21,128,61,.85)', fontSize: 14, padding: '8px 12px', pointerEvents: 'auto' }}>💾 {grupoFinal} · {guardado}</div>}
                     {verLetras && (
                         <div style={{ flexBasis: '100%', display: 'flex', gap: 6, flexWrap: 'wrap', pointerEvents: 'auto' }}>
                             {RETOS.map(r => (
@@ -149,13 +219,53 @@ export default function EscapeCole({ onExit }) {
                             Pulsad la puerta de cada clase y resolved su reto, en el orden que queráis. Dentro, abrid el regalo: hay una sorpresa… y una letra. Con todas, en la puerta principal os dirán cómo ordenarlas para formar la clave secreta…
                             pero el Grinch os estará esperando. Tenéis <b>{MINUTOS} minutos</b>. Si fuera nieva… ¡salid a disfrutarla!</p>
                         <p style={{ fontSize: 15, opacity: 0.85 }}>Cada fallo resta {PENAL / 1000} s. Se juega con la clase delante del monitor: uno anda (W A S D o el joystick) y todos resuelven.</p>
+                        {/* código de profesor: su frase y sus sorpresas + guardar la partida de cada clase */}
+                        <div style={{ background: 'rgba(0,0,0,.28)', borderRadius: 14, padding: '12px 14px', margin: '6px 0 14px', textAlign: 'left' }}>
+                            {!codigo || estadoCodigo === 'malo' ? (<>
+                                <div style={{ fontWeight: 800 }}>💾 ¿Tenéis código de profesor?</div>
+                                <div style={{ fontSize: 14, opacity: 0.85, margin: '2px 0 8px' }}>Con él se juega con la frase y las sorpresas de vuestro profe y cada clase guarda su progreso para seguir otro día.</div>
+                                {estadoCodigo === 'malo' && <div style={{ color: '#fca5a5', fontSize: 14, marginBottom: 6 }}>No existe el código «{codigo}».</div>}
+                                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                                    <input aria-label="Código de profesor" value={codigoInput} maxLength={16} placeholder="Código" onChange={e => setCodigoInput(e.target.value.toUpperCase())} onKeyDown={e => e.key === 'Enter' && usarCodigo()}
+                                        style={{ flex: 1, minWidth: 140, borderRadius: 10, border: '1px solid rgba(255,255,255,.3)', background: 'rgba(0,0,0,.3)', color: '#fff', padding: '9px 10px', fontSize: 16, userSelect: 'text' }} />
+                                    <button style={btn2} onClick={usarCodigo}>Usar</button>
+                                </div>
+                            </>) : estadoCodigo === 'cargando' ? <div>Cargando el escape de {codigo}…</div> : (<>
+                                <div style={{ fontWeight: 800 }}>💾 Escape del código <span style={{ color: ORO }}>{codigo}</span>{cfg.propia ? ' · frase y sorpresas de vuestro profe' : ''}</div>
+                                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 8 }}>
+                                    <span>Somos:</span>
+                                    <select aria-label="Grupo" value={grupo} onChange={e => setGrupo(e.target.value)} style={{ borderRadius: 10, padding: '8px 10px', fontSize: 16, background: '#0b2a20', color: '#fff', border: '1px solid rgba(255,255,255,.3)' }}>
+                                        <option value="">— elegid vuestra clase —</option>
+                                        {RETOS.map(r => <option key={r.aula} value={nombreClase(r.aula)}>{nombreClase(r.aula)}</option>)}
+                                        <option value="OTRO">Otro grupo…</option>
+                                    </select>
+                                    {grupo === 'OTRO' && <input aria-label="Nombre del grupo" value={grupoOtro} maxLength={20} placeholder="Nombre del grupo" onChange={e => setGrupoOtro(e.target.value)}
+                                        style={{ borderRadius: 10, border: '1px solid rgba(255,255,255,.3)', background: 'rgba(0,0,0,.3)', color: '#fff', padding: '8px 10px', fontSize: 16, userSelect: 'text' }} />}
+                                </div>
+                                {errorGrupo && <div style={{ color: '#fca5a5', fontSize: 14, marginTop: 6 }}>{errorGrupo}</div>}
+                                {!grupoFinal && <div style={{ fontSize: 13, opacity: 0.8, marginTop: 6 }}>Si no elegís la clase, se juega sin guardar.</div>}
+                                {cargandoPartida && <div style={{ fontSize: 14, marginTop: 6 }}>Buscando vuestra partida…</div>}
+                                {partida && !partida.fin && <div style={{ fontSize: 15, marginTop: 8, color: '#86efac' }}>Tenéis una partida guardada: {(partida.regalos || []).length} de {RETOS.length} letras y {mmss(Math.max(0, (MINUTOS + (partida.extra || 0)) * 60000 - partida.usado - partida.penal))} por jugar.</div>}
+                                {partida?.fin && <div style={{ fontSize: 15, marginTop: 8, color: '#86efac' }}>🏆 ¡Esta clase ya escapó del instituto! Podéis volver a jugar desde el principio.</div>}
+                            </>)}
+                        </div>
                         <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
-                            <button style={{ ...btn, fontSize: 20, padding: '14px 26px' }} onClick={empezar}>▶ Empezar</button>
+                            {partida && !partida.fin && <button style={{ ...btn, fontSize: 20, padding: '14px 26px' }} onClick={() => empezar(partida)}>▶ Continuar la partida</button>}
+                            <button style={{ ...(partida && !partida.fin ? btn2 : btn), fontSize: 20, padding: '14px 26px' }} disabled={estadoCodigo === 'cargando' || cargandoPartida} onClick={() => empezar()}>{partida ? '↺ Empezar de nuevo' : '▶ Empezar'}</button>
                             <button style={btn2} onClick={onExit}>← Volver</button>
+                            <button style={btn2} onClick={() => setVerHonor(true)}>🏆 Cuadro de honor</button>
+                        </div>
+                        <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap', marginTop: 12 }}>
+                            <button style={{ ...btn2, fontSize: 14, padding: '8px 12px', background: 'transparent', textDecoration: 'underline' }} onClick={() => setEditor(true)}>✏️ Soy profesor: personalizar la frase y las sorpresas</button>
+                            <button style={{ ...btn2, fontSize: 14, padding: '8px 12px', background: 'transparent', textDecoration: 'underline' }} disabled={estadoCodigo === 'cargando'}
+                                onClick={() => import('./guiaEscapeCole').then(m => m.descargarGuiaEscapeCole({ ...cfg, nombreClase, codigo: estadoCodigo === 'ok' ? codigo : '' })).catch(e => { console.error(e); setAviso('No se pudo crear la guía en PDF.'); })}>📄 Guía del profesor (PDF, con soluciones)</button>
                         </div>
                     </div>
                 </div>
             )}
+
+            {editor && <EditorEscapeCole nombreClase={nombreClase} onCerrar={() => setEditor(false)}
+                onGuardado={(c, g) => { setCfg(configEscape(g)); if (c !== codigo) { setCodigo(c); if (window.location.pathname === '/escapecole') window.history.replaceState(window.history.state, '', `/escapecole?c=${c}`); } }} />}
 
             {fase === 'reto' && reto && (
                 <div style={capa}>
@@ -181,22 +291,22 @@ export default function EscapeCole({ onExit }) {
                         <p style={{ fontSize: 18, lineHeight: 1.45, margin: '6px auto', maxWidth: 620 }}>{ganada.sorpresa.texto}</p>
                         {ganada.sorpresa.efecto === 'tiempo' && <p style={{ fontSize: 20, fontWeight: 900, color: '#86efac', margin: 4 }}>⏱ +1 minuto</p>}
                         <div style={{ fontSize: 15, opacity: 0.85, marginTop: 8 }}>Y en el fondo del regalo de {nombreClase(ganada.aula)}, la letra:</div>
-                        <div style={{ fontSize: 100, fontWeight: 900, color: ORO, lineHeight: 1.1, margin: '4px 0 8px' }}>{letraDe(ganada)}</div>
+                        <div style={{ fontSize: 100, fontWeight: 900, color: ORO, lineHeight: 1.1, margin: '4px 0 8px' }}>{letraDe(ganada, cfg.palabra)}</div>
                         <p style={{ fontSize: 17 }}>Apuntad esta letra: es la de <b>{nombreClase(ganada.aula)}</b>. Lleváis {n} de {RETOS.length}.</p>
                         <button style={btn} onClick={() => setGanada(null)}>Seguir</button>
                     </div>
                 </div>
             )}
 
-            {fase === 'puerta' && <PuertaFinal letras={letras} nombreClase={nombreClase} onCerrar={() => setFase('juego')}
+            {fase === 'puerta' && <PuertaFinal frase={cfg.frase} palabra={cfg.palabra} letras={letras} nombreClase={nombreClase} onCerrar={() => setFase('juego')}
                 onError={() => { setPenal(p => p + PENAL_PUERTA); audio.fallo?.(); decir('candado_error'); }}
                 onAbierta={() => { audio.acierto?.(); setFase('eleccion'); decir('batalla'); }} />}
 
             {(fase === 'eleccion' || fase === 'batalla') && (
                 <Batalla agotado={finRef.current === 'agotado'} regalos={n} audio={audio} decir={decir} elegir={fase === 'eleccion'} onElegido={() => setFase('batalla')}
                     onVictoria={() => {
-                        setFase('victoria'); audio.musica?.(false); audio.victoria?.(); decir('victoria');
-                        motor.current?.desbloquear('salida'); ponerNieve(motor.current);
+                        setFase('victoria'); setTiempoFin(Date.now() - inicio + penal); audio.musica?.(false); audio.victoria?.(); decir('victoria');
+                        motor.current?.desbloquear('salida'); ponerNieve(motor.current); guardarRef.current(true);
                     }}
                     onDerrota={() => { setFase('derrota'); audio.musica?.(false); decir('derrota'); }} />
             )}
@@ -207,9 +317,18 @@ export default function EscapeCole({ onExit }) {
                         <Confeti />
                         <div style={{ fontSize: 70 }}>🎅🎄❄️</div>
                         <h1 style={{ margin: 0, color: ORO }}>¡Habéis salvado la Navidad!</h1>
-                        <p style={{ fontSize: 19 }}>El Grinch ha huido y la puerta del instituto está abierta. {inicio ? `Tiempo: ${mmss(Date.now() - inicio + penal)}.` : ''}</p>
+                        <p style={{ fontSize: 19 }}>El Grinch ha huido y la puerta del instituto está abierta. {tiempoFin ? <>Tiempo: <b style={{ color: ORO }}>{mmss(tiempoFin)}</b>.</> : ''}</p>
+                        {tiempoFin > 0 && <CuadroHonor codigo={estadoCodigo === 'ok' ? codigo : ''} tiempo={tiempoFin} nombreInicial={grupoFinal} />}
                         <p style={{ fontSize: 17 }}>Fuera está nevando: salid por la puerta principal y disfrutad de la nieve.</p>
                         <button style={{ ...btn, fontSize: 20 }} onClick={() => setFase('fuera')}>❄️ Salir a la nieve</button>
+                    </div>
+                </div>
+            )}
+            {verHonor && (
+                <div style={{ ...capa, zIndex: 30 }} onClick={e => e.target === e.currentTarget && setVerHonor(false)}>
+                    <div style={{ ...tarjeta, textAlign: 'center' }}>
+                        <CuadroHonor codigo={estadoCodigo === 'ok' ? codigo : ''} />
+                        <button style={{ ...btn2, marginTop: 12 }} onClick={() => setVerHonor(false)}>Cerrar</button>
                     </div>
                 </div>
             )}
@@ -223,6 +342,64 @@ export default function EscapeCole({ onExit }) {
                     </div>
                 </div>
             )}
+        </div>
+    );
+}
+
+// ── 🏆 Cuadro de honor: los equipos que han escapado, del más rápido al más lento ──
+// Con código de profesor, el de su escape; sin código, el general de Pikt. Con «tiempo», deja apuntarse al equipo que acaba de ganar.
+function CuadroHonor({ codigo = '', tiempo = 0, nombreInicial = '' }) {
+    const [lista, setLista] = useState(null);
+    const [nombre, setNombre] = useState(nombreInicial), [jugadores, setJugadores] = useState('');
+    const [estado, setEstado] = useState(''), [error, setError] = useState(''), [puesto, setPuesto] = useState(null), [mio, setMio] = useState(null);
+    const cargar = () => leerHonor(codigo).then(setLista).catch(() => setLista([]));
+    useEffect(() => { cargar(); }, [codigo]); // eslint-disable-line react-hooks/exhaustive-deps
+    const guardar = async () => {
+        const nom = nombre.trim(), v = validarNombre(nom);
+        if (!v.ok) { setError(v.mensaje.replace('tu nombre', 'el nombre del equipo')); return; }
+        const js = jugadores.split(/[,;\n]+/).map(j => j.trim()).filter(Boolean);
+        for (const j of js) { const w = validarNombre(j); if (!w.ok) { setError(`«${j}»: ${w.mensaje}`); return; } }
+        setEstado('guardando'); setError('');
+        try {
+            setPuesto(await guardarHonor(codigo, { nombre: nom, jugadores: js, tiempo }));
+            setMio({ nombre: nom, tiempo: Math.round(tiempo) }); setEstado('hecho'); cargar();
+        } catch (e) { console.warn(e); setEstado(''); setError('No se ha podido guardar. Probad otra vez.'); }
+    };
+    const campo = { borderRadius: 10, border: '1px solid rgba(255,255,255,.3)', background: 'rgba(0,0,0,.3)', color: '#fff', padding: '9px 10px', fontSize: 16, userSelect: 'text', boxSizing: 'border-box', width: '100%', fontFamily: 'inherit' };
+    const medalla = i => ['🥇', '🥈', '🥉'][i] || `${i + 1}.`;
+    return (
+        <div style={{ background: 'rgba(0,0,0,.28)', borderRadius: 14, padding: '12px 14px', margin: '10px 0', textAlign: 'left' }}>
+            <h2 style={{ margin: '0 0 8px', color: ORO, textAlign: 'center', fontSize: 22 }}>🏆 Cuadro de honor <span style={{ fontSize: 15, opacity: 0.85 }}>{codigo ? `· código ${codigo}` : '· todo Pikt'}</span></h2>
+            {tiempo > 0 && estado !== 'hecho' && (
+                <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
+                    <div style={{ fontWeight: 800 }}>Apuntaos con vuestro tiempo ({mmss(tiempo)}):</div>
+                    <input aria-label="Nombre del equipo" value={nombre} maxLength={40} placeholder="Nombre del equipo o de la clase" onChange={e => setNombre(e.target.value)} style={campo} />
+                    <textarea aria-label="Jugadores" value={jugadores} rows={2} maxLength={600} placeholder="Jugadores (opcional), separados por comas: Ana, Luis, Marta…" onChange={e => setJugadores(e.target.value)} style={{ ...campo, resize: 'vertical' }} />
+                    {error && <div style={{ color: '#fca5a5', fontSize: 14 }}>{error}</div>}
+                    <button style={{ ...btn, justifySelf: 'center' }} disabled={estado === 'guardando' || !nombre.trim()} onClick={guardar}>{estado === 'guardando' ? 'Guardando…' : '💾 Guardar en el cuadro de honor'}</button>
+                </div>
+            )}
+            {estado === 'hecho' && <div style={{ textAlign: 'center', fontWeight: 800, color: '#86efac', marginBottom: 10 }}>✅ ¡Guardado!{puesto ? ` Estáis en el puesto ${puesto}.` : ''}</div>}
+            {lista === null ? <div style={{ textAlign: 'center', opacity: 0.8 }}>Cargando…</div>
+                : !lista.length ? <div style={{ textAlign: 'center', opacity: 0.8 }}>Todavía no hay nadie. ¡Sed los primeros!</div>
+                    : (
+                        <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6, maxHeight: 320, overflowY: 'auto' }}>
+                            {lista.map((e, i) => {
+                                const esMio = mio && e.nombre === mio.nombre && e.tiempo === mio.tiempo;
+                                return (
+                                    <li key={e.id} style={{ display: 'flex', gap: 10, alignItems: 'center', background: esMio ? 'rgba(250,204,21,.22)' : 'rgba(255,255,255,.07)', border: esMio ? `2px solid ${ORO}` : '2px solid transparent', borderRadius: 10, padding: '7px 10px' }}>
+                                        <span style={{ width: 34, textAlign: 'center', fontSize: i < 3 ? 22 : 16, fontWeight: 900 }}>{medalla(i)}</span>
+                                        <span style={{ flex: 1, minWidth: 0 }}>
+                                            <b>{e.nombre}</b>
+                                            {e.jugadores?.length > 0 && <span style={{ display: 'block', fontSize: 13, opacity: 0.8, overflowWrap: 'anywhere' }}>{e.jugadores.join(', ')}</span>}
+                                        </span>
+                                        <span style={{ fontWeight: 900, color: ORO, fontSize: 18 }}>⏱ {mmss(e.tiempo)}</span>
+                                        {e.fecha?.toDate && <span style={{ fontSize: 12, opacity: 0.7 }}>{e.fecha.toDate().toLocaleDateString('es-ES')}</span>}
+                                    </li>
+                                );
+                            })}
+                        </ol>
+                    )}
         </div>
     );
 }
@@ -252,10 +429,10 @@ function RetoPreguntas({ reto, onResuelto, onFallo, audio }) {
 }
 
 // ── Puerta principal: el orden de las letras ───────────────────────────────────
-function PuertaFinal({ letras, nombreClase, onCerrar, onError, onAbierta }) {
+function PuertaFinal({ frase, palabra: PALABRA, letras, nombreClase, onCerrar, onError, onAbierta }) {
     // el orden lo dicen las aulas: la 1.ª letra es la de tal clase, la 2.ª la de tal otra…
     const orden = useMemo(() => [...RETOS].sort((a, b) => a.letra - b.letra), []);
-    const PALABRAS = useMemo(() => { let k = 0; return FRASE.split(' ').map(w => { const r = [k, w.length]; k += w.length; return r; }); }, []); // [inicio, largo]
+    const PALABRAS = useMemo(() => { let k = 0; return frase.split(' ').map(w => { const r = [k, w.length]; k += w.length; return r; }); }, []); // [inicio, largo]
     const [puestas, setPuestas] = useState([]); // aulas en el orden en que las colocan
     const [mal, setMal] = useState(false);
     const libres = RETOS.filter(r => !puestas.includes(r.aula));
@@ -272,7 +449,7 @@ function PuertaFinal({ letras, nombreClase, onCerrar, onError, onAbierta }) {
                     <h2 style={{ margin: 0, flex: 1, color: ORO }}>🚪 La puerta principal del instituto</h2>
                     <button style={btn2} onClick={onCerrar}>Volver</button>
                 </div>
-                <p style={{ fontSize: 17 }}>Un cartel del Grinch dice en qué orden van las letras: <i>«Primero la de {orden.slice(0, -1).map(r => nombreClase(r.aula)).join(', luego la de ')} y por último la de {nombreClase(orden[orden.length - 1].aula)}. ¡Jo, jo… ni lo intentéis!»</i> La clave es una frase de {FRASE.split(' ').length} palabras.</p>
+                <p style={{ fontSize: 17 }}>Un cartel del Grinch dice en qué orden van las letras: <i>«Primero la de {orden.slice(0, -1).map(r => nombreClase(r.aula)).join(', luego la de ')} y por último la de {nombreClase(orden[orden.length - 1].aula)}. ¡Jo, jo… ni lo intentéis!»</i> La clave es una frase de {frase.split(' ').length} {frase.includes(' ') ? 'palabras' : 'palabra'}.</p>
                 <div className={mal ? 'eh-susto' : ''} style={{ display: 'flex', gap: 'clamp(12px,3vw,28px)', justifyContent: 'center', flexWrap: 'wrap', margin: '14px 0' }}>
                     {PALABRAS.map(([desde, largo], w) => ( // cada palabra de la frase en su fila (no se parte)
                         <div key={w} style={{ display: 'flex', gap: 5 }}>

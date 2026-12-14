@@ -2,7 +2,7 @@
 // Cómo funciona, qué hay en cada sala, cómo guiar a la clase y las soluciones de las salas que son siempre iguales.
 // Sale con la frase y las sorpresas del profesor si se juega con su código. jsPDF se carga bajo demanda.
 // OJO: si cambian los retos (retosEscapeCole.js) o las salas del escape (catálogo de escapeHalloween), revisar SALAS y SOLUCIONES.
-import { RETOS, MINUTOS, VIDAS_GRINCH, FRASE } from './retosEscapeCole';
+import { RETOS, MINUTOS, VIDAS_GRINCH, FRASE, ESTRELLA_MS } from './retosEscapeCole';
 
 const W = 210, H = 297, M = 15, ANCHO = W - 2 * M;
 const VERDE = [21, 128, 61], VERDE_OSC = [11, 42, 32], ORO = [202, 138, 4], ROJO = [185, 28, 28], GRIS = [75, 85, 99];
@@ -218,7 +218,8 @@ export async function descargarGuiaEscapeCole({ frase = FRASE, palabra, sorpresa
         'Moverse: W A S D o las flechas. Q y E (o arrastrar con el ratón) para girar la vista. En pantalla táctil aparece un joystick.',
         'Escaleras: se suben andando. Se empieza en el vestíbulo de la planta baja.',
         'Abrir una clase: pulsar (clic) en la puerta con candado. Se abre su reto; se puede salir y volver cuando se quiera, pero en los retos de preguntas se pierden las estrellas conseguidas.',
-        'Al resolver el reto se abre la puerta. Hay que entrar en la clase y pulsar el regalo que hay junto a la pizarra: sale la sorpresa y la letra.',
+        'Al resolver el reto se abre la puerta. Hay que entrar en la clase y pulsar el regalo que hay junto a la pizarra: sale la sorpresa y su pregunta o acertijo (un solo intento). Después sale la letra, se acierte o no.',
+        `Estrellas: cada pregunta de regalo acertada da una estrella, y cada estrella resta ${ESTRELLA_MS / 1000} segundos al tiempo final (el del cuadro de honor).`,
         'Arriba se ve el reloj y el botón de los regalos (12 clases): candado = sin resolver, regalo = puerta abierta y regalo sin abrir, letra = conseguida.',
         `Penalizaciones: cada fallo en un reto resta 15 segundos; cada intento fallido en la puerta principal, 30 segundos.`,
         'Si se acaba el tiempo, el Grinch aparece igualmente y la batalla empieza con menos vidas.',
@@ -228,8 +229,8 @@ export async function descargarGuiaEscapeCole({ frase = FRASE, palabra, sorpresa
     lista([
         'Sin código: se entra en pikt.es/escapecole (o en Escape room > Escape en el instituto) y se juega con la frase y las sorpresas de Pikt. No se guarda el progreso.',
         'Con código de profesor: en la portada del escape pulsa "Soy profesor: personalizar la frase y las sorpresas". Entra con Google y crea tu código si no lo tienes. Te da un enlace directo (pikt.es/escapecole?c=TUCODIGO) que funciona sin que los alumnos inicien sesión.',
-        `Frase secreta: debe tener exactamente ${pal.length} letras (una por clase; los espacios no cuentan). Ejemplo: FELIZ NAVIDAD.`,
-        'Sorpresas: puedes cambiar el emoji, el título y el texto de cada regalo, y marcar las que regalan un minuto más. Los retos de las salas no cambian.',
+        'Sorpresas: puedes cambiar el emoji, el título y el texto de cada regalo, su pregunta o acertijo (respuesta de una palabra o elegir entre 4) y marcar las que regalan un minuto más. Los retos, la clave y las letras de cada clase no cambian.',
+        'Frases enviadas: alumnos y profes pueden enviar una frase o dicho con su pregunta desde el escape ("Enviar una frase y una pregunta para los regalos"). Cuando el administrador las aprueba, se puede jugar con ellas en los regalos marcando la casilla de la portada (o con pikt.es/escapecole?regalos=enviados).',
         'Guardar el progreso: con el código, al empezar cada grupo elige "Somos: 3º A..." (o "Otro grupo"). Se guarda solo al abrir puertas y regalos, cada 20 segundos y al ganar. Otro día: "Continuar la partida".',
         'Cuadro de honor: al ganar, el equipo escribe su nombre y los jugadores y queda en un ranking por tiempo (el de tu código, o el general de Pikt sin código). Desde el editor puedes ver y borrar partidas y entradas del cuadro.',
     ]);
@@ -272,6 +273,7 @@ export async function descargarGuiaEscapeCole({ frase = FRASE, palabra, sorpresa
             }
             y += 5 * t + 4;
         } else if (s.solucion) caja('Solución (siempre igual)', s.solucion, ROJO);
+        if (so.pregunta) texto(`Pregunta del regalo: ${so.pregunta.q}  ->  Respuesta: ${so.pregunta.a}${so.pregunta.alt?.length ? ` (también: ${so.pregunta.alt.join(', ')})` : ''}`, { color: ROJO, bold: true, size: 9.5, antes: 1 });
         texto(`Regalo: ${so.titulo}${so.efecto === 'tiempo' ? ' (+1 minuto)' : ''}${/[!?.]$/.test(so.titulo) && so.efecto !== 'tiempo' ? '' : '.'} Letra: ${pal[r.letra]}.`, { color: VERDE, bold: true, size: 9.5, antes: 1 });
         y += 2;
     }
@@ -300,6 +302,7 @@ export async function descargarGuiaEscapeCole({ frase = FRASE, palabra, sorpresa
         ['1º A · caja fuerte', 'Cambia cada vez (suma de dos números de 2 cifras).'],
         ['3º DIV · enigma', 'Cambia cada vez (tabla de doble entrada).'],
         ['Preguntas (6 salas)', 'Al azar. Provincias: ver tabla siguiente.'],
+        ['Preguntas de los regalos', RETOS.filter(r => (sorpresas[r.aula] || r.sorpresa).pregunta).map(r => `${clase(r)}: ${(sorpresas[r.aula] || r.sorpresa).pregunta.a}`).join(' · ') || '-'],
         ['Puerta principal', `${frase}`],
     ], [48, ANCHO - 48]);
     subtitulo('Provincias de cada comunidad autónoma');

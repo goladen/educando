@@ -191,17 +191,22 @@ export default function MatchBoard({ pack, filas, cols, estilo, semilla, bloquea
     };
     const adyacentes = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.c - b.c) === 1;
 
+    // Como en Racing 3D: cada tablero sigue UN dedo (pointerId); otro dedo a la vez se ignora
     const alPulsar = (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        e.preventDefault();
         despertarAudio();
+        if (toque.current) return;
         if (ocupado.current || bloqueadoRef.current) return;
         const celda = celdaDe(e);
         if (!celda) return;
-        toque.current = { celda, x: e.clientX, y: e.clientY, movido: false };
+        toque.current = { id: e.pointerId, celda, x: e.clientX, y: e.clientY, movido: false };
         try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* nada */ }
     };
+    const alCancelar = (e) => { if (toque.current?.id === e.pointerId) toque.current = null; };
     const alMover = (e) => {
         const t = toque.current;
-        if (!t || t.movido) return;
+        if (!t || t.id !== e.pointerId || t.movido) return;
         const dx = e.clientX - t.x, dy = e.clientY - t.y;
         if (Math.max(Math.abs(dx), Math.abs(dy)) < s * 0.35) return;
         t.movido = true;
@@ -210,8 +215,9 @@ export default function MatchBoard({ pack, filas, cols, estilo, semilla, bloquea
             : { r: t.celda.r + Math.sign(dy), c: t.celda.c };
         if (destino.r >= 0 && destino.r < filas && destino.c >= 0 && destino.c < cols) intentar(t.celda, destino);
     };
-    const alSoltar = () => {
+    const alSoltar = (e) => {
         const t = toque.current;
+        if (t && t.id !== e.pointerId) return;
         toque.current = null;
         if (!t || t.movido || ocupado.current) return;
         const celda = t.celda;
@@ -253,7 +259,8 @@ export default function MatchBoard({ pack, filas, cols, estilo, semilla, bloquea
                 onPointerDown={alPulsar}
                 onPointerMove={alMover}
                 onPointerUp={alSoltar}
-                onPointerCancel={() => { toque.current = null; }}
+                onPointerCancel={alCancelar}
+                onLostPointerCapture={alCancelar}
             >
                 {Array.from({ length: filas * cols }, (_, i) => (
                     <div key={`f${i}`} className="pm-celda-fondo"

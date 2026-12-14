@@ -383,22 +383,27 @@ export default function Disparo({ pack, opciones, nivelInicial = 1, semilla, eti
         if (a > 0) a = p.x < geo.cañon.x ? -Math.PI : 0;
         j.apunta = Math.max(-Math.PI + 0.13, Math.min(-0.13, a));
     };
-    const pulsado = useRef(false);
+    // Como en Racing 3D: el cañón sigue UN dedo (pointerId); otro dedo a la vez se ignora
+    const pulsado = useRef(null); // pointerId del dedo que apunta
     const esSiguiente = (p) => Math.hypot(p.x - (geo.cañon.x - R * 3.4), p.y - (geo.cañon.y + R * 0.55)) < R * 1.1;
     const alPulsar = (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        e.preventDefault();
         despertarAudio();
+        if (pulsado.current != null) return;
         const p = puntoLogico(e);
         if (esSiguiente(p)) { cambiar(); return; }
-        pulsado.current = true;
+        pulsado.current = e.pointerId;
         apuntar(p);
         try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* nada */ }
     };
     const alMover = (e) => {
-        if (pulsado.current || e.pointerType === 'mouse') apuntar(puntoLogico(e));
+        if (pulsado.current === e.pointerId || (pulsado.current == null && e.pointerType === 'mouse')) apuntar(puntoLogico(e));
     };
+    const alCancelar = (e) => { if (pulsado.current === e.pointerId) pulsado.current = null; };
     const alSoltar = (e) => {
-        if (!pulsado.current) return;
-        pulsado.current = false;
+        if (pulsado.current !== e.pointerId) return;
+        pulsado.current = null;
         const p = puntoLogico(e);
         if (p.y < geo.cañon.y - R * 0.5) { apuntar(p); disparar(); }
     };
@@ -470,7 +475,8 @@ export default function Disparo({ pack, opciones, nivelInicial = 1, semilla, eti
                     onPointerDown={alPulsar}
                     onPointerMove={alMover}
                     onPointerUp={alSoltar}
-                    onPointerCancel={() => { pulsado.current = false; }}
+                    onPointerCancel={alCancelar}
+                    onLostPointerCapture={alCancelar}
                 />
             </div>
 

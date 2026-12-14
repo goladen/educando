@@ -2,28 +2,31 @@ import { useEffect, useState } from 'react';
 import { auth, db } from '../firebase';
 import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { RETOS, FRASE, PALABRA, normalizarFrase } from './retosEscapeCole';
+import { RETOS, FRASE, PALABRA, limpiarPregunta } from './retosEscapeCole';
+import { EditorPregunta } from './PreguntaRegalo';
+import RevisarEnviosEscape, { esAdminEscape } from './RevisarEnviosEscape';
 import { leerEscape, guardarEscape, partidasDe, borrarPartida, limpiarCodigo, leerHonor, borrarHonor } from './escapeColeNube';
 
-// ✏️ El profesor personaliza el escape del instituto: la frase secreta y la sorpresa de cada regalo (los retos no cambian).
+// ✏️ El profesor personaliza el escape del instituto: la sorpresa de cada regalo y su pregunta (los retos, la clave y las letras no cambian).
+// Al administrador le sale además la revisión de las frases y preguntas que envían alumnos y profes (RevisarEnviosEscape).
 // Se guarda con su código de profesor y le da el enlace directo (…/escapecole?c=CÓDIGO) y las partidas guardadas de sus clases.
 const ORO = '#facc15';
 const campo = { width: '100%', boxSizing: 'border-box', borderRadius: 8, border: '1px solid rgba(255,255,255,.25)', background: 'rgba(0,0,0,.3)', color: '#fff', padding: '7px 9px', font: '15px "Segoe UI", sans-serif' };
 const btn = { border: 0, borderRadius: 12, padding: '10px 16px', font: '800 16px "Segoe UI", sans-serif', cursor: 'pointer', background: ORO, color: '#1a1300' };
 const btn2 = { ...btn, background: 'rgba(255,255,255,.14)', color: '#fff' };
-const sorpresaEditable = r => ({ emoji: r.sorpresa.emoji, titulo: r.sorpresa.titulo, texto: r.sorpresa.texto, tiempo: r.sorpresa.efecto === 'tiempo' });
+const sorpresaEditable = r => ({ emoji: r.sorpresa.emoji, titulo: r.sorpresa.titulo, texto: r.sorpresa.texto, tiempo: r.sorpresa.efecto === 'tiempo', pregunta: r.sorpresa.pregunta || null });
 const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 export default function EditorEscapeCole({ nombreClase, onCerrar, onGuardado }) {
     const [user, setUser] = useState(auth.currentUser);
     const [codigo, setCodigo] = useState(null); // null = cargando; '' = sin código
     const [nuevoCodigo, setNuevoCodigo] = useState('');
-    const [frase, setFrase] = useState(FRASE);
     const [sorpresas, setSorpresas] = useState(() => Object.fromEntries(RETOS.map(r => [r.aula, sorpresaEditable(r)])));
     const [estado, setEstado] = useState(''), [error, setError] = useState('');
     const [partidas, setPartidas] = useState([]), [borrando, setBorrando] = useState(null);
     const [copiado, setCopiado] = useState(false);
     const [honor, setHonor] = useState([]); // cuadro de honor de su código
+    const [verEnvios, setVerEnvios] = useState(false); // administrador: revisar los envíos
 
     useEffect(() => onAuthStateChanged(auth, u => setUser(u || null)), []);
     useEffect(() => {
@@ -41,7 +44,6 @@ export default function EditorEscapeCole({ nombreClase, onCerrar, onGuardado }) 
     const cargar = async c => {
         try {
             const g = await leerEscape(c);
-            if (g?.frase) setFrase(g.frase);
             if (g?.sorpresas) setSorpresas(s => Object.fromEntries(RETOS.map(r => [r.aula, g.sorpresas[r.aula] ? { ...s[r.aula], ...g.sorpresas[r.aula] } : s[r.aula]])));
             setPartidas(await partidasDe(c));
             setHonor(await leerHonor(c, 50));
@@ -61,22 +63,21 @@ export default function EditorEscapeCole({ nombreClase, onCerrar, onGuardado }) 
         } catch (e) { setError('No se pudo guardar el código: ' + (e?.message || '')); }
     };
 
-    const { frase: limpia, palabra } = normalizarFrase(frase);
-    const letrasOk = palabra.length === PALABRA.length;
     const cambiar = (aula, k, v) => setSorpresas(s => ({ ...s, [aula]: { ...s[aula], [k]: v } }));
     const guardar = async () => {
-        if (!letrasOk) { setError(`La frase tiene que tener ${PALABRA.length} letras (una por clase). Ahora tiene ${palabra.length}.`); return; }
+        const malas = RETOS.filter(r => sorpresas[r.aula].pregunta && !limpiarPregunta(sorpresas[r.aula].pregunta));
+        if (malas.length) { setError(`Revisad la pregunta de ${malas.map(r => nombreClase(r.aula)).join(', ')}: falta la pregunta, la respuesta o alguna opción incorrecta.`); return; }
         const limpias = Object.fromEntries(RETOS.map(r => {
             const s = sorpresas[r.aula];
-            return [r.aula, { emoji: String(s.emoji || '🎁').slice(0, 8), titulo: String(s.titulo || '').trim().slice(0, 60), texto: String(s.texto || '').trim().slice(0, 240), tiempo: !!s.tiempo }];
+            return [r.aula, { emoji: String(s.emoji || '🎁').slice(0, 8), titulo: String(s.titulo || '').trim().slice(0, 60), texto: String(s.texto || '').trim().slice(0, 240), tiempo: !!s.tiempo, pregunta: limpiarPregunta(s.pregunta) }];
         }));
         setEstado('guardando'); setError('');
         try {
-            await guardarEscape(codigo, user.uid, { frase: limpia, sorpresas: limpias });
-            setEstado('guardado'); onGuardado?.(codigo, { frase: limpia, sorpresas: limpias });
+            await guardarEscape(codigo, user.uid, { frase: FRASE, sorpresas: limpias });
+            setEstado('guardado'); onGuardado?.(codigo, { frase: FRASE, sorpresas: limpias });
         } catch (e) { setEstado(''); setError('No se pudo guardar: ' + (e?.message || '')); }
     };
-    const porDefecto = () => { setFrase(FRASE); setSorpresas(Object.fromEntries(RETOS.map(r => [r.aula, sorpresaEditable(r)]))); setEstado(''); };
+    const porDefecto = () => { setSorpresas(Object.fromEntries(RETOS.map(r => [r.aula, sorpresaEditable(r)]))); setEstado(''); };
     const enlace = codigo ? `${window.location.origin}/escapecole?c=${codigo}` : '';
     const copiar = () => { navigator.clipboard?.writeText(enlace).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 1800); }).catch(() => { }); };
     const borrar = async id => {
@@ -97,7 +98,14 @@ export default function EditorEscapeCole({ nombreClase, onCerrar, onGuardado }) 
                     <h2 style={{ margin: 0, flex: 1, color: ORO }}>✏️ Personalizar el escape</h2>
                     <button style={btn2} onClick={onCerrar}>✕ Cerrar</button>
                 </div>
-                <p style={{ opacity: 0.85, marginTop: 6 }}>Cambiad la frase secreta y lo que sale de cada regalo. Los retos de las aulas son siempre los mismos. Se guarda con vuestro <b>código de profesor</b>: con él tenéis un enlace directo y cada clase guarda su progreso.</p>
+                <p style={{ opacity: 0.85, marginTop: 6 }}>Cambiad lo que sale de cada regalo y la pregunta que se hace al abrirlo (acertarla da una ⭐: 30 s menos al final). Los retos, la clave y las letras de cada clase son siempre los mismos. Se guarda con vuestro <b>código de profesor</b>: con él tenéis un enlace directo y cada clase guarda su progreso.</p>
+                {esAdminEscape(user) && (
+                    <div style={{ background: 'rgba(250,204,21,.12)', border: `2px solid ${ORO}`, borderRadius: 12, padding: '8px 12px', margin: '8px 0', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                        <b style={{ flex: 1 }}>🛡️ Administrador: frases y preguntas enviadas para los regalos</b>
+                        <button style={btn} onClick={() => setVerEnvios(v => !v)}>{verEnvios ? 'Ocultar' : 'Revisar envíos'}</button>
+                    </div>
+                )}
+                {verEnvios && <RevisarEnviosEscape user={user} />}
                 {error && <div role="alert" style={{ background: '#7f1d1d', borderRadius: 10, padding: '8px 12px', margin: '8px 0' }}>{error}</div>}
 
                 {!user && (
@@ -127,17 +135,10 @@ export default function EditorEscapeCole({ nombreClase, onCerrar, onGuardado }) 
                         <div style={{ fontSize: 13, opacity: 0.8, marginTop: 4 }}>Funciona sin iniciar sesión. Cada clase elige su grupo al empezar y su partida se guarda sola.</div>
                     </div>
 
-                    <h3 style={{ margin: '14px 0 4px', color: ORO }}>🔑 La frase secreta</h3>
-                    <input style={{ ...campo, fontSize: 22, fontWeight: 800, letterSpacing: 2 }} value={frase} maxLength={40} onChange={e => { setFrase(e.target.value); setEstado(''); }} />
-                    <div style={{ fontSize: 14, marginTop: 4, color: letrasOk ? '#86efac' : '#fca5a5' }}>
-                        {palabra.length} de {PALABRA.length} letras {letrasOk ? '✓' : `· tiene que tener exactamente ${PALABRA.length}, una por clase (los espacios no cuentan)`}
-                        {limpia && limpia !== frase.trim().toUpperCase() && <span style={{ opacity: 0.85 }}> · se guardará así: <b>{limpia}</b></span>}
-                    </div>
-
                     <h3 style={{ margin: '16px 0 4px', color: ORO }}>🎁 Las sorpresas de los regalos</h3>
                     <div style={{ display: 'grid', gap: 10 }}>
                         {RETOS.map(r => {
-                            const s = sorpresas[r.aula], letra = letrasOk ? palabra[r.letra] : '?';
+                            const s = sorpresas[r.aula], letra = PALABRA[r.letra];
                             return (
                                 <div key={r.aula} style={{ background: 'rgba(0,0,0,.22)', borderRadius: 12, padding: 10, display: 'grid', gridTemplateColumns: '64px minmax(0,1fr)', gap: 8 }}>
                                     <div style={{ textAlign: 'center' }}>
@@ -153,6 +154,8 @@ export default function EditorEscapeCole({ nombreClase, onCerrar, onGuardado }) 
                                         <label style={{ fontSize: 14, display: 'flex', gap: 6, alignItems: 'center' }}>
                                             <input type="checkbox" checked={!!s.tiempo} onChange={e => cambiar(r.aula, 'tiempo', e.target.checked)} /> ⏱ Regala un minuto más
                                         </label>
+                                        <div style={{ fontSize: 13, fontWeight: 800, color: ORO, marginTop: 2 }}>❓ Pregunta o acertijo al abrir el regalo (acertar = ⭐)</div>
+                                        <EditorPregunta valor={s.pregunta} opcional campo={campo} onChange={p => cambiar(r.aula, 'pregunta', p)} />
                                     </div>
                                 </div>
                             );
@@ -160,7 +163,7 @@ export default function EditorEscapeCole({ nombreClase, onCerrar, onGuardado }) 
                     </div>
                     <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap', margin: '14px 0 4px' }}>
                         <button style={btn2} onClick={porDefecto}>↺ Volver a lo de Pikt</button>
-                        <button style={{ ...btn, opacity: letrasOk ? 1 : 0.5 }} disabled={estado === 'guardando'} onClick={guardar}>{estado === 'guardando' ? 'Guardando…' : estado === 'guardado' ? '✅ Guardado' : '💾 Guardar'}</button>
+                        <button style={btn} disabled={estado === 'guardando'} onClick={guardar}>{estado === 'guardando' ? 'Guardando…' : estado === 'guardado' ? '✅ Guardado' : '💾 Guardar'}</button>
                     </div>
 
                     <h3 style={{ margin: '16px 0 4px', color: ORO }}>💾 Partidas guardadas de vuestras clases</h3>

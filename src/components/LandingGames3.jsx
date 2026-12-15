@@ -57,6 +57,7 @@ const Aula3D = lazy(() => import('../cole3d/Aula3D')); // portada conjunta: Viso
 const Esculpir3D = lazy(() => import('../Esculpir3D'));
 const ComicCreator = lazy(() => import('../comic/ComicCreator'));
 const CentroPdf = lazy(() => import('../centroPdf/CentroPdf'));
+const BuscadorGlobal = lazy(() => import('./BuscadorGlobal'));
 const TextWordleGame = lazy(() => import('../TextWordleGame'));
 const MathWordleGame = lazy(() => import('../MathWordleGame'));
 const SopaDeLetrasGame = lazy(() => import('../SopaDeLetrasGame'));
@@ -66,6 +67,7 @@ const PatioJuegos = lazy(() => import('../patio/PatioJuegos'));
 const Listening = lazy(() => import('../ListeningGame'));
 const Geometrix = lazy(() => import('../Geometrix'));
 const Trigonometria = lazy(() => import('../trigonometria/Trigonometria'));
+const Derivadas = lazy(() => import('../derivadas/Derivadas'));
 const CalculoMental = lazy(() => import('../CalculoMental'));
 const CalculoDinero = lazy(() => import('../CalculoDinero'));
 const Fracciones = lazy(() => import('../Fracciones'));
@@ -812,6 +814,8 @@ export const APPS = [
         desc: 'Sintaxis, ortografía, morfología y léxico.',
         color: '#3498db',
         emoji: '📖',
+        // Ruta propia: pikt.es/lengua es la vista por materia (MATERIA_SLUGS)
+        slug: 'lenguacastellana',
         isSpecial: false,
         isHerramienta: true,
         shareable: true
@@ -881,6 +885,7 @@ export const APPS = [
     },
     // --- JUEGOS DE MATEMÁTICAS (Saldrán en la segunda pantalla) ---
     { id: 'TRIGONOMETRIA', name: 'Trigonometría', desc: 'Triángulos, seno y coseno, problemas reales, identidades y ecuaciones.', color: '#0284c7', emoji: '🔺', isMath: true, shareable: true, shareUrl: `${typeof window !== 'undefined' ? window.location.origin : ''}/trigonometria` },
+    { id: 'DERIVADAS', name: 'Derivadas', desc: 'Calcula y aprende a derivar paso a paso, con teoría, gráficas, tangentes y optimización.', color: '#ea580c', emoji: '📈', isMath: true, shareable: true, shareUrl: `${typeof window !== 'undefined' ? window.location.origin : ''}/derivadas` },
     { id: 'GEOMETRIX', name: 'Geometrix', desc: 'Áreas, volúmenes y regla virtual.', color: '#009688', emoji: '📐', isMath: true, shareable: true },
     {
         id: 'CALCULO',
@@ -1673,6 +1678,14 @@ export const GAME_INFO = {
         etapas: ['ESO', 'Bachillerato'],
     },
     // Math games
+    DERIVADAS: {
+        descripcion: 'Todo sobre derivadas de Bachillerato: teoría interactiva (de la tasa de variación media a la optimización), calculadora que deriva cualquier función paso a paso diciendo la regla de cada paso, explorador de la recta tangente con la gráfica de f′ y tabla de derivadas.',
+        tipoPreguntas: 'Ejercicios generados al azar en tres niveles: inmediatas, producto, cociente, regla de la cadena, derivación logarítmica y problemas con gráficas (leer la pendiente de una tangente, signo de f′, elegir la gráfica de f′, tasa de variación media, recta tangente, máximos y mínimos, velocidad y aceleración, optimización). Se responde escribiendo la derivada: se acepta cualquier forma equivalente.',
+        biblioteca: 'Motor propio de derivación simbólica: ejercicios nuevos cada vez, con pistas y solución paso a paso. No necesita recurso del profesor.',
+        multiplayer: 'Individual, con envío al profesor.',
+        materias: ['Matemáticas'],
+        etapas: ['Bachillerato'],
+    },
     TRIGONOMETRIA: {
         descripcion: 'Todos los contenidos de trigonometría de ESO y Bachillerato: el esquema para resolver triángulos paso a paso (razones, Pitágoras, altura, seno y coseno), teoría con ejemplos que cambian, resúmenes de fórmulas en PDF, resolutor de triángulos, circunferencia goniométrica interactiva y problemas reales con su dibujo.',
         tipoPreguntas: 'Ejercicios generados al azar en tres niveles: triángulos rectángulos y no rectángulos, áreas, radianes, cuadrantes, valores exactos, razones con las identidades, simplificar, demostrar, suma, doble y mitad, ecuaciones y funciones. Con pistas, solución paso a paso y guía opcional con el esquema.',
@@ -1839,7 +1852,7 @@ export const MATERIAS_CONFIG = [
     {
         id: 'MATEMATICAS', label: 'Matemáticas', emoji: '🔢', color: '#009688',
         keywords: ['matemáticas', 'mates', 'math', 'calculo', 'algebra', 'geometria', 'estadistica', 'probabilidad', 'fraccion', 'ecuacion', 'funcion', 'numero', 'operacion'],
-        specificIds: ['MATH_WORLD_PORTAL', 'GEOMETRIX', 'TRIGONOMETRIA', 'CALCULO', 'BINGO', 'DINERO', 'FRACCIONES', 'ECUACIONES', 'ECUACION_SISTEMAS', 'FUNCIONES', 'GEOMETRÍA_ANALÍTICA', 'POLINOMIOS', 'POTENCIAS_RAICES', 'CALCULADORA', 'PIZARRAS_VERTICALES', 'MATES_MANDOS', 'LAB_MICROBIT', 'ESTADISTICA', 'PROBABILIDAD', 'MATHLE', 'OLYMPICLIVE', 'SOLAR_SYSTEM', 'OVNI', 'INVASORES', 'PATIO_JUEGOS'],
+        specificIds: ['MATH_WORLD_PORTAL', 'GEOMETRIX', 'TRIGONOMETRIA', 'DERIVADAS', 'CALCULO', 'BINGO', 'DINERO', 'FRACCIONES', 'ECUACIONES', 'ECUACION_SISTEMAS', 'FUNCIONES', 'GEOMETRÍA_ANALÍTICA', 'POLINOMIOS', 'POTENCIAS_RAICES', 'CALCULADORA', 'PIZARRAS_VERTICALES', 'MATES_MANDOS', 'LAB_MICROBIT', 'ESTADISTICA', 'PROBABILIDAD', 'MATHLE', 'OLYMPICLIVE', 'SOLAR_SYSTEM', 'OVNI', 'INVASORES', 'PATIO_JUEGOS'],
     },
     {
         id: 'LENGUA', label: 'Lengua', emoji: '📖', color: '#7B1FA2',
@@ -2264,6 +2277,9 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
                 return;
             }
 
+            // Herramienta de Lengua (sintaxis, ortografía…): /lenguacastellana. /lengua es la materia.
+            if (path === 'lenguacastellana') { setJuegoActivo({ tipoJuego: 'SINTAXIS' }); return; }
+
             // Vista directa por materia: pikt.es/mates, /lengua, /gyh, /tecno, /idiomas, /music, /bio, /fyq, /plastica
             if (MATERIA_SLUGS[path]) {
                 setZonaActiva('MAIN'); setJuegoActivo(null); setSubzonaMath(null);
@@ -2358,6 +2374,8 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
                 setZonaActiva('MATH'); setSubzonaMath('PRIMARIA'); setJuegoActivo({ tipoJuego: 'FRACCIONES', primaria: true });
             } else if (path === 'trigonometria' || path === 'trigonometría') {
                 setZonaActiva('MATH'); setJuegoActivo({ tipoJuego: 'TRIGONOMETRIA' });
+            } else if (path === 'derivadas') {
+                setZonaActiva('MATH'); setJuegoActivo({ tipoJuego: 'DERIVADAS' });
             } else if (path === 'geometrix') {
                 setZonaActiva('MATH'); setJuegoActivo({ tipoJuego: 'GEOMETRIX' });
             } else if (path === 'ecuaciones') {
@@ -2531,7 +2549,13 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
     const [infoModal, setInfoModal] = useState(null); // { info, name, color, emoji, img }
     const [tabPrincipal, setTabPrincipal] = useState('TODAS'); // 'TODAS' | 'MATERIA'
     const [materiaActiva, setMateriaActiva] = useState('MATEMATICAS');
-    const [buscadorVisible, setBuscadorVisible] = useState(false);
+    const [buscadorVisible, setBuscadorVisible] = useState(false); // búsqueda avanzada de recursos (filtros / código)
+    const [buscadorGlobal, setBuscadorGlobal] = useState(false);   // 🔍 buscador de todo (BuscadorGlobal.jsx)
+    useEffect(() => { // Ctrl+K / ⌘K abre el buscador
+        const h = (e) => { if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K') && document.querySelector('[data-buscador-global]')) { e.preventDefault(); setBuscadorGlobal(true); } };
+        window.addEventListener('keydown', h);
+        return () => window.removeEventListener('keydown', h);
+    }, []);
     const [dueloPiratasSelector, setDueloPiratasSelector] = useState(false);
     const [dueloBuscarRecurso, setDueloBuscarRecurso] = useState(false);
     const [recursosPorMateria, setRecursosPorMateria] = useState({});
@@ -2728,16 +2752,69 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
         setCargandoMas(false);
     };
 
-    const buscar = async () => {
+    // Filtro de recursos públicos (lo usan buscar() y el buscador global por texto)
+    const crearFiltroRecursos = (filtros) => (r) => {
+            if (r.tipoJuego === 'QUESTION_SENDER') return false;
+
+            const isTerminado = r.isFinished === true || r.config?.isFinished === true;
+            if (!isTerminado) return false;
+
+            // Filtro Tipo Juego
+            if (filtros.tipoJuego) {
+                if (filtros.tipoJuego === 'THINKHOOT') {
+                    // incluye los antiguos MathLive (PiLive con operaciones) y los recursos de 4 respuestas de otros juegos
+                    if (!esJuegoEnVivo(r) && !tieneCuatroRespuestas(r)) return false;
+                } else if (filtros.tipoJuego === 'CAZABURBUJAS') {
+                    if (r.tipoJuego !== 'CAZABURBUJAS' && r.tipoJuego !== 'PIKATRON') return false;
+                } else if (filtros.tipoJuego === 'SOPA' || filtros.tipoJuego === 'WORDLE') {
+                    if (r.tipoJuego !== 'SOPA' && r.tipoJuego !== 'WORDLE') return false;
+                } else {
+                    if (r.tipoJuego !== filtros.tipoJuego) return false;
+                }
+            }
+
+            // --- NUEVA LÓGICA DE BÚSQUEDA DE TEMA ---
+            if (filtros.tema) {
+                const search = filtros.tema;
+
+                // 1. Buscar en Título
+                const matchTitulo = checkFuzzyMatch(r.titulo, search);
+                // 2. Buscar en Temas (campo texto)
+                const matchTemas = checkFuzzyMatch(r.temas, search);
+                // 3. Buscar en Nombres de Hojas (dentro del array)
+                const matchHojas = r.hojas && r.hojas.some(h => checkFuzzyMatch(h.nombreHoja, search));
+
+                // Si no coincide ninguno, descartamos
+                if (!matchTitulo && !matchTemas && !matchHojas) return false;
+            }
+            // ----------------------------------------
+
+            if (filtros.ciclo) {
+                const fc = cleanText(filtros.ciclo);
+                const matchC = Array.isArray(r.ciclo) ? r.ciclo.some(c => cleanText(c) === fc) : cleanText(r.ciclo) === fc;
+                const matchCfg = Array.isArray(r.config?.ciclo) ? r.config.ciclo.some(c => cleanText(c) === fc) : cleanText(r.config?.ciclo) === fc;
+                if (!matchC && !matchCfg) return false;
+            }
+            if (filtros.pais && !cleanText(r.pais).includes(cleanText(filtros.pais))) return false;
+            if (filtros.region && !cleanText(r.region).includes(cleanText(filtros.region))) return false;
+            if (filtros.poblacion && !cleanText(r.poblacion).includes(cleanText(filtros.poblacion))) return false;
+            if (filtros.autor && !cleanText(r.profesorNombre).includes(cleanText(filtros.autor))) return false;
+
+            return true;
+    };
+
+    // buscar({ codigo }) → desde el buscador global: entra con ese código y abre el recurso directamente
+    const buscar = async (opciones) => {
+        const codigoGlobal = typeof opciones?.codigo === 'string' ? opciones.codigo : null;
         setBuscando(true);
         setResultados([]);
         setHayMas(false);
         const ref = collection(db, 'resources');
 
         try {
-            if (modoBusqueda === 'CODIGO') {
+            if (codigoGlobal || modoBusqueda === 'CODIGO') {
                 // ... (ESTA PARTE DEL CÓDIGO SE QUEDA IGUAL) ...
-                const codigoLimpio = codigo.toUpperCase().trim();
+                const codigoLimpio = (codigoGlobal || codigo).toUpperCase().trim();
                 if (!codigoLimpio) { alert("Introduce un código."); setBuscando(false); return; }
 
                 // Código de una ficha PDF (F + 6): abre el juego con las preguntas de la ficha, en su orden
@@ -2772,7 +2849,8 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
 
                 if (!snap.empty) {
                     const r = { ...snap.docs[0].data(), id: snap.docs[0].id };
-                    setResultados([r]);
+                    if (codigoGlobal) procesarClickTarjeta(r);
+                    else setResultados([r]);
                 } else {
                     const qSender = query(ref, where("hojasCodes", "array-contains", codigoLimpio));
                     const snapSender = await getDocs(qSender);
@@ -2796,55 +2874,7 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
 
             } else {
                 // --- BÚSQUEDA POR FILTROS: de 20 en 20 («Ver más»), en el orden elegido ---
-                const pasaFiltros = (r) => {
-                    if (r.tipoJuego === 'QUESTION_SENDER') return false;
-
-                    const isTerminado = r.isFinished === true || r.config?.isFinished === true;
-                    if (!isTerminado) return false;
-
-                    // Filtro Tipo Juego
-                    if (filtros.tipoJuego) {
-                        if (filtros.tipoJuego === 'THINKHOOT') {
-                            // incluye los antiguos MathLive (PiLive con operaciones) y los recursos de 4 respuestas de otros juegos
-                            if (!esJuegoEnVivo(r) && !tieneCuatroRespuestas(r)) return false;
-                        } else if (filtros.tipoJuego === 'CAZABURBUJAS') {
-                            if (r.tipoJuego !== 'CAZABURBUJAS' && r.tipoJuego !== 'PIKATRON') return false;
-                        } else if (filtros.tipoJuego === 'SOPA' || filtros.tipoJuego === 'WORDLE') {
-                            if (r.tipoJuego !== 'SOPA' && r.tipoJuego !== 'WORDLE') return false;
-                        } else {
-                            if (r.tipoJuego !== filtros.tipoJuego) return false;
-                        }
-                    }
-
-                    // --- NUEVA LÓGICA DE BÚSQUEDA DE TEMA ---
-                    if (filtros.tema) {
-                        const search = filtros.tema;
-
-                        // 1. Buscar en Título
-                        const matchTitulo = checkFuzzyMatch(r.titulo, search);
-                        // 2. Buscar en Temas (campo texto)
-                        const matchTemas = checkFuzzyMatch(r.temas, search);
-                        // 3. Buscar en Nombres de Hojas (dentro del array)
-                        const matchHojas = r.hojas && r.hojas.some(h => checkFuzzyMatch(h.nombreHoja, search));
-
-                        // Si no coincide ninguno, descartamos
-                        if (!matchTitulo && !matchTemas && !matchHojas) return false;
-                    }
-                    // ----------------------------------------
-
-                    if (filtros.ciclo) {
-                        const fc = cleanText(filtros.ciclo);
-                        const matchC = Array.isArray(r.ciclo) ? r.ciclo.some(c => cleanText(c) === fc) : cleanText(r.ciclo) === fc;
-                        const matchCfg = Array.isArray(r.config?.ciclo) ? r.config.ciclo.some(c => cleanText(c) === fc) : cleanText(r.config?.ciclo) === fc;
-                        if (!matchC && !matchCfg) return false;
-                    }
-                    if (filtros.pais && !cleanText(r.pais).includes(cleanText(filtros.pais))) return false;
-                    if (filtros.region && !cleanText(r.region).includes(cleanText(filtros.region))) return false;
-                    if (filtros.poblacion && !cleanText(r.poblacion).includes(cleanText(filtros.poblacion))) return false;
-                    if (filtros.autor && !cleanText(r.profesorNombre).includes(cleanText(filtros.autor))) return false;
-
-                    return true;
-                };
+                const pasaFiltros = crearFiltroRecursos(filtros);
                 // Con el filtro «📡 Live», los recursos de 4 respuestas de otros juegos salen como PiLive (copia)
                 const preparar = (lista) => (filtros.tipoJuego === 'THINKHOOT' ? lista.map(r => (esJuegoEnVivo(r) ? r : comoPiLive(r))) : lista);
                 const buscador = crearBuscador({ orden: filtros.orden || 'recientes', filtro: pasaFiltros });
@@ -2888,6 +2918,117 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
         cargarRecursosPorMateria('IDIOMAS');
         window.history.pushState({}, '', '/idiomas');
         window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    // Tarjetas de «🛠️ Herramientas Clase» (también las usa el buscador global de la portada)
+    const herramientasClase = () => [
+            // ── Reto de la semana (destacado)
+            { id: 'RETO_SEMANA', label: 'Reto de la semana', emoji: '🔥', color: '#ee5a24', action: () => { setRetoSemanaApp(true); window.history.pushState({}, '', '/retosemana'); }, shareable: true, shareUrl: `${window.location.origin}/retosemana` },
+            // ── Gestión del aula
+            { id: 'GESTION_AULA', label: 'Gestión Aula', emoji: '🏫', color: '#e67e22', action: () => setGestionAula(true), shareable: true, shareUrl: `${basePublica()}?gestion=menu` },
+            { id: 'CENTRO_PDF', label: 'Generar en PDF', emoji: '🖨️', color: '#6D28D9', action: () => { setCentroPdf(true); window.history.pushState({}, '', '/pdf'); }, shareable: true, shareUrl: `${window.location.origin}/pdf` },
+            { id: 'PIZARRA_TEMATICA',    label: 'Pizarra temática',     emoji: '🎬', color: '#0ea5e9', action: () => { setPizarraApp(true); window.history.pushState({}, '', '/pizarra'); }, shareable: true, shareUrl: `${window.location.origin}/pizarra` },
+            { id: 'COMUNIDADES', label: 'Comunidades', emoji: '👥', color: '#1565C0', action: () => { setComunidadesApp(true); window.history.pushState({}, '', '/comunidades'); }, shareable: true, shareUrl: `${window.location.origin}/comunidades` },
+            { id: 'QUESTION_SENDER', label: 'Q-Sender',        emoji: '📮',  color: '#2c3e50', action: () => setJuegoActivo({ tipoJuego: 'QUESTION_SENDER' }), shareable: true },
+            { id: 'QUIEN_ES_QUIEN',      label: '¿Quién es quién?',     emoji: '🕵️', color: '#7c3aed', action: () => { setQuienEsQuienApp(true); window.history.pushState({}, '', '/quienesquien'); }, shareable: true, shareUrl: `${window.location.origin}/quienesquien` },
+            { id: 'DINAMICAS_AULA',      label: 'Dinámicas de aula',    emoji: '🎉', color: '#ec4899', action: () => { setDinamicasApp(true); window.history.pushState({}, '', '/dinamicas'); }, shareable: true, shareUrl: `${window.location.origin}/dinamicas` },
+            // ── Banco de recursos y materias
+            { id: 'BANCO_RECURSOS', label: 'Banco de recursos', emoji: '📚', color: '#3949ab', action: abrirBancoRecursos, shareable: true, shareUrl: `${window.location.origin}/banco` },
+            { id: 'MATH_WORLD_PORTAL', label: 'Math World',    emoji: 'π', img: ICONO_PI, color: '#009688', action: () => abrirJuego('MATH_WORLD_PORTAL'), shareable: true, shareUrl: `${window.location.origin}/math_world` },
+            { id: 'SINTAXIS',        label: 'Lengua',          emoji: '📖',  color: '#3498db', action: () => setJuegoActivo({ tipoJuego: 'SINTAXIS' }), shareable: true, shareUrl: `${window.location.origin}/lenguacastellana` },
+            { id: 'IDIOMAS', label: 'Idiomas', emoji: '🌐', color: '#1565C0', action: abrirIdiomas, shareable: true, shareUrl: `${window.location.origin}/idiomas` },
+            { id: 'BIOLOGIA',            label: 'Biología',             emoji: '🔬', color: '#16a34a', action: () => setBiologiaApp(true),  shareable: true },
+            { id: 'GEOGRAFIA',           label: 'Geografía',            emoji: '🌍', color: '#0d9488', action: () => setGeografiaApp(true), shareable: true },
+            { id: 'SIMULADORES_FISICA', label: 'Física y Química', emoji: '🔭', color: '#e74c3c', action: () => { setSimuladoresFisica(true); window.history.pushState({}, '', '/fisica'); }, shareable: true, shareUrl: `${window.location.origin}/fisica` },
+            // ── Historia
+            { id: 'IMPERIOS',            label: 'Imperios',             emoji: '🏛️', color: '#b45309', action: () => { setImperiosApp(true); window.history.pushState({}, '', '/imperios'); }, shareable: true, shareUrl: `${window.location.origin}/imperios` },
+            { id: 'QUIEN_HISTORICO',     label: '¿Quién es quién? histórico', emoji: '🧐', color: '#8e44ad', action: () => { setQuienHistoricoApp(true); window.history.pushState({}, '', '/quienhistorico'); }, shareable: true, shareUrl: `${window.location.origin}/quienhistorico` },
+            { id: 'LINEA_TIEMPO', label: 'Línea del Tiempo', emoji: '🕰️', color: '#2980b9', action: () => setJuegoActivo({ tipoJuego: 'LINEA_TIEMPO' }), shareable: true, shareUrl: `${basePublica()}?juego=linea_tiempo` },
+            // ── Espacio, 3D y dibujo técnico
+            { id: 'SOLAR_SYSTEM',        label: 'Sistema Solar',        emoji: '🪐', color: '#3B82F6', action: () => setJuegoActivo({ tipoJuego: 'SOLAR_SYSTEM' }), shareable: true },
+            { id: 'VISOR_3D', label: 'Visor 3D y Mi cole', emoji: '🧊', color: '#0d9488', action: () => { setAula3dApp('portada'); window.history.pushState({}, '', '/aula3d'); }, shareable: true, shareUrl: `${window.location.origin}/aula3d` },
+            { id: 'ESCULPIR_3D', label: 'Taller de escultura', emoji: '🗿', color: '#b45309', action: () => { setEsculpirApp(true); window.history.pushState({}, '', '/esculpir'); }, shareable: true, shareUrl: `${window.location.origin}/esculpir` },
+            { id: 'VISTAS_DIDRICAS', label: 'Vistas Diédricas', emoji: '📐', color: '#7c3aed', action: () => setVistasDidricas(true), shareable: true },
+            // ── Música, tecnología y creación
+            { id: 'MUSICA',              label: 'Música',               emoji: '🎵', color: '#8b5cf6', action: () => setMusicApp(true), shareable: true },
+            { id: 'ROBOTICA_BLOQUES', label: 'Programación y robótica', emoji: '🤖', color: '#0EA5E9', action: () => setJuegoActivo({ tipoJuego: 'ROBOTICA_BLOQUES' }), shareable: true, shareUrl: `${basePublica()}?juego=robotica_bloques` },
+            { id: 'COMIC', label: 'Creador de cómics', emoji: '💬', color: '#e84393', action: () => { setComicApp(true); window.history.pushState({}, '', '/comic'); }, shareable: true, shareUrl: `${window.location.origin}/comic` },
+            // ── Contenido interactivo
+            { id: 'OMNINTERACTIVE',  label: 'Omninteractive',  emoji: '📚',  color: '#6D28D9', action: () => setOmninteractivo(true), shareable: true },
+            { id: 'VIDEOQUIZZ',      label: 'VideoQuizz',      emoji: '🎬',  color: '#DC2626', action: () => setVideoQuizz(true), shareable: true },
+            { id: 'ETIQUETAS',       label: 'EtiquetaMe',      img: imgEtiquetas, color: '#e74c3c', action: () => abrirJuego('ETIQUETAS'), shareable: true },
+            // ── Cuerpo, movimiento y comunicación
+            { id: 'QUIZ_MANOS',          label: 'Quiz con los dedos',   emoji: '✋', color: '#7c3aed', action: () => { setQuizManosApp(true); window.history.pushState({}, '', '/manos'); }, shareable: true, shareUrl: `${window.location.origin}/manos` },
+            { id: 'AVATAR_CUERPO',       label: 'Avatar en movimiento', emoji: '🕺', color: '#0891b2', action: () => { setAvatarCuerpoApp(true); window.history.pushState({}, '', '/avatar'); }, shareable: true, shareUrl: `${window.location.origin}/avatar` },
+            { id: 'LENGUA_SIGNOS',   label: 'Lengua Signos',   emoji: '🤟',  color: '#2563EB', action: () => setJuegoActivo({ tipoJuego: 'LENGUA_SIGNOS' }), shareable: true },
+            { id: 'ORIENTACION',         label: 'Orientación',          emoji: '🚩', color: '#c026d3', action: () => { setOrientacionApp(true); window.history.pushState({}, '', '/orientacion'); }, shareable: true, shareUrl: `${window.location.origin}/orientacion` },
+            // ── Evaluación
+            { id: 'CORRECTOR',           label: 'Corrector de exámenes', emoji: '📝', color: '#0f766e', action: () => { setCorrectorApp(true); window.history.pushState({}, '', '/corrector'); }, shareable: true, shareUrl: `${window.location.origin}/corrector` },
+            // ── Competencia digital
+            { id: 'PHISHING',            label: '¿Phishing o legítimo?', emoji: '🎣', color: '#5b5bd6', action: () => { setPhishingApp(true); window.history.pushState({}, '', '/phishing'); }, shareable: true, shareUrl: `${window.location.origin}/phishing` },
+            // ── Desarrollo y programación didáctica
+            { id: 'FUNCIONES_EJECUTIVAS', label: 'Funciones Ejecutivas', emoji: '🧠', color: '#FF5722', action: () => setFuncionesEjecutivas(true), shareable: true },
+            { id: 'SITUACIONES_APRENDIZAJE', label: 'Situaciones de Aprendizaje', emoji: '🌱', color: '#15803d', action: () => setSituacionesAprendizaje(true), shareable: true, shareUrl: `${basePublica()}?juego=situaciones_aprendizaje` },
+            // Listening, Irregular Verbs y Enigmic están dentro de «Idiomas» (vista por materia /idiomas)
+    ];
+
+    // ── Buscador global de la portada (BuscadorGlobal.jsx): juegos, herramientas, materias ──
+    const irRuta = (ruta) => { window.history.pushState({}, '', ruta); window.dispatchEvent(new Event('popstate')); };
+    const abrirMateria = (id) => {
+        setZonaActiva('MAIN'); setJuegoActivo(null); setSubzonaMath(null);
+        setTabPrincipal('MATERIA');
+        setMateriaActiva(id);
+        cargarRecursosPorMateria(id);
+        if (MATERIA_ROUTE[id]) window.history.pushState({}, '', `/${MATERIA_ROUTE[id]}`);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    const entradasBuscador = () => {
+        const out = [], vistos = new Set();
+        const info = (id) => {
+            const g = GAME_INFO[id];
+            return g ? [g.descripcion, g.tipoPreguntas, (g.materias || []).join(' '), (g.etapas || []).join(' ')].join(' ') : '';
+        };
+        const meter = (e) => { if (vistos.has(e.id)) return; vistos.add(e.id); out.push({ grupo: 'APPS', ...e }); };
+        const descApp = (id) => APPS.find(a => a.id === id)?.desc || '';
+        herramientasClase().forEach(t => meter({ id: t.id, etiqueta: 'Herramienta', nombre: t.label, emoji: t.emoji, img: t.img, color: t.color, desc: descApp(t.id), texto: info(t.id), abrir: () => conRutaAlumno(t.id, t.action) }));
+        APPS.filter(a => !a.comingSoon).forEach(a => meter({
+            id: a.id, etiqueta: a.isLive ? 'En vivo' : a.isMath ? 'Math World' : a.isHerramienta ? 'Herramienta' : 'Juego',
+            nombre: a.name.replace(/_/g, ' '), emoji: a.emoji, img: a.img, color: a.color, desc: a.desc, texto: info(a.id), abrir: () => abrirJuego(a.id),
+        }));
+        Object.values(EXTRA_TOOLS).forEach(t => meter({ id: t.id, etiqueta: 'Herramienta', nombre: t.name, emoji: t.emoji, color: t.color, texto: info(t.id), abrir: () => openById(t.id) }));
+        appsMathWorldCompartir().primaria.forEach(p => meter({ id: p.id, etiqueta: 'Primaria', nombre: p.label, emoji: p.emoji, color: '#8e5cff', texto: `primaria ${info(p.id)}`, abrir: () => irRuta(p.ruta) }));
+        MATERIAS_CONFIG.forEach(m => out.push({
+            id: `MAT_${m.id}`, grupo: 'MATERIAS', etiqueta: 'Materia', nombre: m.label, emoji: m.emoji, color: m.color,
+            desc: `Juegos, herramientas y recursos de ${m.label}`, texto: (m.keywords || []).join(' '), abrir: () => abrirMateria(m.id),
+        }));
+        return out;
+    };
+    // Recursos públicos para el buscador global: se leen una vez (los más jugados) y se filtran allí
+    const cargarRecursosBuscador = async () => {
+        const b = crearBuscador({ orden: 'jugados', filtro: crearFiltroRecursos({}), porPagina: 400, lote: 100 });
+        const { items } = await b.siguiente();
+        return items;
+    };
+    // Un generador del catálogo de PDF: los que viven aquí se abren directamente; el resto, dentro de /pdf
+    const abrirItemPdf = (item) => {
+        if (item.accion?.ir) { irDesdePdf(item.accion.ir); return; }
+        window.history.pushState({}, '', '/pdf');
+        setCentroPdf({ item: item.id });
+    };
+    const irDesdePdf = (destino) => {
+        // Abre el generador elegido; al salir de él se vuelve a la página principal
+        setCentroPdf(false);
+        const RUTAS = { trigonometria: '/trigonometria', derivadas: '/derivadas', invasores: '/invasores', ovni: '/ovni', conducir: '/conducir', escape: '/escaperoom', calculadora: '/calculadora', pizarras: '/pizarras_verticales', menseki: '/primaria/menseki', bingo: '/bingo', patio: '/patio', fisica: '/fisica', laboratorio: '/fisica/laboratorio', comic: '/comic', oca: '/oca', domino: '/domino' };
+        if (RUTAS[destino]) { irRuta(RUTAS[destino]); return; }
+        window.history.pushState({}, '', '/');
+        if (destino === 'puzzle') setJuegoActivo({ tipoJuego: 'PUZZLE_IMAGENES' });
+        else if (destino === 'gestion') setGestionAula(true);
+        else if (destino === 'orientacion') { setOrientacionApp(true); window.history.pushState({}, '', '/orientacion'); }
+        else if (destino === 'corrector') { setCorrectorApp(true); window.history.pushState({}, '', '/corrector'); }
+        else if (destino === 'quienesquien') { setQuienEsQuienApp(true); window.history.pushState({}, '', '/quienesquien'); }
+        else if (destino === 'dinamicas') { setDinamicasApp(true); window.history.pushState({}, '', '/dinamicas'); }
+        else if (destino === 'comunidades') { setComunidadesApp(true); window.history.pushState({}, '', '/comunidades'); }
+        else if (destino === 'empresasolar') { setSituacionesAprendizaje(true); setSituacionActiva('EMPRESA_SOLAR'); }
     };
 
     const conRutaAlumno = (id, abrir) => {
@@ -3127,7 +3268,11 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
         }
 
         // Lengua (id histórico SINTAXIS): «/lengua» es la vista por materia, así que se abre aquí.
-        if (appId === 'SINTAXIS') { setJuegoActivo({ tipoJuego: 'SINTAXIS' }); return; }
+        if (appId === 'SINTAXIS') {
+            if (window.location.pathname.toLowerCase() !== '/lenguacastellana') window.history.pushState({}, '', '/lenguacastellana');
+            setJuegoActivo({ tipoJuego: 'SINTAXIS' });
+            return;
+        }
 
         const appInfo = APPS.find(a => a.id === appId);
 
@@ -3387,21 +3532,8 @@ LENGUA_SIGNOS:      () => setJuegoActivo({ tipoJuego: 'LENGUA_SIGNOS' }),
     if (centroPdf) return (
         <CentroPdf
             onExit={() => { setCentroPdf(false); window.history.pushState({}, '', '/'); }}
-            onIr={(destino) => {
-                // Abre el generador elegido; al salir de él se vuelve a la página principal
-                setCentroPdf(false);
-                const RUTAS = { trigonometria: '/trigonometria', invasores: '/invasores', ovni: '/ovni', conducir: '/conducir', escape: '/escaperoom', calculadora: '/calculadora', pizarras: '/pizarras_verticales', menseki: '/primaria/menseki', bingo: '/bingo', patio: '/patio', fisica: '/fisica', laboratorio: '/fisica/laboratorio', comic: '/comic', oca: '/oca', domino: '/domino' };
-                if (RUTAS[destino]) { window.history.pushState({}, '', RUTAS[destino]); window.dispatchEvent(new Event('popstate')); return; }
-                window.history.pushState({}, '', '/');
-                if (destino === 'puzzle') setJuegoActivo({ tipoJuego: 'PUZZLE_IMAGENES' });
-                else if (destino === 'gestion') setGestionAula(true);
-                else if (destino === 'orientacion') { setOrientacionApp(true); window.history.pushState({}, '', '/orientacion'); }
-                else if (destino === 'corrector') { setCorrectorApp(true); window.history.pushState({}, '', '/corrector'); }
-                else if (destino === 'quienesquien') { setQuienEsQuienApp(true); window.history.pushState({}, '', '/quienesquien'); }
-                else if (destino === 'dinamicas') { setDinamicasApp(true); window.history.pushState({}, '', '/dinamicas'); }
-                else if (destino === 'comunidades') { setComunidadesApp(true); window.history.pushState({}, '', '/comunidades'); }
-                else if (destino === 'empresasolar') { setSituacionesAprendizaje(true); setSituacionActiva('EMPRESA_SOLAR'); }
-            }}
+            onIr={irDesdePdf}
+            itemInicial={typeof centroPdf === 'object' ? centroPdf.item : null}
         />
     );
 
@@ -3722,6 +3854,7 @@ LENGUA_SIGNOS:      () => setJuegoActivo({ tipoJuego: 'LENGUA_SIGNOS' }),
             </div>
         );
         if (juegoActivo.tipoJuego === 'TRIGONOMETRIA') return <><Trigonometria usuario={usuario} onExit={() => { window.history.pushState({}, '', '/math_world'); setJuegoActivo(null); }} /><BotonCalculadora app="TRIGONOMETRIA" /><FichaFlotante tema="trigonometria" alAbrir="usar" arriba={120} /></>;
+        if (juegoActivo.tipoJuego === 'DERIVADAS') return <><Derivadas usuario={usuario} onExit={() => { window.history.pushState({}, '', '/math_world'); setJuegoActivo(null); }} /><BotonCalculadora app="DERIVADAS" /><FichaFlotante tema="derivadas" alAbrir="usar" arriba={120} /></>;
         if (juegoActivo.tipoJuego === 'GEOMETRIX') return <><Geometrix usuario={usuario} onExit={() => { window.history.pushState({}, '', '/math_world'); setJuegoActivo(null); }} /><BotonCalculadora app="GEOMETRIX" /><FichaFlotante tema="geometria" alAbrir="usar" /></>;
         if (juegoActivo.tipoJuego === 'CALCULO') return <><CalculoMental usuario={usuario} onExit={() => { window.history.pushState({}, '', '/math_world'); setJuegoActivo(null); }} /><BotonCalculadora app="CALCULO" /><FichaFlotante tema="calculo" alAbrir="usar" /></>;
         if (juegoActivo.tipoJuego === 'DINERO') return <><CalculoDinero usuario={usuario} onExit={() => { const destino = juegoActivo.primaria ? '/primaria' : '/math_world'; window.history.pushState({}, '', destino); setJuegoActivo(null); }} /><BotonCalculadora app="DINERO" /><FichaFlotante tema="dinero" alAbrir="usar" /></>;
@@ -4092,7 +4225,7 @@ if (juegoActivo.tipoJuego === 'ROBOTICA_BLOQUES') {
 
         // Orden de las tarjetas: primero los temas (de primaria a probabilidad);
         // abajo, juegos y laboratorios. Lo que no esté en las listas va al final de abajo.
-        const ORDEN_TEMAS_MATH = ['CALCULO', 'FRACCIONES', 'POTENCIAS_RAICES', 'POLINOMIOS', 'ECUACIONES', 'ECUACION_SISTEMAS', 'GEOMETRIX', 'TRIGONOMETRIA', 'GEOMETRÍA_ANALÍTICA', 'FUNCIONES', 'ESTADISTICA', 'PROBABILIDAD'];
+        const ORDEN_TEMAS_MATH = ['CALCULO', 'FRACCIONES', 'POTENCIAS_RAICES', 'POLINOMIOS', 'ECUACIONES', 'ECUACION_SISTEMAS', 'GEOMETRIX', 'TRIGONOMETRIA', 'GEOMETRÍA_ANALÍTICA', 'FUNCIONES', 'DERIVADAS', 'ESTADISTICA', 'PROBABILIDAD'];
         const ORDEN_JUEGOS_MATH = ['SIXSEVEN', 'BINGO', 'INVASORES'];
         const ORDEN_LAB_MATH = ['CALCULADORA', 'PIZARRAS_VERTICALES', 'MATES_MANDOS', 'LAB_MICROBIT', 'DINERO'];
         const appsMath = APPS.filter(app => app.isMath || app.alsoMath);
@@ -4534,8 +4667,9 @@ if (juegoActivo.tipoJuego === 'ROBOTICA_BLOQUES') {
                     </div>
                     <FullscreenBtn style={{ background: 'rgba(255,255,255,0.2)', border: '1px solid rgba(255,255,255,0.35)', borderRadius: 12, padding: '10px 12px', flex: '0 0 auto' }} />
                     <button
-                        onClick={() => setBuscadorVisible(true)}
-                        title="Buscar recurso"
+                        data-buscador-global="1"
+                        onClick={() => setBuscadorGlobal(true)}
+                        title="Buscar juegos, herramientas, fichas PDF, temas o recursos (Ctrl+K)"
                         style={{ background: 'rgba(255,255,255,0.2)', border: '1px solid rgba(255,255,255,0.35)', color: 'white', borderRadius: 12, padding: '10px 14px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontWeight: 700, fontSize: '0.9rem', flex: esMovilVista ? '0 0 auto' : '0 0 auto', whiteSpace: 'nowrap' }}
                     >
                         <Search size={18} /> {t('Buscar')}
@@ -4621,7 +4755,23 @@ if (juegoActivo.tipoJuego === 'ROBOTICA_BLOQUES') {
                 </div>
             )}
 
-            {/* ── MODAL BUSCADOR ── */}
+            {/* ── 🔍 BUSCADOR GLOBAL (juegos, herramientas, PDF, temas, recursos, códigos) ── */}
+            {buscadorGlobal && (
+                <Suspense fallback={null}>
+                    <BuscadorGlobal
+                        entradas={entradasBuscador()}
+                        onCerrar={() => setBuscadorGlobal(false)}
+                        cargarRecursos={cargarRecursosBuscador}
+                        filtroTexto={(t) => crearFiltroRecursos({ tema: t })}
+                        onAbrirRecurso={procesarClickTarjeta}
+                        onCodigo={(c) => buscar({ codigo: c })}
+                        onAbrirPdf={abrirItemPdf}
+                        onBusquedaAvanzada={(t) => { setModoBusqueda('FILTROS'); setFiltros(f => ({ ...f, tema: t })); setBuscadorVisible(true); }}
+                    />
+                </Suspense>
+            )}
+
+            {/* ── MODAL BUSCADOR (búsqueda avanzada de recursos) ── */}
             {buscadorVisible && (
                 <div onClick={() => setBuscadorVisible(false)} style={{ position: 'fixed', inset: 0, zIndex: 9998, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
                     <div onClick={e => e.stopPropagation()} style={{ background: 'white', borderRadius: 20, padding: 28, width: '100%', maxWidth: 600, maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 20px 60px rgba(0,0,0,0.4)' }}>
@@ -4918,56 +5068,7 @@ if (juegoActivo.tipoJuego === 'ROBOTICA_BLOQUES') {
                 🛠️ Herramientas Clase
             </h2>
             <div style={{ display: 'grid', gridTemplateColumns: esMovilVista ? '1fr 1fr' : 'repeat(auto-fit, minmax(140px, 1fr))', gap: '15px', marginBottom: '40px', maxWidth: '900px', margin: '0 auto 40px auto' }}>
-                {[
-                    // ── Reto de la semana (destacado)
-                    { id: 'RETO_SEMANA', label: 'Reto de la semana', emoji: '🔥', color: '#ee5a24', action: () => { setRetoSemanaApp(true); window.history.pushState({}, '', '/retosemana'); }, shareable: true, shareUrl: `${window.location.origin}/retosemana` },
-                    // ── Gestión del aula
-                    { id: 'GESTION_AULA', label: 'Gestión Aula', emoji: '🏫', color: '#e67e22', action: () => setGestionAula(true), shareable: true, shareUrl: `${basePublica()}?gestion=menu` },
-                    { id: 'CENTRO_PDF', label: 'Generar en PDF', emoji: '🖨️', color: '#6D28D9', action: () => { setCentroPdf(true); window.history.pushState({}, '', '/pdf'); }, shareable: true, shareUrl: `${window.location.origin}/pdf` },
-                    { id: 'PIZARRA_TEMATICA',    label: 'Pizarra temática',     emoji: '🎬', color: '#0ea5e9', action: () => { setPizarraApp(true); window.history.pushState({}, '', '/pizarra'); }, shareable: true, shareUrl: `${window.location.origin}/pizarra` },
-                    { id: 'COMUNIDADES', label: 'Comunidades', emoji: '👥', color: '#1565C0', action: () => { setComunidadesApp(true); window.history.pushState({}, '', '/comunidades'); }, shareable: true, shareUrl: `${window.location.origin}/comunidades` },
-                    { id: 'QUESTION_SENDER', label: 'Q-Sender',        emoji: '📮',  color: '#2c3e50', action: () => setJuegoActivo({ tipoJuego: 'QUESTION_SENDER' }), shareable: true },
-                    { id: 'QUIEN_ES_QUIEN',      label: '¿Quién es quién?',     emoji: '🕵️', color: '#7c3aed', action: () => { setQuienEsQuienApp(true); window.history.pushState({}, '', '/quienesquien'); }, shareable: true, shareUrl: `${window.location.origin}/quienesquien` },
-                    { id: 'DINAMICAS_AULA',      label: 'Dinámicas de aula',    emoji: '🎉', color: '#ec4899', action: () => { setDinamicasApp(true); window.history.pushState({}, '', '/dinamicas'); }, shareable: true, shareUrl: `${window.location.origin}/dinamicas` },
-                    // ── Banco de recursos y materias
-                    { id: 'BANCO_RECURSOS', label: 'Banco de recursos', emoji: '📚', color: '#3949ab', action: abrirBancoRecursos, shareable: true, shareUrl: `${window.location.origin}/banco` },
-                    { id: 'MATH_WORLD_PORTAL', label: 'Math World',    emoji: 'π', img: ICONO_PI, color: '#009688', action: () => abrirJuego('MATH_WORLD_PORTAL'), shareable: true, shareUrl: `${window.location.origin}/math_world` },
-                    { id: 'SINTAXIS',        label: 'Lengua',          emoji: '📖',  color: '#3498db', action: () => setJuegoActivo({ tipoJuego: 'SINTAXIS' }), shareable: true, shareUrl: `${window.location.origin}/?juego=lengua` },
-                    { id: 'IDIOMAS', label: 'Idiomas', emoji: '🌐', color: '#1565C0', action: abrirIdiomas, shareable: true, shareUrl: `${window.location.origin}/idiomas` },
-                    { id: 'BIOLOGIA',            label: 'Biología',             emoji: '🔬', color: '#16a34a', action: () => setBiologiaApp(true),  shareable: true },
-                    { id: 'GEOGRAFIA',           label: 'Geografía',            emoji: '🌍', color: '#0d9488', action: () => setGeografiaApp(true), shareable: true },
-                    { id: 'SIMULADORES_FISICA', label: 'Física y Química', emoji: '🔭', color: '#e74c3c', action: () => { setSimuladoresFisica(true); window.history.pushState({}, '', '/fisica'); }, shareable: true, shareUrl: `${window.location.origin}/fisica` },
-                    // ── Historia
-                    { id: 'IMPERIOS',            label: 'Imperios',             emoji: '🏛️', color: '#b45309', action: () => { setImperiosApp(true); window.history.pushState({}, '', '/imperios'); }, shareable: true, shareUrl: `${window.location.origin}/imperios` },
-                    { id: 'QUIEN_HISTORICO',     label: '¿Quién es quién? histórico', emoji: '🧐', color: '#8e44ad', action: () => { setQuienHistoricoApp(true); window.history.pushState({}, '', '/quienhistorico'); }, shareable: true, shareUrl: `${window.location.origin}/quienhistorico` },
-                    { id: 'LINEA_TIEMPO', label: 'Línea del Tiempo', emoji: '🕰️', color: '#2980b9', action: () => setJuegoActivo({ tipoJuego: 'LINEA_TIEMPO' }), shareable: true, shareUrl: `${basePublica()}?juego=linea_tiempo` },
-                    // ── Espacio, 3D y dibujo técnico
-                    { id: 'SOLAR_SYSTEM',        label: 'Sistema Solar',        emoji: '🪐', color: '#3B82F6', action: () => setJuegoActivo({ tipoJuego: 'SOLAR_SYSTEM' }), shareable: true },
-                    { id: 'VISOR_3D', label: 'Visor 3D y Mi cole', emoji: '🧊', color: '#0d9488', action: () => { setAula3dApp('portada'); window.history.pushState({}, '', '/aula3d'); }, shareable: true, shareUrl: `${window.location.origin}/aula3d` },
-                    { id: 'ESCULPIR_3D', label: 'Taller de escultura', emoji: '🗿', color: '#b45309', action: () => { setEsculpirApp(true); window.history.pushState({}, '', '/esculpir'); }, shareable: true, shareUrl: `${window.location.origin}/esculpir` },
-                    { id: 'VISTAS_DIDRICAS', label: 'Vistas Diédricas', emoji: '📐', color: '#7c3aed', action: () => setVistasDidricas(true), shareable: true },
-                    // ── Música, tecnología y creación
-                    { id: 'MUSICA',              label: 'Música',               emoji: '🎵', color: '#8b5cf6', action: () => setMusicApp(true), shareable: true },
-                    { id: 'ROBOTICA_BLOQUES', label: 'Programación y robótica', emoji: '🤖', color: '#0EA5E9', action: () => setJuegoActivo({ tipoJuego: 'ROBOTICA_BLOQUES' }), shareable: true, shareUrl: `${basePublica()}?juego=robotica_bloques` },
-                    { id: 'COMIC', label: 'Creador de cómics', emoji: '💬', color: '#e84393', action: () => { setComicApp(true); window.history.pushState({}, '', '/comic'); }, shareable: true, shareUrl: `${window.location.origin}/comic` },
-                    // ── Contenido interactivo
-                    { id: 'OMNINTERACTIVE',  label: 'Omninteractive',  emoji: '📚',  color: '#6D28D9', action: () => setOmninteractivo(true), shareable: true },
-                    { id: 'VIDEOQUIZZ',      label: 'VideoQuizz',      emoji: '🎬',  color: '#DC2626', action: () => setVideoQuizz(true), shareable: true },
-                    { id: 'ETIQUETAS',       label: 'EtiquetaMe',      img: imgEtiquetas, color: '#e74c3c', action: () => abrirJuego('ETIQUETAS'), shareable: true },
-                    // ── Cuerpo, movimiento y comunicación
-                    { id: 'QUIZ_MANOS',          label: 'Quiz con los dedos',   emoji: '✋', color: '#7c3aed', action: () => { setQuizManosApp(true); window.history.pushState({}, '', '/manos'); }, shareable: true, shareUrl: `${window.location.origin}/manos` },
-                    { id: 'AVATAR_CUERPO',       label: 'Avatar en movimiento', emoji: '🕺', color: '#0891b2', action: () => { setAvatarCuerpoApp(true); window.history.pushState({}, '', '/avatar'); }, shareable: true, shareUrl: `${window.location.origin}/avatar` },
-                    { id: 'LENGUA_SIGNOS',   label: 'Lengua Signos',   emoji: '🤟',  color: '#2563EB', action: () => setJuegoActivo({ tipoJuego: 'LENGUA_SIGNOS' }), shareable: true },
-                    { id: 'ORIENTACION',         label: 'Orientación',          emoji: '🚩', color: '#c026d3', action: () => { setOrientacionApp(true); window.history.pushState({}, '', '/orientacion'); }, shareable: true, shareUrl: `${window.location.origin}/orientacion` },
-                    // ── Evaluación
-                    { id: 'CORRECTOR',           label: 'Corrector de exámenes', emoji: '📝', color: '#0f766e', action: () => { setCorrectorApp(true); window.history.pushState({}, '', '/corrector'); }, shareable: true, shareUrl: `${window.location.origin}/corrector` },
-                    // ── Competencia digital
-                    { id: 'PHISHING',            label: '¿Phishing o legítimo?', emoji: '🎣', color: '#5b5bd6', action: () => { setPhishingApp(true); window.history.pushState({}, '', '/phishing'); }, shareable: true, shareUrl: `${window.location.origin}/phishing` },
-                    // ── Desarrollo y programación didáctica
-                    { id: 'FUNCIONES_EJECUTIVAS', label: 'Funciones Ejecutivas', emoji: '🧠', color: '#FF5722', action: () => setFuncionesEjecutivas(true), shareable: true },
-                    { id: 'SITUACIONES_APRENDIZAJE', label: 'Situaciones de Aprendizaje', emoji: '🌱', color: '#15803d', action: () => setSituacionesAprendizaje(true), shareable: true, shareUrl: `${basePublica()}?juego=situaciones_aprendizaje` },
-                    // Listening, Irregular Verbs y Enigmic están dentro de «Idiomas» (vista por materia /idiomas)
-                ].map(tool => (
+                {herramientasClase().map(tool => (
                     <div key={tool.id} onClick={() => conRutaAlumno(tool.id, tool.action)} style={{ background: '#ffffbf', borderRadius: '15px', padding: '15px', textAlign: 'center', cursor: 'pointer', boxShadow: '0 4px 10px rgba(0,0,0,0.2)', transition: 'transform 0.2s', border: `2px solid ${tool.color}20`, position: 'relative' }}
                         onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-3px)'}
                         onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}>
@@ -5487,6 +5588,7 @@ const [entrando, setEntrando] = useState(false);
     if (juegoActivo) {
         // Usa handleExitGame en lugar de setJuegoActivo(null)
         if (appData.id === 'TRIGONOMETRIA' || juegoActivo.tipoJuego === 'TRIGONOMETRIA') return <><Trigonometria usuario={usuario} onExit={handleExitGame} /><BotonCalculadora app="TRIGONOMETRIA" /><FichaFlotante tema="trigonometria" alAbrir="usar" arriba={120} /></>;
+        if (appData.id === 'DERIVADAS' || juegoActivo.tipoJuego === 'DERIVADAS') return <><Derivadas usuario={usuario} onExit={handleExitGame} /><BotonCalculadora app="DERIVADAS" /><FichaFlotante tema="derivadas" alAbrir="usar" arriba={120} /></>;
         if (appData.id === 'GEOMETRIX' || juegoActivo.tipoJuego === 'GEOMETRIX') return <><Geometrix usuario={usuario} onExit={handleExitGame} /><BotonCalculadora app="GEOMETRIX" /><FichaFlotante tema="geometria" alAbrir="usar" /></>;
         if (appData.id === 'CALCULO' || juegoActivo.tipoJuego === 'CALCULO') return <><CalculoMental usuario={usuario} onExit={handleExitGame} /><BotonCalculadora app="CALCULO" /><FichaFlotante tema="calculo" alAbrir="usar" /></>;
         if (appData.id === 'DINERO' || juegoActivo.tipoJuego === 'DINERO') return <><CalculoDinero usuario={usuario} onExit={handleExitGame} /><BotonCalculadora app="DINERO" /><FichaFlotante tema="dinero" alAbrir="usar" /></>;
@@ -5518,6 +5620,7 @@ if (appData.id === 'LISTENING') return <Listening usuario={usuario} onExit={onHo
 if (appData.id === 'PIKATRON_2') return <Plataformas usuario={usuario} onExit={onHome} />;
     // --- NUEVO: USA handleExitGame PARA LOS DE MATES ---
     if (appData.id === 'TRIGONOMETRIA') return <><Trigonometria usuario={usuario} onExit={handleExitGame} /><BotonCalculadora app="TRIGONOMETRIA" /><FichaFlotante tema="trigonometria" alAbrir="usar" arriba={120} /></>;
+    if (appData.id === 'DERIVADAS') return <><Derivadas usuario={usuario} onExit={handleExitGame} /><BotonCalculadora app="DERIVADAS" /><FichaFlotante tema="derivadas" alAbrir="usar" arriba={120} /></>;
     if (appData.id === 'GEOMETRIX') return <><Geometrix usuario={usuario} onExit={handleExitGame} /><BotonCalculadora app="GEOMETRIX" /><FichaFlotante tema="geometria" alAbrir="usar" /></>;
     if (appData.id === 'CALCULO') return <><CalculoMental usuario={usuario} onExit={handleExitGame} /><BotonCalculadora app="CALCULO" /><FichaFlotante tema="calculo" alAbrir="usar" /></>;
     if (appData.id === 'DINERO') return <><CalculoDinero usuario={usuario} onExit={handleExitGame} /><BotonCalculadora app="DINERO" /><FichaFlotante tema="dinero" alAbrir="usar" /></>;

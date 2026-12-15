@@ -30,6 +30,7 @@ export const JUEGOS_REGISTRO_META = {
     FUNCIONES:           { nombre: 'Funciones',           emoji: '📈', color: '#2c3e50' },
     FUNCIONES_ANALISIS:  { nombre: 'Análisis Funciones',  emoji: '📉', color: '#34495e' },
     TRIGONOMETRIA:       { nombre: 'Trigonometría',       emoji: '🔺', color: '#0284c7' },
+    DERIVADAS:           { nombre: 'Derivadas',           emoji: '📈', color: '#ea580c' },
     GEOMETRIX_COMPUESTO: { nombre: 'Geometrix',           emoji: '📐', color: '#d35400' },
     PERIMETRO_AREA:      { nombre: 'Perímetro y Área',    emoji: '📏', color: '#16a085' },
     ETIQUETAS:           { nombre: 'EtiquetaMe',          emoji: '🏷️', color: '#e74c3c' },

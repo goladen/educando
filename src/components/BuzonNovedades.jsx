@@ -77,6 +77,7 @@ export default function BuzonNovedades({ usuario, onIr, onAbrirPerfil, onAbrirCo
         if (g.clave === 'preguntas'  && onIr) { onIr('TRIVIAL_RECURSOS'); setOpen(false); }
         if (g.clave === 'buzon' && onAbrirRecurso && g.items?.[0]) { onAbrirRecurso(g.items[0].recursoId); setOpen(false); }
         if (g.clave === 'compartidos' && onAbrirCompartido && g.items?.[0]) { onAbrirCompartido(g.items[0]); setOpen(false); }
+        if (g.clave === 'escape') { window.open('/escapecole?revisar=1', '_blank'); setOpen(false); }
     };
     const comsConMensajes = misComunidades.filter(c =>
         c.ultimoMensajeAt && c.ultimoMensajePor !== usuario?.uid &&
@@ -501,7 +502,7 @@ export default function BuzonNovedades({ usuario, onIr, onAbrirPerfil, onAbrirCo
                                                 {g.clave !== 'apps' && (g.clave !== 'compartidos' || onAbrirCompartido) && (g.clave !== 'buzon' || onAbrirRecurso) && (
                                                     <button onClick={() => irAGrupo(g)}
                                                         style={{ background: g.clave === 'intereses' ? '#e74c3c' : '#1565C0', color: 'white', border: 'none', borderRadius: 8, padding: '6px 14px', cursor: 'pointer', fontWeight: 700, fontSize: '0.82rem' }}>
-                                                        {g.clave === 'resultados' ? 'Ver informes' : g.clave === 'intereses' ? 'Rellenar ahora' : g.clave === 'compartidos' ? (g.items.length > 1 ? 'Ver el último' : 'Ver recurso') : g.clave === 'buzon' ? (new Set(g.items.map(i => i.recursoId)).size > 1 ? 'Abrir el último recurso' : 'Abrir el recurso') : 'Revisar preguntas'}
+                                                        {g.clave === 'resultados' ? 'Ver informes' : g.clave === 'intereses' ? 'Rellenar ahora' : g.clave === 'compartidos' ? (g.items.length > 1 ? 'Ver el último' : 'Ver recurso') : g.clave === 'buzon' ? (new Set(g.items.map(i => i.recursoId)).size > 1 ? 'Abrir el último recurso' : 'Abrir el recurso') : g.clave === 'escape' ? 'Revisar y aprobar' : 'Revisar preguntas'}
                                                     </button>
                                                 )}
                                                 {g.clave !== 'intereses' && <button onClick={() => marcarVisto(g.clave)}

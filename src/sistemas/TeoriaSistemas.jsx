@@ -1,9 +1,48 @@
 // Teoría de sistemas de ecuaciones, de 2.º ESO a 2.º de Bachillerato. Los ejemplos salen
 // del mismo motor que los ejercicios («🎲 Otro ejemplo») y cada tema enlaza con la práctica.
 // Solo estilos en línea: así la impresión puede copiar el HTML tal cual.
-import React, { useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { generarSistema, pasosDe, textoSolucion, metodosDe, METODO_LABEL, CURSOS_SIS } from './motorSistemas.js';
 import { GraficaSistema, Llave, Mates, Matriz, Pasos, Paso, VistaSistema, tieneGrafica } from './UISistemas.jsx';
+import { fila } from './nucleo.js';
+
+const Planos3D = lazy(() => import('./Planos3D.jsx'));
+const filasPlanos = (A) => A.map((f) => fila(f.slice(0, 3), f[3], ['x', 'y', 'z']));
+// Botón que despliega el visor 3D de los tres planos (three.js se carga solo al abrirlo)
+function Ver3D({ A, nota, abierto = false }) {
+    const [ver, setVer] = useState(abierto);
+    return (
+        <div style={{ marginTop: 10 }}>
+            <button type="button" onClick={() => setVer((v) => !v)} style={{ padding: '6px 14px', borderRadius: 20, border: '2px solid #6c5ce7', background: ver ? '#6c5ce7' : 'white', color: ver ? 'white' : '#6c5ce7', fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' }}>{ver ? '▲ Ocultar los planos' : '🧊 Ver los tres planos en 3D'}</button>
+            {ver && (
+                <div style={{ marginTop: 8 }}>
+                    {nota && <div style={{ fontWeight: 800, marginBottom: 6 }}>{nota}</div>}
+                    <Suspense fallback={<div style={{ padding: 30, textAlign: 'center', fontWeight: 800, color: '#6c5ce7' }}>Cargando el visor 3D…</div>}>
+                        <Planos3D A={A} filas={filasPlanos(A)} alto={380} />
+                    </Suspense>
+                </div>
+            )}
+        </div>
+    );
+}
+// Los tres casos posibles (generados con números nuevos): una solución, infinitas, ninguna
+function CasosPlanos() {
+    const [caso, setCaso] = useState('SCD');
+    const [k, setK] = useState(0);
+    const e = useMemo(() => generarSistema('clasif', 'dificil', caso), [caso, k]); // eslint-disable-line react-hooks/exhaustive-deps
+    const chip = (on) => ({ padding: '6px 12px', borderRadius: 20, border: '2px solid #0984e3', background: on ? '#0984e3' : 'white', color: on ? 'white' : '#0984e3', fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.85rem' });
+    return (
+        <div style={{ border: '2px solid #bfdbfe', background: '#f8fbff', borderRadius: 14, padding: 14, margin: '0 0 16px' }}>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
+                {[['SCD', '🎯 Una solución'], ['SCI', '♾️ Infinitas'], ['SI', '🚫 Ninguna']].map(([id, l]) => <button key={id} type="button" style={chip(caso === id)} onClick={() => setCaso(id)}>{l}</button>)}
+                <button type="button" style={chip(false)} onClick={() => setK((n) => n + 1)}>🎲 Otro</button>
+            </div>
+            <Suspense fallback={<div style={{ padding: 30, textAlign: 'center', fontWeight: 800, color: '#0984e3' }}>Cargando el visor 3D…</div>}>
+                <Planos3D key={`${caso}-${k}`} A={e.planos} filas={e.filas} alto={380} />
+            </Suspense>
+        </div>
+    );
+}
 
 const P = ({ children }) => <p style={{ margin: '0 0 10px', lineHeight: 1.6 }}>{children}</p>;
 const M = ({ children }) => <Mates v={children} size="1.08em" />;
@@ -45,6 +84,7 @@ function Ejemplo({ tipo, dif = 'facil', metodo, opc, grafica = false, imprimir, 
                 : <Pasos key={`${k}-${met}`} pasos={pasos} inicial={pasos.length} />}
             <div style={{ marginTop: 8, fontWeight: 800, color: '#1b7a45' }}>✅ {e.explicacion || textoSolucion(e)}</div>
             {grafica && tieneGrafica(e) && <div style={{ maxWidth: 300, marginTop: 10 }}><GraficaSistema e={e} ancho={300} /></div>}
+            {e.planos && !imprimir && <Ver3D key={k} A={e.planos} nota={e.planosNota} />}
         </div>
     );
 }
@@ -165,6 +205,13 @@ const TEMAS = [
         <H>Con matrices (Bachillerato)</H>
         <P>Es lo mismo, pero sin escribir las letras: se trabaja con la <b>matriz ampliada</b> (coeficientes y, tras la raya, los términos independientes). Se permiten tres transformaciones, que no cambian las soluciones: intercambiar filas, multiplicar una fila por un número distinto de 0 y sumar a una fila un múltiplo de otra.</P>
         <Ejemplo titulo="Gauss con matrices" tipo="3x3" dif="medio" metodo="gauss" imprimir={imp} comparar />
+        <H>Con denominadores y paréntesis</H>
+        <P>Igual que en los de dos incógnitas: primero se quitan los denominadores de cada ecuación (multiplicando por su m.c.m.) y los paréntesis, se deja el sistema en forma general y después se aplica Gauss.</P>
+        <Ejemplo titulo="3×3 con denominadores" tipo="3x3c" dif="medio" metodo="gaussEc" imprimir={imp} comparar />
+        <H>Interpretación geométrica: tres planos</H>
+        <P>Cada ecuación con tres incógnitas es un <b>plano</b> del espacio. Resolver el sistema es buscar los puntos comunes a los tres planos. Dos planos que no son paralelos se cortan en una recta; la solución es el punto donde se cruzan esas rectas. Gira el dibujo para verlo desde todos los lados:</P>
+        {!imp && <CasosPlanos />}
+        <Tabla cab={['Posición de los planos', 'Soluciones']} filas={[['Se cortan en un punto', 'Una (compatible determinado)'], ['Pasan por una misma recta, o dos coinciden', 'Infinitas (compatible indeterminado)'], ['Se cortan dos a dos en tres rectas paralelas («prisma»)', 'Ninguna (incompatible)'], ['Dos (o los tres) son paralelos', 'Ninguna (incompatible)']]} />
         <P>Si al escalonar sale una fila <M>0 0 0 | 0</M> (la ecuación <M>0 = 0</M>), sobra una ecuación: infinitas soluciones. Si sale <M>0 0 0 | k</M> con <M>k ≠ 0</M> (<M>0 = k</M>), es incompatible.</P>
     </>) },
     { id: 'cramer', cursos: ['b1', 'b2'], titulo: 'Regla de Cramer', modo: '3x3', metodo: 'cramer', cuerpo: (imp) => (<>

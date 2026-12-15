@@ -119,6 +119,31 @@ export async function subirImagenComunidad(file, { idToken, onProgress } = {}) {
 }
 
 /**
+ * Foto de «El juego de nuestras vidas» (sin sesión: el servidor solo firma si
+ * el juego existe y está abierto). Devuelve { url, publicId, bytes }.
+ */
+export async function subirFotoNuestraVida(file, juegoId, { onProgress } = {}) {
+    if (!/^image\//.test(file?.type || '')) throw new Error('Elige un archivo de imagen (JPG, PNG o WebP).');
+    if (file.size > 25 * 1024 * 1024) throw new Error('La imagen pesa demasiado (máx. 25 MB).');
+    const reducida = await reducirImagen(file, 1000, 0.82);
+    const r = await fetch('/api/cloudinary', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accion: 'firmarFotoNuestraVida', juegoId }),
+    });
+    const firma = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(firma?.error || `Error ${r.status} al pedir la firma.`);
+    return enviarACloudinary(firma.cloud, {
+        api_key: firma.apiKey,
+        timestamp: firma.timestamp,
+        signature: firma.signature,
+        folder: firma.folder,
+        allowed_formats: firma.allowed_formats,
+        transformation: firma.transformation,
+    }, reducida, onProgress, 'image');
+}
+
+/**
  * Subida FIRMADA (administrador). El servidor firma con el api_secret y el
  * archivo viaja directo del navegador a Cloudinary, sin pasar por la función
  * serverless ni por ningún preset público.

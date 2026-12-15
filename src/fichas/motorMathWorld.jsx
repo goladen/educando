@@ -9,6 +9,7 @@ import { POTENCIAS, DIVISIBILIDAD, NUMEROS } from './fuentes/numeros';
 import { GEOMETRIA, GEO_ANALITICA, MEDIDAS } from './fuentes/geometria';
 import { ESTADISTICA, PROBABILIDAD } from './fuentes/datos';
 import { TRIGONOMETRIA } from './fuentes/trigonometria';
+import { DERIVADAS } from './fuentes/derivadas';
 import { UNIDADES } from './fuentes/unidades';
 import { CATALOGO_MATES } from './catalogo';
 
@@ -41,6 +42,7 @@ export const FUENTES = {
     expresiones: crearFuente(EXPRESIONES),
     polinomios: crearFuente(POLINOMIOS),
     funciones: crearFuente(FUNCIONES),
+    derivadas: crearFuente(DERIVADAS),
     geoAnalitica: crearFuente(GEO_ANALITICA),
 };
 

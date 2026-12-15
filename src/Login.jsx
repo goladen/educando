@@ -16,6 +16,7 @@ const PaginaProfesor = lazy(() => import('./components/PaginaProfesor'));
 import ContadorVisitantes from './components/ContadorVisitantes';
 import PiTutorial from './components/PiTutorial';
 import KofiBoton from './components/KofiBoton';
+import useBotonPlegado, { estiloTextoPlegable } from './utils/useBotonPlegado';
 
 // Navegadores dentro de apps (Instagram, Facebook, TikTok, WhatsApp…): Google bloquea ahí el login (disallowed_useragent)
 function navegadorIntegrado() {
@@ -53,6 +54,8 @@ export default function Login({ setGoogleToken }) {
     const [vistaActual, setVistaActual] = useState('MAIN');
     const [topGames, setTopGames] = useState([]);
     const [paginaProfesorSlug, setPaginaProfesorSlug] = useState(null);
+    // El botón «Entrar» se encoge a solo el icono de Google tras unos segundos
+    const [loginPlegado, eventosLogin] = useBotonPlegado(4000);
 
     // --- DETECTOR DE RUTAS (ESTO HACE QUE SE ABRA LA PANTALLA COMPLETA) ---
     useEffect(() => {
@@ -71,7 +74,8 @@ export default function Login({ setGoogleToken }) {
                 // Buscamos si la ruta coincide con algún juego
                 // /mathlive (enlaces antiguos): MathLive ahora es parte de PiLive
                 const slug = path === 'mathlive' ? 'thinkhoot' : path;
-                const app = APPS.find(a => a.name.toLowerCase() === slug || a.id.toLowerCase() === slug);
+                // a.slug: ruta propia cuando el nombre choca con otra (Lengua → /lenguacastellana; /lengua es la materia)
+                const app = APPS.find(a => (a.slug || a.name.toLowerCase()) === slug || a.id.toLowerCase() === slug);
                 if (app) setVistaActual(app.id);
                 else setVistaActual('MAIN');
             }
@@ -222,11 +226,11 @@ export default function Login({ setGoogleToken }) {
                 </div>
 
                 {/* LOGIN PEQUEÑO SUPERIOR DERECHO */}
-                <div style={styles.smallLoginBox}>
-                    <img src={logoPikt} alt="Logo" style={{ width: '30px', height: '30px', borderRadius: '50%' }} />
-                    <button onClick={handleLogin} disabled={loading} style={styles.smallLoginBtn}>
+                <div {...eventosLogin} style={{ ...styles.smallLoginBox, padding: loginPlegado ? '3px' : '5px 15px', gap: loginPlegado ? 0 : '10px', transition: 'padding .35s ease, gap .35s ease' }}>
+                    <img src={logoPikt} alt="Logo" style={{ width: loginPlegado ? 0 : '30px', height: '30px', borderRadius: '50%', opacity: loginPlegado ? 0 : 1, transition: 'width .35s ease, opacity .25s ease' }} />
+                    <button onClick={handleLogin} disabled={loading} title="Entrar con Google" style={{ ...styles.smallLoginBtn, padding: loginPlegado ? '6px' : '6px 12px', gap: loginPlegado ? 0 : '8px', transition: 'padding .35s ease, gap .35s ease' }}>
                         <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="G" style={{ width: '16px' }} />
-                        {loading ? '...' : 'Entrar'}
+                        <span style={estiloTextoPlegable(loginPlegado)}>{loading ? '...' : 'Entrar'}</span>
                     </button>
                 </div>
                 {error && (

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { RotateCcw, CheckCircle, XCircle, Trophy, Clock, Calculator, Settings, SkipForward, Monitor, Loader, Users, Send } from 'lucide-react';
 import Confetti from 'react-confetti';
 import { db } from './firebase';
@@ -19,6 +19,7 @@ import { ElementoAvanzado, esElementoAvanzado, EntradaSoluciones, SolucionMulti,
 import { cuadCompleta, cuadIncompleta, cuadCompleja } from './ecuaciones/segundoGrado';
 import CopiarEcuacion from './ecuaciones/CopiarEcuacion';
 import { CalculadoraFlotante as CalculadoraCasio } from './calculadora/CalculadoraInteractiva';
+const BalanzaEcuaciones = lazy(() => import('./ecuaciones/BalanzaEcuaciones'));
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const rInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
@@ -581,6 +582,7 @@ function EcuacionesGameLocal({ onExit }) {
     const [config, setConfig] = useState(() => reto ? { ...DEFAULT_CONFIG, ...reto.config, numPantallas: 1, numAlumnos: 1 } : DEFAULT_CONFIG);
     const [showConfig, setShowConfig] = useState(false);
     const [panelAvz, setPanelAvz] = useState(null);
+    const [verBalanza, setVerBalanza] = useState(() => { try { return new URLSearchParams(window.location.search).has('balanza'); } catch { return false; } });
     const [inicioSinTiempo, setInicioSinTiempo] = useState(false); // interruptor de la pantalla de inicio (modos rápidos y Avanzadas) // { sel: [claves], tiempo, numAlumnos } — panel «Avanzadas»
     const [timeLeft, setTimeLeft] = useState(DEFAULT_CONFIG.tiempo);
     const [score, setScore] = useState(0);
@@ -852,6 +854,12 @@ function EcuacionesGameLocal({ onExit }) {
         return parts.join(' · ') || '—';
     };
 
+    if (verBalanza) return (
+        <Suspense fallback={<div style={{ padding: 40, textAlign: 'center', fontWeight: 'bold', color: '#3498db' }}>⚖️ Cargando la balanza…</div>}>
+            <BalanzaEcuaciones onBack={() => setVerBalanza(false)} />
+        </Suspense>
+    );
+
     return (
         <div style={st.container}>
             {/* Routing interno */}
@@ -1020,6 +1028,18 @@ function EcuacionesGameLocal({ onExit }) {
                             </button>
                         ))}
                     </div>
+                    <button onClick={() => setVerBalanza(true)}
+                        style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 18px', width: '100%', marginBottom: 12,
+                            background: 'linear-gradient(135deg,#312e81,#6d28d9 60%,#db2777)', color: 'white', border: 'none', borderRadius: 16,
+                            cursor: 'pointer', textAlign: 'left', boxShadow: '0 6px 18px rgba(109,40,217,0.35)', transition: 'transform 0.15s' }}
+                        onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.02)'}
+                        onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}>
+                        <span style={{ fontSize: '2.2rem' }}>⚖️</span>
+                        <div>
+                            <div style={{ fontWeight: 900, fontSize: '1.1rem' }}>Balanza de ecuaciones</div>
+                            <div style={{ fontSize: '0.82rem', opacity: 0.9 }}>Entiende cómo se resuelven: equilibrio en los dos platos y operación inversa. ¡Crea tu propia ecuación!</div>
+                        </div>
+                    </button>
                     <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 10 }}>
                         {MODOS_PRESET.map(m => (
                             <button key={m.id}

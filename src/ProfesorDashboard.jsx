@@ -31,6 +31,18 @@ const SintaxisGame = lazy(() => import('./SintaxisGamen2'));
 
 
 import { MousePointer2, Rocket, Search as SearchIcon, Car, Clock, Headphones } from 'lucide-react';
+import useBotonPlegado, { estiloTextoPlegable } from './utils/useBotonPlegado';
+
+// Botón flotante «Salir modo alumno»: a los pocos segundos se queda solo con el icono.
+function BotonSalirAlumno({ onClick }) {
+    const [plegado, eventos] = useBotonPlegado(4000);
+    return (
+        <button onClick={onClick} {...eventos} title="Salir modo alumno" style={{ background: '#e74c3c', color: 'white', padding: plegado ? '8px' : '10px 20px', borderRadius: '30px', border: 'none', fontWeight: 'bold', boxShadow: '0 4px 15px rgba(0,0,0,0.3)', display: 'flex', alignItems: 'center', gap: plegado ? 0 : 10, cursor: 'pointer', opacity: plegado ? 0.85 : 1, transition: 'padding .35s ease, gap .35s ease, opacity .25s ease' }}>
+            <LogOut size={plegado ? 18 : 20} />
+            <span style={estiloTextoPlegable(plegado)}>SALIR MODO ALUMNO</span>
+        </button>
+    );
+}
 const InformesJuegos = lazy(() => import('./components/InformesJuegos2'));
 const ComunidadesTab = lazy(() => import('./components/ComunidadesTab'));
 const CompeticionesTab = lazy(() => import('./components/CompeticionesTab'));
@@ -1197,7 +1209,7 @@ function ProfesorDashboardInterno({ usuario, googleToken, abrirEnlaceJuego = fal
     if (modoVista === 'ALUMNO') return (
         <div style={{ minHeight: '100vh', background: 'linear-gradient(160deg, #0f172a 0%, #1e3a8a 55%, #312e81 100%)', position: 'relative' }}>
             <div style={{ position: 'fixed', top: 20, right: 20, zIndex: 9999 }}>
-                <button onClick={() => setModoVista('PROFESOR')} style={{ background: '#e74c3c', color: 'white', padding: '10px 20px', borderRadius: '30px', border: 'none', fontWeight: 'bold', boxShadow: '0 4px 15px rgba(0,0,0,0.3)', display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}><LogOut size={20} /> SALIR MODO ALUMNO</button>
+                <BotonSalirAlumno onClick={() => setModoVista('PROFESOR')} />
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-start', gap: 12, padding: '10px 20px', background: 'rgba(255,255,255,0.12)', backdropFilter: 'blur(8px)', boxShadow: '0 2px 8px rgba(0,0,0,0.2)', alignItems: 'center' }}>
                 <MenuPublico onNavegar={navegarMenuAlumno} />

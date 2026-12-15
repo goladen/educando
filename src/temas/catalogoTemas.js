@@ -84,7 +84,7 @@ const temasMates = () => CATALOGO_MATES.map(c => {
 const MATERIA_FICHAS = { biologia: 'biologia', geografia: 'geografia', sintaxis: 'lengua', musica: 'musica', ingles: 'ingles', frances: 'frances', historia: 'historia' };
 const APP_MATERIA = {
     biologia: ['/biologia', 'Biología'], geografia: ['/geografia', 'Geografía'],
-    sintaxis: ['/sintaxis', 'Sintaxis'], ortografia: ['/lengua', 'Lengua'], morfologia: ['/lengua', 'Lengua'], lexico: ['/lengua', 'Lengua'],
+    sintaxis: ['/sintaxis', 'Sintaxis'], ortografia: ['/lenguacastellana', 'Lengua'], morfologia: ['/lenguacastellana', 'Lengua'], lexico: ['/lenguacastellana', 'Lengua'],
     musica: ['/musica', 'Música'], tiempos: ['/idiomas', 'Idiomas'], inglesBanco: ['/idiomas', 'Idiomas'], irregulares: ['/irregular_verbs', 'Irregular Verbs'],
     conjugaison: ['/idiomas', 'Idiomas'], vocabulaireFr: ['/idiomas', 'Idiomas'], syntaxeFr: ['/idiomas', 'Idiomas'], francesBanco: ['/idiomas', 'Idiomas'],
     imperios: ['/imperios', 'Imperios'], personajes: ['/geohistoria', 'Geografía e Historia'],

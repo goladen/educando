@@ -14,6 +14,7 @@ export const APPS_CALCULADORA = {
     DINERO: { nombre: 'Dinero', emoji: '💶', ruta: '/dinero', bloques: ['memoria', 'combinadas'] },
     ESTADISTICA: { nombre: 'Estadística', emoji: '📊', ruta: '/estadistica', bloques: ['memoria'] },
     ECUACIONES: { nombre: 'Ecuaciones', emoji: '⚖️', ruta: '/ecuaciones', bloques: ['combinadas', 'polinomios'] },
+    DERIVADAS: { nombre: 'Derivadas', emoji: '📈', ruta: '/derivadas', bloques: ['logaritmos', 'trigonometria', 'constantes'] },
 };
 
 // bloque → [{ id, nombre, emoji, ruta }]

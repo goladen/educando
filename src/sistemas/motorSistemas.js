@@ -114,20 +114,21 @@ const genMolde = (tipo, dif) => {
 // ═════════════════════════════════════════════════════════════════════════════
 export const OPC_CLASIF = ['Compatible determinado', 'Compatible indeterminado', 'Incompatible'];
 const ABREV = { SCD: 0, SCI: 1, SI: 2 };
-const genClasif = (dif) => {
-    const t = pick(['SCD', 'SCI', 'SI']);
+const genClasif = (dif, opc) => {
+    const t = ['SCD', 'SCI', 'SI'].includes(opc) ? opc : pick(['SCD', 'SCI', 'SI']);
     if (dif === 'dificil') {
         for (;;) {
             const A = [0, 1].map(() => [rNZ(-3, 3), rNZ(-3, 3), rInt(-3, 3), rInt(-6, 8)]);
             const p = pick([1, 2, -1]), q = pick([1, -1, 2]);
-            let f = A[0].map((v, i) => p * v + q * A[1][i]);
+            // incompatible: a veces con dos planos paralelos, a veces en «prisma»
+            let f = t === 'SI' && Math.random() < 0.4 ? A[0].map((v) => p * v) : A[0].map((v, i) => p * v + q * A[1][i]);
             if (t === 'SI') f[3] += rNZ(-4, 4);
             if (t === 'SCD') f = [f[0], f[1], f[2] + rNZ(-2, 2), f[3]];
             const M = barajar([...A, f]);
             if (M.some((r) => r.slice(0, 3).filter(Boolean).length < 2)) continue;
             const g = gauss(M, V3);
             if (g.tipo !== t || (g.sol && !g.sol.every(esEnt))) continue;
-            return { filas: M.map((r) => fila(r.slice(0, 3), r[3], V3)), vars: V3, sols: g.sol ? [g.sol] : [], pasos: [...g.pasos, ...(t === 'SCD' ? ['Tiene una única solución: es compatible determinado.'] : [])], opciones: OPC_CLASIF, correcta: ABREV[t], sinGrafica: true };
+            return { filas: M.map((r) => fila(r.slice(0, 3), r[3], V3)), vars: V3, sols: g.sol ? [g.sol] : [], pasos: [...g.pasos, ...(t === 'SCD' ? ['Tiene una única solución: es compatible determinado.'] : [])], opciones: OPC_CLASIF, correcta: ABREV[t], sinGrafica: true, planos: M };
         }
     }
     for (;;) {
@@ -178,6 +179,7 @@ const genParam = (dif) => {
         const g = gauss([[...A[0], b[0]], [...A[1], b[1]], [p, q, m, b[2]]], V3);
         return {
             filas: [fila(A[0], b[0], V3), fila(A[1], b[1], V3), `${suma([p, 'x'], [q, 'y'])} + mz = ${F(b[2])}`], vars: ['m'], sols: [[m]], sinGrafica: true,
+            planos: [[...A[0], b[0]], [...A[1], b[1]], [p, q, m, b[2]]], planosNota: `Con m = ${T(m)}:`,
             pregunta: '¿Para qué valor de m el sistema NO es compatible determinado?',
             pasos: [
                 { t: 'Calculamos el determinante de la matriz de coeficientes:', mat: { pre: '|A| =', det: true, filas: [A[0], A[1], [p, q, 'm']] }, m: [`|A| = ${lin(al, be, 'm')}`] },
@@ -204,14 +206,86 @@ const gen3x3 = (dif) => {
         if (!D || Math.abs(D) > (dif === 'dificil' ? 60 : 24)) continue;
         const b = M.map((f) => f.reduce((t, v, i) => t + v * s[i], 0));
         const A = M.map((f, i) => [...f, b[i]]);
-        const g = gauss(A, V3), gEc = gauss(A, V3, true);
-        if (g.A.some((f) => f.some((v) => Math.abs(v) > 160))) continue;
-        const col = (k) => M.map((f, i) => f.map((v, j) => (j === k ? b[i] : v)));
-        const cramer = [
-            { t: 'Determinante de la matriz de coeficientes (regla de Sarrus):', mat: { pre: '|A| =', det: true, filas: M }, m: [`|A| = ${F(D)} ≠ 0`] },
-            ...V3.map((v, k) => ({ t: `Cambiamos la columna de ${v} por los términos independientes:`, mat: { pre: `Δ${v} =`, det: true, filas: col(k) }, m: [`Δ${v} = ${F(det3(col(k)))}`, `${v} = FRAC(${F(det3(col(k)))},${F(D)}) = ${F(s[k])}`] })),
-        ];
-        return { filas: A.map((f) => fila(f.slice(0, 3), f[3], V3)), vars: V3, sols: [s], pasosPor: (m) => (m === 'cramer' ? cramer : m === 'gauss' ? g.pasos : gEc.pasos), matriz: A, sinGrafica: true };
+        const res = resolver3(A);
+        if (!res) continue;
+        return { filas: A.map((f) => fila(f.slice(0, 3), f[3], V3)), vars: V3, sols: [s], pasosPor: res, matriz: A, planos: A, sinGrafica: true };
+    }
+};
+// Pasos de un 3×3 compatible determinado por los tres métodos; null si las cuentas se disparan
+const resolver3 = (A, previos = []) => {
+    const M = A.map((f) => f.slice(0, 3)), b = A.map((f) => f[3]), D = det3(M);
+    const g = gauss(A, V3), gEc = gauss(A, V3, true);
+    if (!D || g.A.some((f) => f.some((v) => Math.abs(v) > 200))) return null;
+    const col = (k) => M.map((f, i) => f.map((v, j) => (j === k ? b[i] : v)));
+    const cramer = [
+        { t: 'Determinante de la matriz de coeficientes (regla de Sarrus):', mat: { pre: '|A| =', det: true, filas: M }, m: [`|A| = ${F(D)} ≠ 0`] },
+        ...V3.map((v, k) => ({ t: `Cambiamos la columna de ${v} por los términos independientes:`, mat: { pre: `Δ${v} =`, det: true, filas: col(k) }, m: [`Δ${v} = ${F(det3(col(k)))}`, `${v} = FRAC(${F(det3(col(k)))},${F(D)})${esEnt(det3(col(k)) / D) && Math.abs(D) !== 1 ? ` = ${F(det3(col(k)) / D)}` : ''}`] })),
+    ];
+    return (m) => [...previos, ...(m === 'cramer' ? cramer : m === 'gauss' ? g.pasos : gEc.pasos)];
+};
+
+// ── 3×3 con paréntesis y denominadores ───────────────────────────────────────
+// Término (k/d)·(ax + by + cz + e); g = { x, y, z, c }
+const grupo3 = (g) => suma([g.x, 'x'], [g.y, 'y'], [g.z, 'z'], [g.c, '']);
+const varios3 = (g) => [g.x, g.y, g.z, g.c].filter(Boolean).length > 1;
+const escribir3 = (g, k, d, primero) => {
+    const a = Math.abs(k), P = grupo3(g);
+    let cuerpo;
+    if (d === 1) cuerpo = varios3(g) ? (a === 1 && primero && k > 0 ? P : `${a === 1 ? '' : a}(${P})`) : null;
+    else cuerpo = `FRAC(${varios3(g) && a !== 1 ? `${a}(${P})` : varios3(g) ? P : grupo3({ x: g.x * a, y: g.y * a, z: g.z * a, c: g.c * a })},${d})`;
+    if (cuerpo === null) { const v = ['x', 'y', 'z', 'c'].find((q) => g[q]); return term(k * g[v], v === 'c' ? '' : v, primero); }
+    return (primero ? (k < 0 ? MENOS : '') : k < 0 ? ` ${MENOS} ` : ' + ') + cuerpo;
+};
+const lado3 = (L, f) => L.map((t, i) => escribir3(t.g, f ? (t.k * f) / t.d : t.k, f ? 1 : t.d, i === 0)).join('') || '0';
+const termino3 = (dif) => {
+    const vars = ['x', 'y', 'z'].filter((v) => barajar(['x', 'y', 'z']).slice(0, dif === 'facil' ? 1 : pick([1, 2, 2])).includes(v) || false);
+    if (!vars.length) vars.push(pick(['x', 'y', 'z']));
+    const g = { x: 0, y: 0, z: 0, c: 0 };
+    vars.forEach((v) => { g[v] = pick([1, 1, 1, -1, 2]); });
+    if (dif !== 'facil' && Math.random() < 0.55) g.c = rNZ(-5, 5);
+    if (g[vars[0]] < 0) g[vars[0]] = -g[vars[0]];
+    if (vars.length === 1 && !g.c) g[vars[0]] = 1; // un solo término: el número va en k
+    const d = pick(dif === 'facil' ? [2, 3, 4, 1] : [2, 3, 4, 5, 6, 1]);
+    const k = d === 1 ? pick([2, 3, -2]) : pick(dif === 'dificil' ? [1, 1, -1, 2, 3, -2] : [1, 1, -1]);
+    return { k, d, g };
+};
+const gen3x3c = (dif) => {
+    for (let vuelta = 0; ; vuelta++) {
+        const s = [rInt(-4, 6), rInt(-4, 6), rInt(-4, 6)];
+        const val3 = (t) => (t.k * (t.g.x * s[0] + t.g.y * s[1] + t.g.z * s[2] + t.g.c)) / t.d;
+        const nDen = dif === 'facil' ? 2 : 3;
+        const eqs = [];
+        for (let e = 0; e < 3; e++) {
+            const conDen = e < nDen;
+            for (let it = 0; it < 80; it++) {
+                const izq = conDen ? [termino3(dif), termino3(dif), ...(dif === 'dificil' && Math.random() < 0.3 ? [termino3(dif)] : [])] : [{ k: 1, d: 1, g: { x: pick([1, 2]), y: 0, z: 0, c: 0 } }, { k: pick([1, -1, 2]), d: 1, g: { x: 0, y: 1, z: 0, c: 0 } }, { k: pick([1, -1, 3]), d: 1, g: { x: 0, y: 0, z: 1, c: 0 } }];
+                const der = conDen && dif === 'dificil' && Math.random() < 0.35 ? [termino3(dif)] : [];
+                if (izq.length + der.length > 3) continue;
+                const todos = [...izq, ...der];
+                if (todos.some((t) => t.d > 1 && (mcd(t.k, t.d) > 1 || (varios3(t.g) && mcd(mcd(t.g.x, t.g.y), mcd(t.g.z, t.g.c)) > 1)))) continue;
+                if (conDen && !todos.some((t) => t.d > 1)) continue;
+                const c = izq.reduce((q, t) => q + val3(t), 0) - der.reduce((q, t) => q + val3(t), 0);
+                if (!esEnt(c) || Math.abs(c) > 40) continue;
+                const derTot = [...der, { k: Math.round(c), d: 1, g: { x: 0, y: 0, z: 0, c: 1 } }].filter((t) => t.k || !der.length);
+                const M = todos.reduce((m, t) => mcm(m, t.d), 1);
+                const co = [0, 0, 0, 0];
+                [[izq, 1], [derTot, -1]].forEach(([L, sg]) => L.forEach((t) => ['x', 'y', 'z', 'c'].forEach((q, i) => { co[i] += (sg * t.k * t.g[q] * M) / t.d; })));
+                const n = simplificar([co[0], co[1], co[2], -co[3]]);
+                if (n.slice(0, 3).filter(Boolean).length < 2 || n.some((v) => Math.abs(v) > 40)) continue;
+                eqs.push({ M, n, txt: `${lado3(izq)} = ${lado3(derTot)}`, sinDen: `${lado3(izq, M)} = ${lado3(derTot, M)}` });
+                break;
+            }
+        }
+        if (eqs.length < 3) continue;
+        const A = barajar(eqs.map((e, i) => ({ ...e, i }))).map((e) => e);
+        const Mat = A.map((e) => e.n);
+        if (!det3(Mat.map((f) => f.slice(0, 3)))) continue;
+        const previos = [];
+        A.forEach((e, i) => { if (e.M > 1) previos.push({ t: `En la (${i + 1}) multiplicamos todo por el m.c.m. de los denominadores, ${e.M}:`, m: [e.sinDen] }); else if (e.sinDen !== e.txt) previos.push({ t: `En la (${i + 1}) quitamos paréntesis:`, m: [e.sinDen] }); });
+        previos.push({ t: 'Quitamos paréntesis, agrupamos y simplificamos. El sistema queda en forma general:', sis: Mat.map((f) => fila(f.slice(0, 3), f[3], V3)) });
+        const res = resolver3(Mat, previos);
+        if (!res) continue;
+        return { filas: A.map((e) => e.txt), vars: V3, sols: [s], pasosPor: res, matriz: Mat, planos: Mat, sinGrafica: true };
     }
 };
 
@@ -730,6 +804,7 @@ export const TIPOS_SIS = [
     { id: '2x2c', fam: 'lineales', label: '🧩 Con denominadores', corto: '2×2 con denominadores', cursos: ['2', '3', '4'], metodos: M3, gen: (d) => genMolde('2x2c', d) },
     { id: '2x2pd', fam: 'lineales', label: '🧗 Paréntesis y denominadores', corto: '2×2 con paréntesis y denominadores', cursos: ['3', '4', 'b1'], metodos: M3, gen: (d) => genMolde('2x2pd', d) },
     { id: 'grafico', fam: 'lineales', label: '📈 Método gráfico', corto: 'Método gráfico', cursos: ['2', '3', '4'] },
+    { id: '3x3c', fam: 'bach', label: '🧩 3×3 con denominadores', corto: '3×3 con paréntesis y denominadores', cursos: ['4', 'b1', 'b2'], metodos: ['gaussEc', 'gauss', 'cramer'], gen: gen3x3c },
     { id: 'clasif', fam: 'bach', label: '🏷️ Clasificar sistemas', corto: 'Clasificar sistemas', cursos: ['3', '4', 'b1', 'b2'], gen: genClasif },
     { id: '3x3', fam: 'bach', label: '🔮 3×3 (Gauss y Cramer)', corto: 'Sistemas 3×3', cursos: ['4', 'b1', 'b2'], metodos: ['gaussEc', 'gauss', 'cramer'], gen: gen3x3 },
     { id: 'param', fam: 'bach', label: '🎚️ Con parámetro m', corto: 'Discutir con parámetro', cursos: ['b1', 'b2'], gen: genParam },

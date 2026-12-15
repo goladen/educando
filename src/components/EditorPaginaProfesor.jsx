@@ -538,7 +538,7 @@ export default function EditorPaginaProfesor({ usuario, onPreview }) {
     'populares','inicio','pasapalabra','cazaburbujas','burbujas','pikatron','pikatron_2','plataformas',
     'kartinged','karting','kartinged_multi','karting_multi','carreras','racing3d','aparejados','ruleta','wordle','mathle',
     'thinkhoot','pilive','mathlive','olympiclive','olympic_live','sopa','sopa_letras',
-    'question_sender','q-sender','omninteractive','videoquizz','sintaxis','listening',
+    'question_sender','q-sender','omninteractive','videoquizz','sintaxis','lenguacastellana','lengua','listening',
     'etiquetas','etiquetame','geometrix','calculo','funciones','funciones2',
     'geometria_analitica','geometriaanalitica','ecuaciones','oca','api','admin','login','app',
   ]);

@@ -29,7 +29,7 @@ const MORADO = '#6D28D9';
 
 // ── Catálogo ─────────────────────────────────────────────────────────────────
 //  accion: { ir } → lo abre LandingGames3 · { vista } → se monta aquí · { info } → solo indica dónde está
-const BLOQUES = [
+export const BLOQUES = [
     { id: 'FICHAS', emoji: '📝', nombre: 'Fichas de ejercicios', color: '#7b1fa2', // por herramienta o por temas del curso (TemasPdf)
         desc: 'Ejercicios nuevos cada vez, con hoja de soluciones y corrección en la pizarra. Matemáticas, Lengua, Inglés, Francés, Historia, Geografía, Biología, Música, Lógica y Misterios y pasatiempos (Infantil y Primaria).' },
     { id: 'RECURSO', emoji: '🎮', nombre: 'Mis preguntas en papel', color: '#0e7490',
@@ -42,7 +42,7 @@ const BLOQUES = [
         desc: 'Plano de clase, horarios, cartas personalizadas para familias, mapas, informes de notas…' },
 ];
 
-const ITEMS = [
+export const ITEMS = [
     // ── Juegos y apps con estética propia
     { id: 'invasores', bloque: 'JUEGOS', emoji: '👾', nombre: 'Invasión Pi', estetica: 'Arcade neón (papel o pantalla negra)', color: '#0891b2',
         desc: 'Cada pregunta es un alien numerado. Con QR y código para jugar después en clase con las mismas preguntas y en el mismo orden.',
@@ -165,6 +165,10 @@ const ITEMS = [
         desc: 'Resúmenes de fórmulas a elegir (triángulos, cuadrantes, identidades, ecuaciones…) y la teoría de cada tema con ejemplos resueltos. Las fichas de ejercicios están en «Fichas de ejercicios».',
         donde: 'Math World › Trigonometría → «Resúmenes de fórmulas» o «Teoría».', etapas: ['ESO', 'Bachillerato'], materias: 'Matemáticas', accion: { ir: 'trigonometria' },
         claves: 'trigonometria seno coseno tangente formulas resumen apuntes triangulos identidades' },
+    { id: 'derivadas', bloque: 'JUEGOS', emoji: '📈', nombre: 'Derivadas: formulario', estetica: 'Formulario por bloques', color: '#ea580c',
+        desc: 'Tabla de derivadas, reglas (producto, cociente, cadena, logarítmica), recta tangente, extremos, curvatura, movimiento y optimización, a elegir. Las fichas de ejercicios (con gráficas) están en «Fichas de ejercicios».',
+        donde: 'Math World › Derivadas → «Formulario en PDF».', etapas: ['Bachillerato'], materias: 'Matemáticas', accion: { ir: 'derivadas' },
+        claves: 'derivadas derivada tabla reglas cadena tangente maximos minimos optimizacion formulario resumen bachillerato' },
     { id: 'comunidades', bloque: 'AULA', emoji: '👥', nombre: 'Comunidades', estetica: 'Horarios y documentos', color: '#1565C0',
         desc: 'Horarios y documentos del centro o del grupo descargables en PDF o PNG.',
         donde: 'Dentro de la comunidad → botón «PDF».', etapas: ['Primaria', 'ESO', 'Bachillerato'], materias: 'Centro', accion: { ir: 'comunidades' },
@@ -184,10 +188,10 @@ const ITEMS = [
 ];
 
 // Entradas de búsqueda que llevan a los otros bloques
-const ATAJOS = [
+export const ATAJOS = [
     { id: 'aFichas', bloque: 'FICHAS', emoji: '📝', nombre: 'Fichas de ejercicios (generador)', color: '#7b1fa2', accion: { bloque: 'FICHAS' },
         desc: 'Matemáticas (cálculo, fracciones, ecuaciones, geometría, estadística…), Lengua (ortografía, sintaxis…), Biología, Geografía, Música y acertijos de lógica.',
-        claves: 'mates matematicas calculo fracciones decimales dinero porcentajes divisibilidad potencias raices medidas unidades geometria trigonometria estadistica probabilidad ecuaciones sistemas polinomios funciones lengua ortografia sintaxis morfologia lexico biologia celula animales geografia paises banderas provincias musica pentagrama notas enigmic logica acertijos historia imperios civilizaciones egipto roma grecia incas aztecas mayas personajes historicos quien es quien siglos linea del tiempo frances francais conjugaison passe compose imparfait futur vocabulaire nombres syntaxe ingles english irregular verbs verbos irregulares tiempos verbales tenses present past perfect continuous idiomas misterios detective casos pasatiempos murdoku laberinto intruso series diferencias sombras parejas mensaje secreto piramide letras revueltas infantil navidad' },
+        claves: 'mates matematicas calculo fracciones decimales dinero porcentajes divisibilidad potencias raices medidas unidades geometria trigonometria derivadas estadistica probabilidad ecuaciones sistemas polinomios funciones lengua ortografia sintaxis morfologia lexico biologia celula animales geografia paises banderas provincias musica pentagrama notas enigmic logica acertijos historia imperios civilizaciones egipto roma grecia incas aztecas mayas personajes historicos quien es quien siglos linea del tiempo frances francais conjugaison passe compose imparfait futur vocabulaire nombres syntaxe ingles english irregular verbs verbos irregulares tiempos verbales tenses present past perfect continuous idiomas misterios detective casos pasatiempos murdoku laberinto intruso series diferencias sombras parejas mensaje secreto piramide letras revueltas infantil navidad' },
     { id: 'aRecurso', bloque: 'RECURSO', emoji: '🎮', nombre: 'Un recurso mío en papel', color: '#0e7490', accion: { bloque: 'RECURSO' },
         desc: 'Pasapalabra (rosco), test, preguntas abiertas, unir con flechas, sopa de letras, letras desordenadas, ruleta, línea del tiempo, etiquetas, listening… o estilo arcade.',
         claves: 'pasapalabra rosco test sopa letras unir flechas anagrama ruleta linea tiempo etiquetas listening burbujas aparejados preguntas recurso arcade' },
@@ -216,12 +220,14 @@ async function compartir(url, titulo) {
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
-export default function CentroPdf({ onExit, onIr }) {
+export default function CentroPdf({ onExit, onIr, itemInicial = null }) {
     // /pdf?tema=<id> (botón «Ver en el generador PDF» de /temas): Fichas de ejercicios › Por temas
     const [temaInicial] = useState(() => { try { return new URLSearchParams(window.location.search).get('tema'); } catch { return null; } });
-    const [bloque, setBloque] = useState(() => (temaInicial ? 'FICHAS' : null));   // null = inicio · FICHAS | RECURSO | JUEGOS | AULA
-    const [vista, setVista] = useState(null);     // herramienta montada aquí (DOCUMENTOS, INE, CUERPO, BANCO_FISICA)
-    const [busqueda, setBusqueda] = useState('');
+    // itemInicial: id de ITEMS/ATAJOS elegido en el buscador global de la portada
+    const [inicial] = useState(() => (itemInicial ? [...ATAJOS, ...ITEMS].find((i) => i.id === itemInicial) || null : null));
+    const [bloque, setBloque] = useState(() => (temaInicial ? 'FICHAS' : inicial?.accion?.bloque || null));   // null = inicio · FICHAS | RECURSO | JUEGOS | AULA
+    const [vista, setVista] = useState(() => inicial?.accion?.vista || null);     // herramienta montada aquí (DOCUMENTOS, INE, CUERPO, BANCO_FISICA)
+    const [busqueda, setBusqueda] = useState(() => (inicial?.accion?.info ? inicial.nombre : ''));
     const [aviso, setAviso] = useState('');
     const isMobile = typeof window !== 'undefined' && window.innerWidth <= 700;
 

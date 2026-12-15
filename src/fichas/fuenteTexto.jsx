@@ -3,6 +3,7 @@ import { leerNumeroEs } from '../generadorProblemasNumeros';
 import { renderMath, renderMathPartible } from '../utils/MathRender';
 import { leerNumero } from '../unidades/magnitudes.js';
 import { Llave, Paso as PasoSistema } from '../sistemas/UISistemas.jsx';
+import { parsear as parsearExpr, equivalentes } from '../derivadas/simbolico.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  FUENTES DE TEXTO para las fichas de Math World
@@ -16,7 +17,8 @@ import { Llave, Paso as PasoSistema } from '../sistemas/UISistemas.jsx';
 //    { e: enunciado, s: solución, pasos?: [..], largo?: bool,
 //      m?: enunciado en notación matemática (FRAC/SQRT/ROOT/^, ver utils/MathRender) en lugar de e,
 //      sm?: solución en notación matemática; un paso puede ser { m: '…' },
-//      r?: [{ etiqueta?, tipo: 'num'|'frac'|'texto'|'opcion'|'lista', v, unidad?, opciones?, tol? }] }
+//      r?: [{ etiqueta?, tipo: 'num'|'frac'|'texto'|'opcion'|'lista'|'expr', v, unidad?, opciones?, tol? }] }
+//      ('expr': expresión en x, v = texto que lee derivadas/simbolico.js; vale cualquier forma equivalente)
 //      ('lista': varios números en cualquier orden, separados por «;», v = [números])
 //      sis?: [filas] → sistema de ecuaciones con su llave (pre?: pregunta encima); un paso puede ser
 //      { t, m: [..], sis: [..], mat } (ver src/sistemas/) y r.tipo 'pares' son varias soluciones (x ; y)
@@ -81,6 +83,11 @@ const normalizar = (t) => String(t || '').toLowerCase().normalize('NFD').replace
     .replace(/(\d)x10/g, '$110').replace(/[·*]/g, '').replace(/,/g, '.');
 export const comprobador = (q) => (valor) => {
     if (q.tipo === 'opcion') return { ok: valor === q.v };
+    // Expresión (derivadas): vale cualquier forma equivalente
+    if (q.tipo === 'expr') {
+        if (!String(valor || '').trim()) return null;
+        try { return { ok: equivalentes(parsearExpr(q.v), parsearExpr(valor)) }; } catch { return { ok: false, nota: 'No se entiende la expresión' }; }
+    }
     if (q.tipo === 'lista') {
         const items = String(valor || '').replace(/[°º]/g, '').replace(/x\s*[₁₂₃₄]?\s*[=:]/gi, '').replace(/([−–-])\s+/g, '$1')
             .split(/[;\s]+|,(?=\s|$)/).map(t => t.trim()).filter(Boolean);

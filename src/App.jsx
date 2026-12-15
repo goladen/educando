@@ -44,6 +44,7 @@ const BingoCantor = lazy(() => import('./bingo/BingoCantor.jsx'));
 const QuizMandos = lazy(() => import('./mandos/QuizMandos.jsx'));
 const EscanerMovil = lazy(() => import('./tarjetas/EscanerMovil.jsx'));
 const CorrectorMovil = lazy(() => import('./corrector/CorrectorMovil.jsx'));
+const NuestraVida = lazy(() => import('./nuestraVida/NuestraVida.jsx'));
 const LabMicrobit = lazy(() => import('./labMicrobit/LabMicrobit.jsx'));
 const OvniAbduccion = lazy(() => import('./OvniAbduccion'));
 const RacingGame3D = lazy(() => import('./RacingGame3D'));
@@ -102,9 +103,9 @@ const RUTAS_RESERVADAS = new Set([
   'aparejados','ruleta','wordle','mathle',
   'thinkhoot','pilive','mathlive','olympiclive','olympic_live',
   'sopa','sopa_letras','question_sender','q-sender',
-  'omninteractive','videoquizz','sintaxis','listening',
+  'omninteractive','videoquizz','sintaxis','lenguacastellana','listening',
   'etiquetas','etiquetame',
-  'geometrix','trigonometria','trigonometría','calculo','calculadora','pizarras_verticales','pizarrasverticales','canguro','diagnostico','fracciones','dinero','fichas','funciones','funciones2','geometria_analitica','geometriaanalitica',
+  'geometrix','trigonometria','trigonometría','derivadas','calculo','calculadora','pizarras_verticales','pizarrasverticales','canguro','diagnostico','fracciones','dinero','fichas','funciones','funciones2','geometria_analitica','geometriaanalitica',
   'ecuaciones','oca','domino','musica',
   'algebra','polinomios','estadistica','probabilidad',
   'api','admin','login','app','join','alumno',
@@ -112,7 +113,7 @@ const RUTAS_RESERVADAS = new Set([
   'retos','conectapuntos','sudoku',
   'imperios','geografia','quienesquien','quienhistorico','pizarra','bunker','enigmic','calamar',
   'visor3d','esculpir','comic','piktboard','moneyboard','videos','sixseven','bingo','matesmandos','labmicrobit','vanila','escaperoom','ovni','conducir','carreras','aviones','esqui','exploracion','piktmatch','arco','mansion','micole','objeto3d','aula3d','escapecole','invasores','manos','avatar','orientacion','dinamicas','corrector','retosemana','phishing',
-  'comunidades','comunidad','competicion','banco','pdf','imprimir',
+  'comunidades','comunidad','competicion','banco','pdf','imprimir','nuestravida',
   'fisica',
   'math_world','primaria','feria','patio',
   'arkade',
@@ -259,6 +260,8 @@ function App() {
       // Comunidades públicas (/comunidades, /comunidad/<id>, /comunidad/<id>/curso/<cursoId>)
       if (slug === 'comunidades' || slug === 'comunidad' || slug.startsWith('comunidad/')) { setRutaPublica('comunidades'); return; }
       if (slug === 'competicion' || slug.startsWith('competicion/')) { setRutaPublica('competicion'); return; }
+      // El juego de nuestras vidas: solo por enlace (/nuestravida, /nuestravida/<id>)
+      if (slug === 'nuestravida' || slug.startsWith('nuestravida/')) { setRutaPublica('nuestravida'); return; }
       // Banco de recursos del profesorado (/banco, /banco/nuevo)
       if (slug === 'banco' || slug.startsWith('banco/')) { setRutaPublica('banco'); return; }
       if (slug && !RUTAS_RESERVADAS.has(slug) && !slug.startsWith('fisica/') && !slug.startsWith('primaria/') && !slug.startsWith('fichas/') && !slug.startsWith('calculadora/') && !slug.startsWith('alumno/')) {
@@ -490,6 +493,7 @@ function App() {
     if (correctorMovil !== null) return <Suspense fallback={null}><CorrectorMovil codigoInicial={correctorMovil} onExit={() => { setCorrectorMovil(null); window.history.pushState({}, '', '/'); }} /></Suspense>;
     if (mandoEsqui !== null) return <Suspense fallback={null}><MandoMovilEsqui codigoInicial={mandoEsqui} onExit={() => { setMandoEsqui(null); window.history.pushState({}, '', '/'); }} /></Suspense>;
     if (escanerTarjetas !== null) return <Suspense fallback={null}><EscanerMovil codigoInicial={escanerTarjetas} onExit={() => { setEscanerTarjetas(null); window.history.pushState({}, '', '/'); }} /></Suspense>;
+    if (rutaPublica === 'nuestravida') return <Suspense fallback={null}><NuestraVida /></Suspense>;
     if (rutaPublica === 'escalada') return <ClimbingHub onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />;
     if (rutaPublica === 'whoknows') return <WhoKnows onExit={() => { setRutaPublica(null); window.history.pushState({}, '', '/'); }} />;
     if (rutaPublica === 'karting_track') return <KartingTrack />;

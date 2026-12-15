@@ -17,7 +17,7 @@ const btn2 = { ...btn, background: 'rgba(255,255,255,.14)', color: '#fff' };
 const sorpresaEditable = r => ({ emoji: r.sorpresa.emoji, titulo: r.sorpresa.titulo, texto: r.sorpresa.texto, tiempo: r.sorpresa.efecto === 'tiempo', pregunta: r.sorpresa.pregunta || null });
 const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
-export default function EditorEscapeCole({ nombreClase, onCerrar, onGuardado }) {
+export default function EditorEscapeCole({ nombreClase, onCerrar, onGuardado, abrirEnvios = false }) {
     const [user, setUser] = useState(auth.currentUser);
     const [codigo, setCodigo] = useState(null); // null = cargando; '' = sin código
     const [nuevoCodigo, setNuevoCodigo] = useState('');
@@ -26,7 +26,7 @@ export default function EditorEscapeCole({ nombreClase, onCerrar, onGuardado }) 
     const [partidas, setPartidas] = useState([]), [borrando, setBorrando] = useState(null);
     const [copiado, setCopiado] = useState(false);
     const [honor, setHonor] = useState([]); // cuadro de honor de su código
-    const [verEnvios, setVerEnvios] = useState(false); // administrador: revisar los envíos
+    const [verEnvios, setVerEnvios] = useState(abrirEnvios); // administrador: revisar los envíos
 
     useEffect(() => onAuthStateChanged(auth, u => setUser(u || null)), []);
     useEffect(() => {

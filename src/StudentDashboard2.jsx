@@ -119,7 +119,7 @@ export default function StudentDashboard2({ usuario }) {
             const path = window.location.pathname.toLowerCase().replace('/', '');
             if (!path || path === 'inicio') setVistaActual('MAIN');
             else {
-                const app = APPS.find(a => a.name.toLowerCase() === path || a.id.toLowerCase() === path);
+                const app = APPS.find(a => (a.slug || a.name.toLowerCase()) === path || a.id.toLowerCase() === path);
                 if (app) setVistaActual(app.id);
             }
         };

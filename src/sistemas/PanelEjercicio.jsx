@@ -1,6 +1,6 @@
 // Un ejercicio de sistemas: enunciado, respuesta, corrección, resolución paso a paso y gráfica.
 // Lo usan el modo normal, el dual, el tirón de cuerda (competitivo, con mandos) y la partida.
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react';
 import correctSoundFile from '../assets/correct-choice-43861.mp3';
 import wrongSoundFile from '../assets/negative_beeps-6008.mp3';
 import { useMandoPregunta, LetraMando } from '../components/MandosCuerda';
@@ -8,8 +8,10 @@ import CopiarEcuacion from '../ecuaciones/CopiarEcuacion';
 import { guardarRegistroLocal } from '../utils/registrosLocales';
 import { generarSistema, pasosDe, corregir, textoSolucion, opcionesMC, metodosDe, METODO_LABEL } from './motorSistemas.js';
 import { CLASICOS } from './problemas.js';
-import { aCopiar, pick, T } from './nucleo.js';
+import { aCopiar, pick, T, fila } from './nucleo.js';
 import { EntradaSistema, GraficaSistema, Llave, Pasos, VistaSistema, tieneGrafica } from './UISistemas.jsx';
+
+const Planos3D = lazy(() => import('./Planos3D.jsx'));
 
 export const sonar = (ok) => {
     try {
@@ -52,13 +54,14 @@ export default function PanelEjercicio({
     const [terminal, setTerminal] = useState(null); // null | 'acierto' | 'revelado'
     const [verPasos, setVerPasos] = useState(false);
     const [graf, setGraf] = useState(false);
+    const [ver3d, setVer3d] = useState(false);
     const [met, setMet] = useState(metodo);
     const [progreso, setProgreso] = useState(leerProgreso);
     const mets = metodosDe(e) || [];
     const metVisto = mets.includes(met) ? met : mets[0];
     const prob = e.tipo === 'problemas';
 
-    const poner = (x) => { setE(x); setFilas(vacias(x)); setFb(null); setTerminal(null); setVerPasos(false); setGraf(false); };
+    const poner = (x) => { setE(x); setFilas(vacias(x)); setFb(null); setTerminal(null); setVerPasos(false); setGraf(false); setVer3d(false); };
     const irClasico = (i) => { idx.current = i; poner({ ...CLASICOS[i] }); };
     const siguiente = () => (clasicos ? irClasico((idx.current + 1) % CLASICOS.length) : poner(nuevo()));
     const informar = (resultado) => reportar?.({ modo: e.tipo, dificultad: e.id?.startsWith('p') && e.cat === 'clasicos' ? null : dificultad, resultado, problemaId: e.cat === 'clasicos' ? e.id : e.titulo });
@@ -176,6 +179,19 @@ export default function PanelEjercicio({
                     {e.cat === 'clasicos' && <div style={{ marginBottom: 10, overflowX: 'auto' }}><Llave filas={e.filas} size="1.15rem" /></div>}
                     <Pasos key={`${e.id}-${metVisto}`} pasos={pasos} />
                     <div style={{ marginTop: 12, background: '#e1f7ec', border: '2px solid #2ed573', borderRadius: 12, padding: '10px 14px', color: '#1b7a45', fontWeight: 700 }}>✅ {e.explicacion || textoSolucion(e)}{e.descartadas?.length ? `  (se descarta ${e.descartadas.map((s) => `(${s.map(T).join(' ; ')})`).join(', ')})` : ''}</div>
+                </div>
+            )}
+            {(terminal || (competitivo === false && fb && e.opciones)) && e.planos && (
+                <div style={{ marginTop: 12 }}>
+                    <div style={{ textAlign: 'center' }}>
+                        <button type="button" onClick={() => setVer3d((v) => !v)} style={{ background: 'none', border: 'none', color: '#6c5ce7', fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', fontSize: 15 }}>{ver3d ? '▲ Ocultar los planos' : '🧊 Ver los tres planos en 3D'}</button>
+                    </div>
+                    {ver3d && (
+                        <Suspense fallback={<div style={{ textAlign: 'center', padding: 30, color: '#6c5ce7', fontWeight: 800 }}>Cargando el visor 3D…</div>}>
+                            {e.planosNota && <div style={{ fontWeight: 800, marginBottom: 6 }}>{e.planosNota}</div>}
+                            <Planos3D A={e.planos} filas={e.planos.map((f) => fila(f.slice(0, 3), f[3], ['x', 'y', 'z']))} alto={compact ? 320 : 440} />
+                        </Suspense>
+                    )}
                 </div>
             )}
             {terminal && tieneGrafica(e) && (

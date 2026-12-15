@@ -10,8 +10,9 @@ import { CuadriculaPicto, GraficaSistema, VistaSistema, tieneGrafica } from '../
 
 const DIF = { 1: 'facil', 2: 'medio', 3: 'dificil' };
 // Claves del tema: «sistema2x2» y «problemas» ya existían en fichas guardadas
-const CLAVE = { '2x2': 'sistema2x2', '2x2p': 'parentesis', '2x2c': 'denominadores', '2x2pd': 'parentesisDenominadores', visual: 'dibujos', '3x3': 'sistema3x3', clasif: 'clasificar', param: 'parametro', nlPot: 'potencias', nlRad: 'raices', nlFrac: 'racionales', nlExp: 'exponenciales', nlLog: 'logaritmicos', problemas: 'problemas' };
+const CLAVE = { '2x2': 'sistema2x2', '2x2p': 'parentesis', '2x2c': 'denominadores', '2x2pd': 'parentesisDenominadores', visual: 'dibujos', '3x3': 'sistema3x3', '3x3c': 'sistema3x3Denominadores', clasif: 'clasificar', param: 'parametro', nlPot: 'potencias', nlRad: 'raices', nlFrac: 'racionales', nlExp: 'exponenciales', nlLog: 'logaritmicos', problemas: 'problemas' };
 const TITULO = {
+    '3x3c': 'Quita paréntesis y denominadores y resuelve los siguientes sistemas de tres incógnitas.',
     '2x2': 'Resuelve los siguientes sistemas.', '2x2p': 'Quita paréntesis y resuelve los siguientes sistemas.', '2x2c': 'Quita denominadores y resuelve los siguientes sistemas.',
     '2x2pd': 'Resuelve los siguientes sistemas con paréntesis y denominadores.', visual: '¿Cuánto vale cada dibujo? Averígualo y calcula la última línea.', '3x3': 'Resuelve los siguientes sistemas de tres incógnitas.',
     clasif: 'Clasifica los siguientes sistemas (compatible determinado, compatible indeterminado o incompatible).', param: 'Halla el valor del parámetro m que se pide en cada sistema.', nlPot: 'Resuelve los siguientes sistemas no lineales.',
@@ -49,13 +50,13 @@ const gen = (t) => (nv, cat) => {
     let e = generarSistema(t.id, dif, opc);
     // para dibujarlas a mano, rectas con solución entera y cercana
     for (let i = 0; cat === 'enun' && t.id === '2x2' && i < 200 && e.sols[0].some((v) => !Number.isInteger(v) || Math.abs(v) > 5); i++) e = generarSistema(t.id, dif);
-    const metodo = t.metodos?.includes(cat) ? cat : t.id === '3x3' ? 'gaussEc' : t.metodos ? pick(['reduccion', 'sustitucion']) : undefined;
+    const metodo = t.metodos?.includes(cat) ? cat : t.id.startsWith('3x3') ? 'gaussEc' : t.metodos ? pick(['reduccion', 'sustitucion']) : undefined;
     return apartado(e, metodo, cat === 'enun' || cat === 'sol' ? cat : 'no');
 };
 const ANCHO1 = ['visual', 'problemas'];
 const tipos = Object.fromEntries(TIPOS_SIS.filter((t) => t.gen).map((t) => [CLAVE[t.id], {
     label: t.label, titulo: TITULO[t.id], cols: t.id === 'problemas' ? 1 : 2,
-    alto: { problemas: 200, visual: 90, '3x3': 260, nlPot: 220, clasif: 110, param: 180 }[t.id] || 190,
+    alto: { problemas: 200, visual: 90, '3x3': 260, '3x3c': 300, nlPot: 220, clasif: 110, param: 180 }[t.id] || 190,
     max: ANCHO1.includes(t.id) ? 8 : 12, categorias: categoriasDe(t), gen: gen(t),
 }]));
 

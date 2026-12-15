@@ -28,6 +28,23 @@ function firmar(params, secret) {
     return createHash('sha1').update(cadena + secret).digest('hex');
 }
 
+const ID_NV = /^[A-Za-z0-9]{10,30}$/;
+
+/**
+ * Lee nuestra_vida/{id} por la API REST de Firestore (la lectura del doc es
+ * pública en las reglas). Devuelve { abierto, ownerUid } o null si no existe.
+ */
+async function leerJuegoNV(id) {
+    const key = process.env.VITE_FIREBASE_API_KEY || process.env.FIREBASE_WEB_API_KEY;
+    const proyecto = process.env.VITE_FIREBASE_PROJECT_ID || 'aprendiendo-db0b3';
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${proyecto}/databases/(default)/documents/nuestra_vida/${id}?key=${key}`);
+    if (r.status === 404) return null;
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data?.error?.message || `Firestore respondió ${r.status}`);
+    const f = data.fields || {};
+    return { abierto: f.abierto?.booleanValue === true, ownerUid: f.ownerUid?.stringValue || '' };
+}
+
 export default async function handler(req, res) {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -49,6 +66,46 @@ export default async function handler(req, res) {
         const timestamp = Math.round(Date.now() / 1000);
         const params = { allowed_formats: 'jpg,jpeg,png,webp', folder: 'comunidades', timestamp };
         return res.status(200).json({ cloud: credsImg.cloud, apiKey: credsImg.apiKey, ...params, signature: firmar(params, credsImg.secret) });
+    }
+
+    // «El juego de nuestras vidas»: los amigos suben su foto SIN sesión, solo si
+    // el juego existe y está abierto. La carpeta queda fijada en la firma.
+    if (req.body?.accion === 'firmarFotoNuestraVida') {
+        const juegoId = String(req.body.juegoId || '');
+        if (!ID_NV.test(juegoId)) return res.status(400).json({ error: 'Juego no válido.' });
+        let juego;
+        try { juego = await leerJuegoNV(juegoId); }
+        catch (e) { return res.status(500).json({ error: e.message }); }
+        if (!juego) return res.status(404).json({ error: 'Este juego no existe.' });
+        if (!juego.abierto) return res.status(403).json({ error: 'El creador ha cerrado este juego.' });
+        const credsNV = credencialesCloudinary();
+        if (!credsNV) return res.status(500).json({ error: 'Cloudinary no está configurado en el servidor.' });
+        const timestamp = Math.round(Date.now() / 1000);
+        const params = { allowed_formats: 'jpg,jpeg,png,webp', folder: `nuestravida/${juegoId}`, timestamp, transformation: 'c_limit,w_1200,h_1200' };
+        return res.status(200).json({ cloud: credsNV.cloud, apiKey: credsNV.apiKey, ...params, signature: firmar(params, credsNV.secret) });
+    }
+
+    // Borrar todas las fotos de un juego: solo su dueño.
+    if (req.body?.accion === 'borrarNuestraVida') {
+        const juegoId = String(req.body.juegoId || '');
+        if (!ID_NV.test(juegoId)) return res.status(400).json({ error: 'Juego no válido.' });
+        const idToken = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+        let usuario = null, juego = null;
+        try {
+            usuario = idToken ? await usuarioDelToken(idToken) : null;
+            if (usuario) juego = await leerJuegoNV(juegoId);
+        } catch (e) { return res.status(500).json({ error: e.message }); }
+        if (!usuario) return res.status(401).json({ error: 'Inicia sesión.' });
+        if (!juego) return res.status(200).json({ ok: true, borradas: 0 });
+        if (juego.ownerUid !== usuario.uid) return res.status(403).json({ error: 'Solo el creador puede borrar el juego.' });
+        const credsNV = credencialesCloudinary();
+        if (!credsNV) return res.status(500).json({ error: 'Cloudinary no está configurado en el servidor.' });
+        const authNV = 'Basic ' + Buffer.from(`${credsNV.apiKey}:${credsNV.secret}`).toString('base64');
+        const q = new URLSearchParams({ prefix: `nuestravida/${juegoId}/` });
+        const r = await fetch(`https://api.cloudinary.com/v1_1/${credsNV.cloud}/resources/image/upload?${q}`, { method: 'DELETE', headers: { Authorization: authNV } });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) return res.status(r.status).json({ error: data?.error?.message || 'Error de Cloudinary' });
+        return res.status(200).json({ ok: true, borradas: Object.keys(data.deleted || {}).length });
     }
 
     if (!(await exigirAdmin(req, res))) return;

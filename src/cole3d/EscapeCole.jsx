@@ -57,7 +57,7 @@ export default function EscapeCole({ onExit }) {
     const [codigoInput, setCodigoInput] = useState('');
     const [grupo, setGrupo] = useState(''), [grupoOtro, setGrupoOtro] = useState('');
     const [partida, setPartida] = useState(null), [cargandoPartida, setCargandoPartida] = useState(false), [errorGrupo, setErrorGrupo] = useState('');
-    const [editor, setEditor] = useState(false), [guardado, setGuardado] = useState('');
+    const [editor, setEditor] = useState(() => new URLSearchParams(window.location.search).has('revisar')), [guardado, setGuardado] = useState(''); // ?revisar=1: desde la campana del admin
     const [tiempoReal, setTiempoReal] = useState(0), [tiempoFin, setTiempoFin] = useState(0), [verHonor, setVerHonor] = useState(false); // tiempo con el que escaparon · ver el cuadro de honor
     const grupoFinal = grupo === 'OTRO' ? grupoOtro.trim() : grupo;
     const quedan = inicio ? Math.max(0, (MINUTOS + extra) * 60000 - (ahora - inicio) - penal) : MINUTOS * 60000;
@@ -293,7 +293,7 @@ export default function EscapeCole({ onExit }) {
             )}
 
             {verEnviar && <EnviarFraseEscape onCerrar={() => setVerEnviar(false)} />}
-            {editor && <EditorEscapeCole nombreClase={nombreClase} onCerrar={() => setEditor(false)}
+            {editor && <EditorEscapeCole nombreClase={nombreClase} abrirEnvios={new URLSearchParams(window.location.search).has('revisar')} onCerrar={() => setEditor(false)}
                 onGuardado={(c, g) => { setCfg(configEscape(g)); if (c !== codigo) { setCodigo(c); if (window.location.pathname === '/escapecole') window.history.replaceState(window.history.state, '', `/escapecole?c=${c}`); } }} />}
 
             {fase === 'reto' && reto && (

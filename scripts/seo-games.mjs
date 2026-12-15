@@ -119,6 +119,13 @@ export const GAMES = [
     nivel: 'ESO y Bachillerato', materia: 'Matemáticas',
   },
   {
+    slug: 'derivadas', emoji: '📈', color: '#ea580c',
+    h1: 'Derivadas',
+    title: 'Derivadas paso a paso: teoría, gráficas y problemas | PiKT',
+    desc: 'Calculadora de derivadas paso a paso con la regla de cada paso, teoría interactiva, recta tangente, máximos y mínimos, optimización y problemas con gráficas. Gratis y sin registro.',
+    nivel: 'Bachillerato', materia: 'Matemáticas',
+  },
+  {
     slug: 'calculo', emoji: '🧠', color: '#E91E63',
     h1: 'Cálculo mental',
     title: 'Cálculo mental con tiempo para clase | PiKT',

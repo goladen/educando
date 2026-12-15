@@ -21,7 +21,7 @@ import {
     collection, query, where, orderBy, limit, onSnapshot, doc, setDoc,
 } from 'firebase/firestore';
 
-export const CLAVES_NOTIF = ['resultados', 'preguntas', 'apps', 'compartidos', 'buzon'];
+export const CLAVES_NOTIF = ['resultados', 'preguntas', 'apps', 'compartidos', 'buzon', 'escape'];
 
 // Intereses disponibles (los mismos que usa el admin al publicar una novedad).
 // Son las materias de la vista «Por Materia» de la página principal
@@ -76,6 +76,8 @@ export default function useNotificacionesProfesor(usuario) {
     const [novedades, setNovedades] = useState([]);
     const [compartidos, setCompartidos] = useState([]);
     const [buzon, setBuzon] = useState([]);
+    const [escape, setEscape] = useState([]); // solo admin: frases y preguntas enviadas para el escape del instituto
+    const esAdmin = usuario?.email === 'goladen@gmail.com';
 
     // ── Perfil del profesor (código, vistos, intereses) ──────────────────────
     useEffect(() => {
@@ -178,6 +180,16 @@ export default function useNotificacionesProfesor(usuario) {
         })), () => setBuzon([]));
     }, [uid]);
 
+    // ── 2c. Solo admin: frases + pregunta enviadas para los regalos del escape del instituto (pendientes de aprobar)
+    useEffect(() => {
+        if (!uid || !esAdmin) { setEscape([]); return; }
+        const q = query(collection(db, 'escape_cole_envios'), where('estado', '==', 'pendiente'));
+        return onSnapshot(q, snap => setEscape(snap.docs.map(d => {
+            const x = d.data();
+            return { id: d.id, fecha: ms(x.fecha), autor: x.nombre || '', curso: x.curso || '' };
+        })), () => setEscape([]));
+    }, [uid, esAdmin]);
+
     // ── 2b. Recursos compartidos conmigo por otros profes ────────────────────
     useEffect(() => {
         if (!uid) { setCompartidos([]); return; }
@@ -218,6 +230,7 @@ export default function useNotificacionesProfesor(usuario) {
     const nuevasPreguntas = preguntas.filter(p => p.fecha > desde('preguntas'));
     const nuevasApps      = novedades.filter(n => n._ms > desde('apps') && encajaIntereses(n));
     const nuevosBuzon     = buzon.filter(b => b.fecha > desde('buzon')).sort((a, b) => b.fecha - a.fecha);
+    const nuevosEscape    = escape.filter(e => e.fecha > desde('escape')).sort((a, b) => b.fecha - a.fecha);
     const nuevosCompart   = compartidos.filter(r => r.fecha > desde('compartidos')).sort((a, b) => b.fecha - a.fecha);
 
     const marcarVisto = async (clave) => {
@@ -270,6 +283,16 @@ export default function useNotificacionesProfesor(usuario) {
             items: nuevosBuzon,   // el más reciente primero
         });
     }
+    if (nuevosEscape.length) grupos.push({
+        clave: 'escape',
+        emoji: '🎄',
+        titulo: nuevosEscape.length === 1
+            ? '1 frase nueva para el escape de Navidad'
+            : `${nuevosEscape.length} frases nuevas para el escape de Navidad`,
+        detalle: [resumenAlumnos(nuevosEscape.map(e => e.autor)), `${escape.length} pendiente${escape.length === 1 ? '' : 's'} de aprobar`].filter(Boolean).join(' · '),
+        fecha: nuevosEscape[0].fecha,
+        items: nuevosEscape,
+    });
     if (nuevosCompart.length) grupos.push({
         clave: 'compartidos',
         emoji: '🤝',

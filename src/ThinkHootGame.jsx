@@ -1,5 +1,5 @@
 ﻿import { useState, useEffect, useRef, useMemo, memo } from 'react';
-import { db } from './firebase';
+import { db, auth } from './firebase';
 import { doc, getDoc, addDoc, updateDoc, onSnapshot, increment, deleteField, collection, writeBatch } from 'firebase/firestore';
 import confetti from 'canvas-confetti';
 import QRSalaBoton from './components/QRSalaBoton';
@@ -85,6 +85,9 @@ function ThinkHootHost({ codigoSala, onExit, usuario }) {
     const [guardandoGlobal,   setGuardandoGlobal]   = useState(false);
     const [enviandoInforme,   setEnviandoInforme]   = useState(false);
     const [informeEnviado,    setInformeEnviado]     = useState(false);
+    const [pedirCodigo,       setPedirCodigo]       = useState(false);
+    const [codigoInput,       setCodigoInput]       = useState('');
+    const [errorCodigo,       setErrorCodigo]       = useState('');
 
     const [stats, setStats] = useState({ aciertos: 0, total: 0, pct: 0 });
     const [avatarMood, setAvatarMood] = useState('neutral');
@@ -461,17 +464,28 @@ function ThinkHootHost({ codigoSala, onExit, usuario }) {
         setGuardandoGlobal(false);
     };
 
-    const enviarInformeProfesor = async () => {
-        if (!usuario?.uid) return alert("Debes iniciar sesión para enviar a informes.");
+    // Sin sesión (anfitrión invitado) o sin código en el perfil: se pide el código del profesor
+    const enviarInformeProfesor = async (codigoManual) => {
         if (enviandoInforme) return;
         setEnviandoInforme(true);
+        setErrorCodigo('');
         try {
-            // Obtener el código de profesor del perfil del usuario
-            const userSnap = await getDoc(doc(db, 'users', usuario.uid));
-            const codigoProfesor = userSnap.exists() ? userSnap.data().codigoProfesor : null;
-            if (!codigoProfesor) {
-                alert("No tienes un código de profesor configurado. Ve a Informes > Configurar código.");
-                setEnviandoInforme(false); return;
+            let codigoProfesor = null;
+            if (typeof codigoManual === 'string') {
+                codigoProfesor = codigoManual.trim().toUpperCase();
+                if (!codigoProfesor) { setErrorCodigo('Escribe el código del profesor.'); setEnviandoInforme(false); return; }
+                const codSnap = await getDoc(doc(db, 'codigos_profesor', codigoProfesor));
+                if (!codSnap.exists()) { setErrorCodigo('Código no encontrado.'); setEnviandoInforme(false); return; }
+            } else {
+                // Solo se lee el perfil con sesión real (las reglas no dejan leer users sin sesión)
+                const uidReal = auth.currentUser?.uid;
+                if (uidReal) {
+                    try {
+                        const userSnap = await getDoc(doc(db, 'users', uidReal));
+                        codigoProfesor = userSnap.exists() ? (userSnap.data().codigoProfesor || null) : null;
+                    } catch (e) { codigoProfesor = null; }
+                }
+                if (!codigoProfesor) { setPedirCodigo(true); setEnviandoInforme(false); return; }
             }
 
             const resFinales = gameData.resultadosFinales || {};
@@ -500,8 +514,12 @@ function ThinkHootHost({ codigoSala, onExit, usuario }) {
             });
 
             setInformeEnviado(true);
-            alert(`✅ Informe enviado a tu sección de Informes (${listaJugadores.length} jugadores).`);
-        } catch (e) { alert("Error al enviar informe: " + e.message); }
+            setPedirCodigo(false);
+            alert(`✅ Informe enviado a la sección de Informes de ${codigoProfesor} (${listaJugadores.length} jugadores).`);
+        } catch (e) {
+            if (typeof codigoManual === 'string') setErrorCodigo('Error al enviar: ' + e.message);
+            else alert("Error al enviar informe: " + e.message);
+        }
         setEnviandoInforme(false);
     };
 
@@ -818,7 +836,7 @@ function ThinkHootHost({ codigoSala, onExit, usuario }) {
                         <div style={{ display: 'flex', gap: 15, marginTop: 30, flexWrap: 'wrap', justifyContent: 'center' }}>
                             {!informeEnviado ? (
                                 <button className="btn-save-global"
-                                    onClick={enviarInformeProfesor}
+                                    onClick={() => enviarInformeProfesor()}
                                     disabled={enviandoInforme}
                                     style={{ background: enviandoInforme ? '#555' : '#9C27B0' }}>
                                     <Send size={20} /> {enviandoInforme ? 'Enviando…' : 'Enviar a Informes'}
@@ -833,6 +851,28 @@ function ThinkHootHost({ codigoSala, onExit, usuario }) {
                             </button>
                             <button className="btn-exit-big" onClick={onExit}>Cerrar Sala</button>
                         </div>
+                        {pedirCodigo && !informeEnviado && (
+                            <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', zIndex: 10000, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                                <div style={{ background: '#1e272e', border: '1px solid rgba(255,255,255,0.15)', borderRadius: 20, width: '92%', maxWidth: 380, padding: '26px 28px', color: 'white', fontFamily: "'Segoe UI',sans-serif", textAlign: 'left' }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                                        <h3 style={{ margin: 0, fontSize: '1.05rem', color: '#f1c40f' }}>📤 Enviar a Informes</h3>
+                                        <button onClick={() => setPedirCodigo(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#aaa', fontSize: '1.2rem' }}>✕</button>
+                                    </div>
+                                    <p style={{ margin: '0 0 12px', fontSize: '0.85rem', color: '#ccc' }}>Escribe el código del profesor que recibirá los resultados de los {jugadores.length} jugadores.</p>
+                                    <input value={codigoInput} onChange={e => setCodigoInput(e.target.value.toUpperCase())}
+                                        onKeyDown={e => { if (e.key === 'Enter') enviarInformeProfesor(codigoInput); }}
+                                        placeholder="Ej: PROF01" maxLength={10} autoFocus
+                                        style={{ padding: '9px 12px', borderRadius: 9, border: '1.5px solid rgba(255,255,255,0.15)', background: 'rgba(255,255,255,0.08)', color: 'white', fontSize: '1rem', outline: 'none', width: '100%', boxSizing: 'border-box', letterSpacing: 2, fontWeight: 700 }} />
+                                    {errorCodigo && <div style={{ color: '#e74c3c', fontSize: '0.8rem', marginTop: 8 }}>⚠ {errorCodigo}</div>}
+                                    <div style={{ display: 'flex', gap: 9, marginTop: 14 }}>
+                                        <button onClick={() => setPedirCodigo(false)} style={{ flex: 1, padding: 10, borderRadius: 10, border: '1px solid rgba(255,255,255,0.2)', background: 'transparent', cursor: 'pointer', color: 'white' }}>Cancelar</button>
+                                        <button onClick={() => enviarInformeProfesor(codigoInput)} disabled={enviandoInforme} style={{ flex: 2, padding: 10, borderRadius: 10, border: 'none', background: enviandoInforme ? '#555' : 'linear-gradient(135deg,#3498db,#2980b9)', color: 'white', fontWeight: 700, cursor: enviandoInforme ? 'default' : 'pointer' }}>
+                                            {enviandoInforme ? 'Enviando…' : '📤 Enviar'}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 )}
             </div>
@@ -1889,6 +1929,10 @@ const EstilosThinkHoot = () => (
         .bloque-azul { background: #3498db; padding: 10px 20px; border-radius: 10px; font-weight: bold; }
         .input-hueco-amarillo { background: #f1c40f; color: #2c3e50; border: none; padding: 10px; border-radius: 10px; font-weight: bold; font-size: 1.5rem; width: 150px; text-align: center; }
         
+        /* Tarjeta de pregunta (antes dependía de estilos de otros juegos cargados: en el móvil salía letra oscura sobre fondo oscuro) */
+        .question-card { background: #1a1a1a; padding: 25px; border-radius: 15px; text-align: center; color: white; width: 90%; max-width: 600px; animation: popIn 0.3s; box-shadow: 0 10px 30px rgba(0,0,0,0.4); box-sizing: border-box; }
+        .question-card h2 { color: white; font-size: 1.6rem; margin-bottom: 10px; }
+
         .presentation-card { background: #2c3e50; border: 4px solid #3498db; padding: 20px; border-radius: 20px; text-align: center; margin: auto; }
         .p-top { font-family: 'Righteous'; color: #f1c40f; font-size: 2.5rem; margin-bottom: 20px; }
         .p-bottom { font-family: 'Roboto'; color: white; font-size: 1.5rem; margin-top: 20px; font-weight: bold; }

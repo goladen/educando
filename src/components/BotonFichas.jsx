@@ -1,4 +1,5 @@
 import React, { useState, lazy, Suspense } from 'react';
+import { OrigenFichasCtx } from '../fichas/guardarFichaSinSesion';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Botón «🖨️ Fichas para imprimir» para usar DENTRO de una herramienta.
@@ -33,6 +34,8 @@ export default function BotonFichas({ materia = null, tema = null, app = null, c
             </button>}
             {abierto && (
                 <div style={{ position: 'fixed', inset: 0, zIndex: 9000, background: '#eef2f7', overflowY: 'auto', padding: 15, boxSizing: 'border-box', fontFamily: "'Segoe UI', Tahoma, sans-serif", textAlign: 'left' }}>
+                    {/* Origen: para volver a abrir este centro si se entra con Google al guardar */}
+                    <OrigenFichasCtx.Provider value={{ materia, tema, app }}>
                     <Suspense fallback={<div style={{ textAlign: 'center', color, fontWeight: 800, padding: 40 }}>Cargando fichas…</div>}>
                         {FichasApp
                             ? <FichasApp isMobile={isMobile} fichaPublicaId={fichaPublicaId} nuevaInicial={nuevaInicial} onSalir={cerrar} />
@@ -40,6 +43,7 @@ export default function BotonFichas({ materia = null, tema = null, app = null, c
                                 ? <FichasMaterias materia={materia} coleccion={coleccion} isMobile={isMobile} fichaPublicaId={fichaPublicaId} nuevaInicial={nuevaInicial} onSalir={cerrar} />
                                 : <FichasMathWorld tema={tema} coleccion={coleccion} isMobile={isMobile} fichaPublicaId={fichaPublicaId} nuevaInicial={nuevaInicial} onSalir={cerrar} />}
                     </Suspense>
+                    </OrigenFichasCtx.Provider>
                 </div>
             )}
         </>

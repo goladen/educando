@@ -11,6 +11,7 @@ import {
 } from 'firebase/firestore';
 import { PASOS, INSTRUMENTOS_SEQ } from '../musicUtils';
 import { ProgresoClase, TarjetaTemas } from '../temas/InformesTemas';
+import { TarjetaFichaEnviada, TIPO_FICHA_ENVIADA } from '../fichas/guardarFichaSinSesion';
 const ComicInformeCard = React.lazy(() => import('../comic/ComicInformeCard'));
 const PhishingInformeCard = React.lazy(() => import('../phishing/PhishingInformeCard'));
 import {
@@ -602,6 +603,8 @@ export default function InformesJuegos({ usuario, googleToken }) {
                                         onBuscarJugador={setBusquedaJugador}
                                     />
                                 );
+                                // Ficha PDF que el profe se ha enviado con su código (sin sesión): guardarla en sus fichas
+                                if (tipo === TIPO_FICHA_ENVIADA) return <TarjetaFichaEnviada key={inf.id} inf={inf} onHecho={() => cargar()} />;
                                 if (tipo === 'MINIAPP') return (
                                     <MiniAppCard
                                         key={inf.id} inf={inf}

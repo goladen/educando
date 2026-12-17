@@ -47,7 +47,9 @@ export default function PAU({ onExit, grupo = 'mates', asigInicial }) {
     const previo = leer(LS);
     const ejUrl = useMemo(() => { const r = ejercicioPorId(param('ej') || ''); return r && deGrupo(r.ex.asig) ? r : null; }, []); // eslint-disable-line react-hooks/exhaustive-deps
     const [asig, setAsig] = useState(ejUrl?.ex.asig || deGrupo(asigInicial) || deGrupo(param('asig')) || deGrupo(previo.asig) || asigs[0].id);
-    const [vista, setVista] = useState(ejUrl ? 'ejercicio' : param('vista') === 'pdf' ? 'pdf' : 'inicio');
+    // En «todas» (Herramientas de clase) se empieza eligiendo la asignatura con una tarjeta para cada una.
+    const conPortada = grupo === 'todas';
+    const [vista, setVista] = useState(ejUrl ? 'ejercicio' : param('vista') === 'pdf' ? 'pdf' : (conPortada && !deGrupo(asigInicial) && !deGrupo(param('asig'))) ? 'asignaturas' : 'inicio');
     const [exId, setExId] = useState(ejUrl?.ex.id || '');
     const [bloque, setBloque] = useState('');
     const [ejId, setEjId] = useState(ejUrl?.ej.id || '');
@@ -77,12 +79,13 @@ export default function PAU({ onExit, grupo = 'mates', asigInicial }) {
         try { await navigator.clipboard.writeText(url); setCopiado(true); setTimeout(() => setCopiado(false), 1800); } catch { window.prompt?.('Copia el enlace:', url); }
     };
     const volver = () => {
-        if (vista === 'inicio') return onExit?.();
+        if (vista === 'asignaturas' || (vista === 'inicio' && !conPortada)) return onExit?.();
+        if (vista === 'inicio') return setVista('asignaturas');
         if (vista === 'ejercicio' && contexto) { if (contexto.tipo === 'examen') { setExId(contexto.id); setVista('examen'); } else { setBloque(contexto.id); setVista('tipo'); } return; }
         setVista('inicio');
     };
 
-    const TIT = { inicio: `🎓 ${G.titulo}`, examen: `📄 ${A.corto} · ${nombreExamen(ex)}`, tipo: `${bloqueDe(bloque).emoji} ${bloqueDe(bloque).nombre}`, ejercicio: '✏️ Ejercicio PAU', simulacro: '⏱️ Simulacro', pdf: '🖨️ PAU en PDF' };
+    const TIT = { asignaturas: `🎓 ${G.titulo}`, inicio: `🎓 ${G.titulo}`, examen: `📄 ${A.corto} · ${nombreExamen(ex)}`, tipo: `${bloqueDe(bloque).emoji} ${bloqueDe(bloque).nombre}`, ejercicio: '✏️ Ejercicio PAU', simulacro: '⏱️ Simulacro', pdf: '🖨️ PAU en PDF' };
 
     const selectorAsig = (
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
@@ -91,6 +94,15 @@ export default function PAU({ onExit, grupo = 'mates', asigInicial }) {
     );
 
     const cuerpo = () => {
+        if (vista === 'asignaturas') return (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 12 }}>
+                {asigs.map((a) => {
+                    const ne = examenesDe(a.id).length;
+                    const nj = todosEjercicios(a.id).length;
+                    return <Tarjeta key={a.id} emoji={a.emoji} color={a.color} titulo={`PAU ${a.nombre}`} texto={`${ne} ${ne === 1 ? "examen" : "exámenes"} · ${nj} ejercicios con solución, criterios, simulacro de 90 minutos y PDF.`} onClick={() => { setAsig(a.id); setVista('inicio'); }} />;
+                })}
+            </div>
+        );
         if (vista === 'pdf') return <PdfPAU asigInicial={asig} grupo={grupo} />;
         if (vista === 'simulacro') return <Simulacro key={ex.id} ex={ex} onSalir={() => setVista('examen')}
             selector={<div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{exs.map((e) => <button key={e.id} onClick={() => setExId(e.id)} style={chip(ex.id === e.id, A.color)}>{nombreExamen(e)}</button>)}</div>} />;
@@ -195,12 +207,12 @@ export default function PAU({ onExit, grupo = 'mates', asigInicial }) {
         <div style={{ minHeight: '100vh', background: `linear-gradient(180deg,${A.fondo || '#e0e7ff'} 0%,#f8fafc 260px)`, padding: '16px 14px 70px', boxSizing: 'border-box', fontFamily: "'Segoe UI', Tahoma, sans-serif", color: '#0f172a', textAlign: 'left' }}>
             <div style={{ maxWidth: 1000, margin: '0 auto' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14, flexWrap: 'wrap' }}>
-                    <button onClick={volver} style={{ padding: '8px 16px', borderRadius: 999, border: '1.5px solid #cbd5e1', background: 'white', fontWeight: 800, cursor: 'pointer', color: '#334155', fontFamily: 'inherit' }}>← {vista === 'inicio' ? 'Volver' : 'Atrás'}</button>
+                    <button onClick={volver} style={{ padding: '8px 16px', borderRadius: 999, border: '1.5px solid #cbd5e1', background: 'white', fontWeight: 800, cursor: 'pointer', color: '#334155', fontFamily: 'inherit' }}>← {vista === 'asignaturas' || (vista === 'inicio' && !conPortada) ? 'Volver' : 'Atrás'}</button>
                     <div>
                         <h1 style={{ margin: 0, fontSize: '1.6rem', color: A.color }}>{TIT[vista]}</h1>
-                        {vista === 'inicio' && <div style={{ color: '#64748b', fontWeight: 600 }}>Aragón · 2.º Bachillerato · entender, practicar y cronometrar los ejercicios reales</div>}
+                        {(vista === 'inicio' || vista === 'asignaturas') && <div style={{ color: '#64748b', fontWeight: 600 }}>Aragón · 2.º Bachillerato · entender, practicar y cronometrar los ejercicios reales</div>}
                     </div>
-                    {vista !== 'inicio' && <button onClick={() => setVista('inicio')} style={{ ...chip(false, A.color), marginLeft: 'auto' }}>🏠 Inicio PAU</button>}
+                    {vista !== 'inicio' && vista !== 'asignaturas' && <button onClick={() => setVista('inicio')} style={{ ...chip(false, A.color), marginLeft: 'auto' }}>🏠 Inicio PAU</button>}
                 </div>
                 {cuerpo()}
             </div>

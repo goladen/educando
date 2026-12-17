@@ -15,6 +15,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { crearVREsqui } from './vrEsqui';
 
 export const COLORES_JUGADOR = ['#1e88e5', '#e53935', '#43a047', '#fb8c00'];
 export const ANCHO_PUERTA = 5.2;     // distancia entre los dos paneles de una puerta (m)
@@ -846,7 +847,7 @@ export function crearDescenso(cont, op = {}, cb = {}) {
         return { m, pos, n, fase: Math.random() * 10 };
     });
     function pasoNevada(k, dt, tiempo) {
-        const N = nevadas[k], c = jugadores[k].cam.position, P = N.pos;
+        const N = nevadas[k], c = vr?.activo && k === 0 ? vr.centro() : jugadores[k].cam.position, P = N.pos;
         for (let i = 0; i < N.n; i++) {
             const o = i * 3;
             P[o + 1] -= (0.9 + (i % 7) * 0.12) * dt;
@@ -859,6 +860,12 @@ export function crearDescenso(cont, op = {}, cb = {}) {
         }
         N.m.geometry.attributes.position.needsUpdate = true;
     }
+
+    // ── Gafas VR (Meta Quest): solo con 1 esquiador ──
+    const vr = nJug === 1 ? crearVREsqui(renderer, escena, jugadores[0].cam, {
+        onCambio: (on) => { tAnterior = performance.now(); if (!on) setTimeout(redimensionar, 0); cb.onVR?.(on); },
+        onBoton: (i) => cb.onBotonVR?.(i),
+    }) : null;
 
     // ── Posprocesado (1 jugador, calidad alta): bloom suave ──
     let composer = null, bloom = null;
@@ -930,6 +937,8 @@ export function crearDescenso(cont, op = {}, cb = {}) {
         const M = MAPAS[p.j];
         let giro = (algunaDe(M.der) ? 1 : 0) - (algunaDe(M.izq) ? 1 : 0), agachar = algunaDe(M.agach) ? 1 : 0, frenar = algunaDe(M.freno) ? 1 : 0;
         if (p.tactil.activo) { giro = clamp(giro + p.tactil.giro, -1, 1); frenar = Math.max(frenar, p.tactil.frenar || 0); agachar = Math.max(agachar, p.tactil.agachar || 0); }
+        const xr = p.j === 0 ? vr?.entrada() : null; // mandos de las gafas
+        if (xr) { giro = clamp(giro + xr.giro, -1, 1); agachar = Math.max(agachar, xr.agachar); frenar = Math.max(frenar, xr.frenar); }
         if (p.auto) { const a = p.auto(p); giro = a.giro; agachar = a.agachar || 0; frenar = 0; }
         // en táctil se agacha solo cuando va recto un rato
         if (p.tactil.activo && !agachar && !p.tactil.joystick) agachar = Math.abs(giro) < 0.15 ? 1 : 0;
@@ -1065,6 +1074,7 @@ export function crearDescenso(cont, op = {}, cb = {}) {
     // ── Cámara de persecución ──
     function pasoCamara(p, dt) {
         const cam = p.cam;
+        if (vr?.activo && p.j === 0) return; // en VR la cámara va en la plataforma
         if (p.camLibre) { const [dx, dy, dz] = p.camLibre; cam.position.set(p.x + dx, p.y + dy, p.z + dz); cam.lookAt(p.x, p.y + 0.35, p.z); return; }
         const lenta = p.escala < 0.7;
         p.camYaw += (p.yaw * 0.55 - p.camYaw) * Math.min(1, dt * 2.5);
@@ -1144,6 +1154,7 @@ export function crearDescenso(cont, op = {}, cb = {}) {
         return [[0, h2, W / 2, h2], [W / 2, h2, W / 2, h2], [0, 0, W / 2, h2], [W / 2, 0, W / 2, h2]];
     }
     function redimensionar() {
+        if (renderer.xr.isPresenting) return; // en las gafas el tamaño lo pone WebXR
         const w = cont.clientWidth || window.innerWidth, h = cont.clientHeight || window.innerHeight;
         tamVista.w = w; tamVista.h = h;
         renderer.setSize(w, h, false);
@@ -1176,13 +1187,13 @@ export function crearDescenso(cont, op = {}, cb = {}) {
         if (tRapido > 5 && pr < prMax) { pr = Math.min(prMax, pr + 0.1); renderer.setPixelRatio(pr); composer?.setPixelRatio(pr); redimensionar(); tRapido = 0; }
     }
 
-    let tAnterior = performance.now(), tEstado = 0;
+    let tAnterior = performance.now(), tEstado = 0, dtVR = 1 / 60;
     function bucle() {
         const ahora = performance.now();
         const dtReal = Math.min(0.05, (ahora - tAnterior) / 1000); tAnterior = ahora;
         if (!pausado) paso(dtReal);
-        render();
-        adaptar(dtReal);
+        dtVR = dtReal; render();
+        if (!vr?.activo) adaptar(dtReal);
         tEstado += dtReal;
         if (tEstado > 0.1) { tEstado = 0; emitirEstado(); }
     }
@@ -1262,6 +1273,14 @@ export function crearDescenso(cont, op = {}, cb = {}) {
         if (tFinTodos != null) { tFinTodos -= dtReal; if (tFinTodos <= 0 && !finEnviado) { finEnviado = true; fase = 'fin'; cb.onFin?.(resultado()); } }
     }
     function render() {
+        if (vr?.activo) { // gafas: una sola vista, sin posprocesado
+            const p = jugadores[0];
+            vr.actualizar(p, dtVR, altura, { ...estJ(p), cuenta: fase === 'cuenta' ? Math.max(0, Math.ceil(tCuenta)) : null });
+            cielo.position.copy(vr.centro()); encuadrarSombra(p);
+            matSpray.uniforms.uEscala.value = 800;
+            renderer.render(escena, p.cam);
+            return;
+        }
         const vs = vistas();
         jugadores.forEach((p, j) => {
             const [x, y, w, h] = vs[j];
@@ -1280,7 +1299,11 @@ export function crearDescenso(cont, op = {}, cb = {}) {
     function emitirEstado() {
         cb.onEstado?.({
             fase, cierre: cierreEn != null ? Math.ceil(cierreEn) : null, calidad, pr: Math.round(pr * 100) / 100,
-            jugadores: jugadores.map(p => ({
+            jugadores: jugadores.map(estJ),
+        });
+    }
+    function estJ(p) {
+        return {
                 nombre: p.nombre, color: p.color, kmh: Math.round(p.v * 3.6), tiempo: Math.max(0, p.t + p.penal), penal: p.penal,
                 puntos: p.puntos, combo: p.combo, aciertos: p.aciertos, fallos: p.fallos, caidas: p.caidas,
                 puerta: Math.min(p.puertaSig, puertas.length), total: puertas.length, vidas: p.vidas, eliminado: p.eliminado,
@@ -1289,8 +1312,7 @@ export function crearDescenso(cont, op = {}, cb = {}) {
                 distPuerta: p.puertaSig < puertas.length ? Math.max(0, Math.round(p.z - puertas[p.puertaSig].z)) : null,
                 sigEsPregunta: p.puertaSig < puertas.length && esPregunta(p.puertaSig),
                 aire: p.aire, distSalto: (() => { const S = relieve.saltos.find(q => q.z < p.z); return S ? Math.round(p.z - S.z) : null; })(),
-            })),
-        });
+        };
     }
     renderer.setAnimationLoop(bucle);
 
@@ -1318,8 +1340,17 @@ export function crearDescenso(cont, op = {}, cb = {}) {
         despertarAudio() { iniciarAudio(); audio?.c.resume?.(); },
         pausar(on) { pausado = !!on; tAnterior = performance.now(); if (audio) audio.master.gain.value = on || !sonidoOn ? 0 : 0.9; },
         rendirse() { jugadores.forEach(p => { if (!p.terminado) { p.terminado = true; p.eliminado = true; } }); comprobarFin(); },
+        /** Gafas VR (Meta Quest): solo con 1 esquiador. */
+        async soportaVR() { return !!vr && vr.soportaVR(); },
+        entrarVR: () => vr?.entrar(),
+        salirVR: () => vr?.salir(),
+        enVR: () => !!vr?.activo,
+        mostrarPreguntaVR: (q, limite) => vr?.mostrarPregunta(q, limite),
+        marcarRespuestaVR: (i, correcta) => vr?.marcarRespuesta(i, correcta),
+        avisoVR: (t, color) => vr?.aviso(t, color),
+        _simularVR: (on = true) => vr?.simular(on),
         destruir() {
-            renderer.setAnimationLoop(null); ro.disconnect();
+            vr?.liberar(); renderer.setAnimationLoop(null); ro.disconnect();
             window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); window.removeEventListener('blur', blur);
             try { audio?.c.close(); } catch { /* */ }
             escena.traverse(o => { if (o.geometry) o.geometry.dispose(); const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; ms.forEach(m => { Object.values(m).forEach(v => { if (v && v.isTexture) v.dispose(); }); m.dispose(); }); });

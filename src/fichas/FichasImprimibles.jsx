@@ -8,6 +8,7 @@ import { collection, doc, setDoc, getDoc, getDocs, deleteDoc, query, where, limi
 import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from 'firebase/auth';
 import { sonidoCorrecto, sonidoIncorrecto, despertarAudio } from '../utils/sonidosFeedback';
 import Encajar from './Encajar';
+import { OrigenFichasCtx, guardarPendiente, leerPendiente, borrarPendiente, enviarConCodigo, ModalGuardarSinSesion } from './guardarFichaSinSesion';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  FICHAS IMPRIMIBLES (motor común) — el profesor compone una ficha con
@@ -732,21 +733,26 @@ function FichasApp({ motor, isMobile, onSalir, fichaPublicaId = null, nuevaInici
     const COLECCION = motor.coleccion;
     const soloEditor = nuevaInicial && !fichaPublicaId;
     const colInicial = coleccion && (motor.catalogo || []).find(x => x.id === coleccion);
-    const [vista, setVista] = useState(fichaPublicaId ? 'PUBLICA' : soloEditor ? 'EDITOR' : 'LISTA'); // LISTA | EDITOR | PIZARRA | PUBLICA
+    // Ficha que se estaba haciendo sin sesión antes de entrar con Google: se recupera y se guarda sola
+    const origen = useContext(OrigenFichasCtx);
+    const [pendiente] = useState(() => (fichaPublicaId ? null : leerPendiente(motor.coleccion)));
+    const [sinSesion, setSinSesion] = useState(false); // ventana «Guardar la ficha» sin sesión
+    const [vista, setVista] = useState(fichaPublicaId ? 'PUBLICA' : (soloEditor || pendiente) ? 'EDITOR' : 'LISTA'); // LISTA | EDITOR | PIZARRA | PUBLICA
     const [meta, setMeta] = useState(null);      // ficha pública: { uid, autor, actualizada } | { error }
     const [enlace, setEnlace] = useState(null);  // { id, titulo } → modal del enlace público
     const [visor, setVisor] = useState(null);    // { url, archivo } → visor del PDF
     const [user, setUser] = useState(() => auth.currentUser);
     const [fichas, setFichas] = useState([]);
     const [cargando, setCargando] = useState(false);
-    const [ficha, setFicha] = useState(() => (soloEditor ? (colInicial ? fichaDeColeccion(motor, colInicial) : fichaVacia(motor)) : null));
+    const [ficha, setFicha] = useState(() => (pendiente ? pendiente.ficha : soloEditor ? (colInicial ? fichaDeColeccion(motor, colInicial) : fichaVacia(motor)) : null));
     const [aviso, setAviso] = useState('');
     const [guardando, setGuardando] = useState(false);
     const [pdf, setPdf] = useState(null); // null | 'alumno' | 'soluciones'
     const [volverA, setVolverA] = useState('LISTA');
     const hojaRef = useRef(null);
 
-    useEffect(() => onAuthStateChanged(auth, u => setUser(u)), []);
+    const [authListo, setAuthListo] = useState(false);
+    useEffect(() => onAuthStateChanged(auth, u => { setUser(u); setAuthListo(true); }), []);
 
     // Fichas antiguas de una sola herramienta (motor.legacy): se les añade la fuente
     const conFuente = (datos, fuente) => (!fuente ? datos : {
@@ -870,21 +876,38 @@ function FichasApp({ motor, isMobile, onSalir, fichaPublicaId = null, nuevaInici
 
     const avisar = (t) => { setAviso(t); setTimeout(() => setAviso(a => (a === t ? '' : a)), 3500); };
 
+    // Campos del documento de una ficha (sin uid ni autor): también para enviarla con el código de profesor
+    const camposDoc = (datos) => ({
+        titulo: datos.titulo || motor.tituloFicha,
+        solucionesPublicas: datos.solucionesPublicas !== false,
+        publica: datos.publica !== false, // aparece en la galería pública de fichas
+        ...(motor.fuentes ? metadatos(datos) : {}), // etapa, curso y temas para los filtros
+        nEjercicios: datos.ejercicios.length,
+        nApartados: datos.ejercicios.reduce((s, e) => s + e.apartados.length, 0),
+        datos: JSON.stringify(datos),
+    });
+
+    // Sin sesión: entrar con Google (la ficha espera en el navegador) o enviármela con mi código
+    const entrarYGuardar = async () => {
+        guardarPendiente(COLECCION, origen, { ...ficha, id: null });
+        setSinSesion(false);
+        await login();
+        // Si se cancela el login, la ficha sigue aquí; si se entra, la portada se cambia por
+        // el panel del profesor y la recupera la siguiente FichasApp de esta colección
+        if (!auth.currentUser) borrarPendiente();
+    };
+    const enviarFicha = (codigo) => enviarConCodigo({ codigo, coleccion: COLECCION, abrir: origen, campos: camposDoc({ ...ficha, id: null }) });
+
     const guardar = async () => {
-        if (!user) { await login(); return; }
+        if (!user) { setSinSesion(true); return; }
         setGuardando(true);
         try {
             const id = ficha.id || doc(collection(db, COLECCION)).id;
             const datos = { ...ficha, id };
             await setDoc(doc(db, COLECCION, id), {
                 // El documento se puede leer con el enlace público: no se guarda el correo
-                uid: user.uid, autor: user.displayName || 'Profesor/a', titulo: ficha.titulo || motor.tituloFicha,
-                solucionesPublicas: ficha.solucionesPublicas !== false,
-                publica: ficha.publica !== false, // aparece en la galería pública de fichas
-                ...(motor.fuentes ? metadatos(ficha) : {}), // etapa, curso y temas para los filtros
-                nEjercicios: ficha.ejercicios.length,
-                nApartados: ficha.ejercicios.reduce((s, e) => s + e.apartados.length, 0),
-                datos: JSON.stringify(datos), actualizada: new Date(),
+                uid: user.uid, autor: user.displayName || 'Profesor/a',
+                ...camposDoc(datos), actualizada: new Date(),
                 ...(ficha.id ? {} : { creada: new Date() }),
             }, { merge: true });
             setFicha(datos);
@@ -894,6 +917,15 @@ function FichasApp({ motor, isMobile, onSalir, fichaPublicaId = null, nuevaInici
         } catch (e) { setAviso('❌ No se pudo guardar: ' + e.message); }
         setGuardando(false);
     };
+
+    // Ficha recuperada tras entrar con Google: se guarda sola. Si al final no hay sesión, se queda en el editor.
+    const autoGuardada = useRef(false);
+    useEffect(() => {
+        if (!pendiente || autoGuardada.current || !authListo) return;
+        autoGuardada.current = true;
+        borrarPendiente();
+        if (user) guardar();
+    }, [authListo, user]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const borrar = async (f) => {
         if (!window.confirm(`¿Eliminar la ficha «${f.titulo}»?`)) return;
@@ -963,6 +995,7 @@ function FichasApp({ motor, isMobile, onSalir, fichaPublicaId = null, nuevaInici
             {enlace && <ModalEnlace id={enlace.id} titulo={enlace.titulo} conSoluciones={enlace.conSoluciones} onClose={() => setEnlace(null)} />}
             {visor && <VisorPdf url={visor.url} archivo={visor.archivo} onClose={() => setVisor(null)} />}
             {pdf && ficha && <HojaImprimible ref={hojaRef} ficha={ficha} soluciones={pdf === 'soluciones'} />}
+            {sinSesion && <ModalGuardarSinSesion onEntrar={entrarYGuardar} onEnviar={enviarFicha} onCerrar={() => setSinSesion(false)} />}
         </>
     );
 
@@ -1137,7 +1170,7 @@ function FichasApp({ motor, isMobile, onSalir, fichaPublicaId = null, nuevaInici
 
             {/* Acciones */}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', marginBottom: 14, position: 'sticky', top: 6, zIndex: 5, background: '#f3e5f5ee', padding: '8px 4px', borderRadius: 16 }}>
-                <button onClick={guardar} disabled={guardando} style={btn('#27ae60')}>{guardando ? 'Guardando…' : user ? '💾 Guardar' : '🔐 Entrar con Google para guardar'}</button>
+                <button onClick={guardar} disabled={guardando} style={btn('#27ae60')}>{guardando ? 'Guardando…' : '💾 Guardar'}</button>
                 <button onClick={() => descargar('alumno')} disabled={!!pdf} style={btn('#c0392b')}>{pdf === 'alumno' ? 'Generando…' : '📄 PDF alumno'}</button>
                 <button onClick={() => descargar('soluciones')} disabled={!!pdf} style={btn('#c0392b', false)}>{pdf === 'soluciones' ? 'Generando…' : '📄 PDF soluciones'}</button>
                 <button onClick={() => { setVolverA('EDITOR'); setVista('PIZARRA'); }} style={btn('#3498db')}>🖥️ Modo pizarra</button>

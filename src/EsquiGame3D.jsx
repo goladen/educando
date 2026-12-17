@@ -484,12 +484,17 @@ function Descenso({ config, preguntas, fuente, fantasmas = [], nombres, colores,
     const hist = useRef(Array.from({ length: 4 }, () => []));
     const finRef = useRef(false);
     const [cargando, setCargando] = useState(null);
+    // gafas VR (Meta Quest): solo con 1 esquiador
+    const [vrDisp, setVrDisp] = useState(false);
+    const [enVR, setEnVR] = useState(false);
+    const enVRRef = useRef(false);
     const colas = useRef([]);
     useEffect(() => { const f = () => setTam({ w: window.innerWidth, h: window.innerHeight }); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
 
     const setPreg = (j, v) => { const c = [...pregRef.current]; c[j] = v; pregRef.current = c; setPregS(c); };
     const ponerAviso = (j, t, color = 'white') => {
         const id = Math.random();
+        if (enVRRef.current && j === 0) motorRef.current?.avisoVR(t, color);
         setAvisos(a => { const c = [...a]; c[j] = { id, t, color }; return c; });
         setTimeout(() => setAvisos(a => { const c = [...a]; if (c[j]?.id === id) c[j] = null; return c; }), 1700);
     };
@@ -509,6 +514,7 @@ function Descenso({ config, preguntas, fuente, fantasmas = [], nombres, colores,
         const q = P.q, ok = dada != null && comprobar(q, dada);
         const seg = (Date.now() - P.t0) / 1000;
         setPreg(j, null);
+        if (enVRRef.current && j === 0 && q.opciones) motorRef.current?.marcarRespuestaVR(typeof dada === 'number' ? dada : null, q.opciones.findIndex((_, i) => comprobar(q, i)));
         setTexto(t => { const c = [...t]; c[j] = ''; return c; });
         motorRef.current?.responder(j, ok, { segundos: seg, limite: P.limite });
         sala?.enviar(j, { tipo: 'resultado', ok, correcta: q.correcta });
@@ -535,13 +541,27 @@ function Descenso({ config, preguntas, fuente, fantasmas = [], nombres, colores,
             onPuerta: ({ jugador: j, dentro, pregunta }) => {
                 if (!dentro) ponerAviso(j, '🚩 ¡Puerta saltada! +3 s', '#ffab91');
                 if (!pregunta) return;
-                const q = siguientePregunta(j);
+                let q = siguientePregunta(j);
+                if (q && enVRRef.current && !q.opciones?.length) { // con gafas solo se puede elegir con los botones
+                    for (let t = 0; t < preguntas.length && q && !q.opciones?.length; t++) q = siguientePregunta(j);
+                    if (q && !q.opciones?.length) q = null;
+                }
                 if (!q) { motorRef.current?.responder(j, true); return; }
                 const idP = Math.floor(Math.random() * 1e9);
                 setPreg(j, { q, t0: Date.now(), limite: config.limite || 0, id: idP });
+                if (enVRRef.current && j === 0) motorRef.current?.mostrarPreguntaVR(q, config.limite || 0);
                 sala?.enviar(j, { tipo: 'pregunta', id: idP, enunciado: q.enunciado, opciones: q.opciones || null, imagen: q.imagen || null, tipoQ: q.tipo, limite: config.limite || 0 });
                 if (q.audio) { try { new Audio(q.audio).play().catch(() => {}); } catch { /* */ } }
             },
+            onVR: (on) => {
+                enVRRef.current = on; setEnVR(on);
+                const P = pregRef.current[0];
+                if (on && P) { // pregunta abierta al ponerse las gafas
+                    if (P.q.opciones?.length) motorRef.current?.mostrarPreguntaVR(P.q, P.limite ? Math.max(1, P.limite - (Date.now() - P.t0) / 1000) : 0);
+                    else { setPreg(0, null); motorRef.current?.responder(0, true); }
+                }
+            },
+            onBotonVR: (i) => responderRef.current(0, i),
             onRed: ({ jugador }) => ponerAviso(jugador, '💥 ¡Contra la red!', '#ffcc80'),
             onSalto: ({ jugador, tiempo, puntos }) => { const t = `🛫 ¡Salto de ${tiempo.toFixed(1).replace('.', ',')} s! +${puntos}`; ponerAviso(jugador, t, '#80d8ff'); sala?.enviar(jugador, { tipo: 'aviso', texto: t }); },
             onMeta: ({ jugador, dnf }) => ponerAviso(jugador, dnf ? '❌ Eliminado' : '🏁 ¡META!', dnf ? '#ff8a80' : '#ffd54f'),
@@ -552,6 +572,7 @@ function Descenso({ config, preguntas, fuente, fantasmas = [], nombres, colores,
         };
         const arrancar = (motor) => {
             m = motor; motorRef.current = m;
+            if (n === 1 && !sala) m.soportaVR?.().then(ok => { if (vivo) setVrDisp(!!ok); }).catch(() => {});
             if (import.meta.env?.DEV) window.__esqui = m; // pruebas en local
         };
         if (config.mundo === 'real') {
@@ -818,8 +839,17 @@ function Descenso({ config, preguntas, fuente, fantasmas = [], nombres, colores,
                 <button style={btn} title="Pausa (Esc)" onClick={() => setPausa(p => !p)}>{pausa ? '▶️' : '⏸'}</button>
                 <button style={btn} title="Sonido" onClick={() => { m()?.setSonido(!sonido); setSonido(!sonido); }}>{sonido ? '🔊' : '🔇'}</button>
                 <button style={{ ...btn, background: tactil ? '#0277bd' : caja.background }} title="Mandos en pantalla (monitor táctil)" onClick={() => setTactil(t => !t)}>🕹️</button>
+                {vrDisp && <button style={{ ...btn, background: 'linear-gradient(135deg,#7c4dff,#3949ab)' }} title="Jugar con las gafas de realidad virtual" onClick={() => { m()?.despertarAudio(); m()?.entrarVR()?.catch?.((e) => console.warn('VR:', e)); }}>🥽 VR</button>}
                 {est?.fase === 'carrera' && <button style={{ ...btn, fontSize: '0.75rem' }} title="Terminar ya" onClick={() => m()?.rendirse()}>🏁</button>}
             </div>
+            {enVR && (
+                <div style={{ position: 'absolute', inset: 0, zIndex: 35, background: 'linear-gradient(165deg,#081627 0%,#1a237e 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, color: 'white', textAlign: 'center', padding: 20 }}>
+                    <div style={{ fontSize: '3rem' }}>🥽</div>
+                    <div style={{ fontSize: '1.5rem', fontWeight: 900 }}>Jugando con las gafas</div>
+                    <div style={{ color: '#cfe3f7', maxWidth: 520, lineHeight: 1.5 }}>Joystick: girar · Gatillo derecho: agacharse · Gatillo izquierdo o agarre: frenar · B: cambiar la vista (detrás / esquiador) · En las preguntas: A, B, X, Y</div>
+                    <button style={boton('rgba(255,255,255,0.14)')} onClick={() => m()?.salirVR()}>Salir de la realidad virtual</button>
+                </div>
+            )}
             {pausa && (
                 <div style={{ position: 'absolute', inset: 0, zIndex: 30, background: 'rgba(4,14,30,0.72)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, color: 'white' }}>
                     <div style={{ fontSize: '2.4rem', fontWeight: 900 }}>⏸ Pausa</div>

@@ -8,15 +8,22 @@
 //    · 🏫 Aula y profesor        → plano de clase, documentos, mapas, informes…
 //  Los destinos que viven en LandingGames3 se abren con onIr(destino); los
 //  autónomos (Documentos, Mapas INE, Cuerpo humano, Banco de Física, EtiquetaMe) se montan aquí.
+//  Con sesión, debajo de los bloques: «📁 Mis fichas guardadas» (MisFichasPdf.jsx). Si se entró con
+//  Google al guardar una ficha sin sesión, se vuelve a abrir su editor (fichas/guardarFichaSinSesion.jsx).
 // ─────────────────────────────────────────────────────────────────────────────
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { formatosDisponibles, hojasDe } from '../utils/pdfRecurso';
 import SelectorRecursoPdf, { ETIQUETA_JUEGO, sinTildes } from './SelectorRecursoPdf';
 import BotonCabecera from '../cabeceraPdf/BotonCabecera';
 import { normalizarPregunta } from '../utils/normalizarPreguntas';
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth } from '../firebase';
+import BotonFichas from '../components/BotonFichas';
+import { leerPendiente, abrirDeColeccion } from '../fichas/guardarFichaSinSesion';
 
 const FichasPikt = lazy(() => import('../bancoRecursos/FichasPikt'));
 const FichaMix = lazy(() => import('./FichaMix'));
+const MisFichasPdf = lazy(() => import('./MisFichasPdf'));
 const ModalPdfRecurso = lazy(() => import('../components/ModalPdfRecurso'));
 const DocumentosPersonalizados = lazy(() => import('../components/DocumentosPersonalizados'));
 const ExploradorINE = lazy(() => import('../estadistica/ExploradorINE'));
@@ -251,6 +258,10 @@ export default function CentroPdf({ onExit, onIr, itemInicial = null }) {
     const [vista, setVista] = useState(() => inicial?.accion?.vista || null);     // herramienta montada aquí (DOCUMENTOS, INE, CUERPO, BANCO_FISICA)
     const [busqueda, setBusqueda] = useState(() => (inicial?.accion?.info ? inicial.nombre : ''));
     const [aviso, setAviso] = useState('');
+    const [uid, setUid] = useState(() => auth.currentUser?.uid || null);
+    useEffect(() => onAuthStateChanged(auth, (u) => setUid(u?.uid || null)), []);
+    // Ficha hecha sin sesión que espera a guardarse tras entrar con Google: se reabre su editor
+    const [pendiente, setPendiente] = useState(() => leerPendiente());
     const isMobile = typeof window !== 'undefined' && window.innerWidth <= 700;
 
     useEffect(() => { if (!aviso) return undefined; const t = setTimeout(() => setAviso(''), 2200); return () => clearTimeout(t); }, [aviso]);
@@ -374,6 +385,10 @@ export default function CentroPdf({ onExit, onIr, itemInicial = null }) {
                                     })}
                                 </div>
 
+                                {uid && (
+                                    <Suspense fallback={null}><MisFichasPdf uid={uid} /></Suspense>
+                                )}
+
                                 <div style={S.pasos}>
                                     <div style={{ fontWeight: 900, color: '#1e1b4b', marginBottom: 8 }}>¿Cómo funciona?</div>
                                     <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)', gap: 10 }}>
@@ -414,6 +429,7 @@ export default function CentroPdf({ onExit, onIr, itemInicial = null }) {
             </div>
 
             {aviso && <div style={S.toast}>{aviso}</div>}
+            {pendiente && <BotonFichas abiertoInicial nuevaInicial {...(pendiente.abrir || abrirDeColeccion(pendiente.coleccion))} onCerrar={() => setPendiente(null)} />}
         </div>
     );
 }

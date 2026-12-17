@@ -105,7 +105,7 @@ const RUTAS_RESERVADAS = new Set([
   'sopa','sopa_letras','question_sender','q-sender',
   'omninteractive','videoquizz','sintaxis','lenguacastellana','listening',
   'etiquetas','etiquetame',
-  'geometrix','trigonometria','trigonometría','derivadas','calculo','calculadora','pizarras_verticales','pizarrasverticales','canguro','diagnostico','fracciones','dinero','fichas','funciones','funciones2','geometria_analitica','geometriaanalitica',
+  'geometrix','dibujo','dibujotecnico','dibujo-tecnico','dibujo_tecnico','trigonometria','trigonometría','derivadas','pau','evau','ebau','selectividad','calculo','calculadora','pizarras_verticales','pizarrasverticales','canguro','diagnostico','fracciones','dinero','fichas','funciones','funciones2','geometria_analitica','geometriaanalitica',
   'ecuaciones','oca','domino','musica',
   'algebra','polinomios','estadistica','probabilidad',
   'api','admin','login','app','join','alumno',
@@ -135,14 +135,16 @@ const RUTAS_RESERVADAS = new Set([
 // sesión ve su panel y no la portada, así que ProfesorDashboard lo abre en la Vista Alumno.
 const NO_SON_JUEGO = new Set(['api', 'admin', 'login', 'app', 'join', 'alumno', 'inicio', 'populares']);
 const PARAMS_JUEGO = ['juego', 'sopa', 'live', 'sala', 'pizarra', 'gestion'];
+// Rutas que checkURL() de LandingGames3 abre pero no están en RUTAS_RESERVADAS ni son id de APPS
+const ALIAS_JUEGO = new Set(['duelo-piratas', 'potencias', 'potencias_raices', 'sistemas', 'ecuacion_sistemas', 'racing3d', 'mansionpitagorica', 'tiroconarco', 'misionespacial', 'slalom', 'avion']);
 function esEnlaceDeJuego() {
     try {
         const params = new URLSearchParams(window.location.search);
         if (PARAMS_JUEGO.some(p => params.get(p))) return true;
         const slug = window.location.pathname.replace(/^\/+|\/+$/g, '').trim().toLowerCase();
         if (!slug || NO_SON_JUEGO.has(slug) || slug.startsWith('alumno/')) return false;
-        return RUTAS_RESERVADAS.has(slug)
-            || ['fisica/', 'primaria/', 'fichas/', 'calculadora/', 'patio/', 'phishing/'].some(p => slug.startsWith(p))
+        return RUTAS_RESERVADAS.has(slug) || ALIAS_JUEGO.has(slug)
+            || ['fisica/', 'primaria/', 'fichas/', 'calculadora/', 'patio/', 'phishing/', 'pau/'].some(p => slug.startsWith(p))
             || APPS.some(a => String(a.id).toLowerCase() === slug);
     } catch { return false; }
 }
@@ -264,7 +266,7 @@ function App() {
       if (slug === 'nuestravida' || slug.startsWith('nuestravida/')) { setRutaPublica('nuestravida'); return; }
       // Banco de recursos del profesorado (/banco, /banco/nuevo)
       if (slug === 'banco' || slug.startsWith('banco/')) { setRutaPublica('banco'); return; }
-      if (slug && !RUTAS_RESERVADAS.has(slug) && !slug.startsWith('fisica/') && !slug.startsWith('primaria/') && !slug.startsWith('fichas/') && !slug.startsWith('calculadora/') && !slug.startsWith('alumno/')) {
+      if (slug && !RUTAS_RESERVADAS.has(slug) && !slug.startsWith('fisica/') && !slug.startsWith('pau/') && !slug.startsWith('primaria/') && !slug.startsWith('fichas/') && !slug.startsWith('calculadora/') && !slug.startsWith('alumno/')) {
         // Check if it's a professor page slug
         getDocs(query(collection(db,'paginas_profesores'), where('slug','==',slug), where('publicada','==',true)))
           .then(snap => { if (!snap.empty) setPaginaTarget({ slug, uid: snap.docs[0].id }); })

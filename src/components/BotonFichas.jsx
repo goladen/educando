@@ -12,7 +12,7 @@ import React, { useState, lazy, Suspense } from 'react';
 // ─────────────────────────────────────────────────────────────────────────────
 const FichasMaterias = lazy(() => import('../FichasMaterias'));
 const FichasMathWorld = lazy(() => import('../FichasMathWorld'));
-const APPS_FICHAS = { enigmic: lazy(() => import('../FichasEnigmic')), pasatiempos: lazy(() => import('../FichasPasatiempos')) };
+const APPS_FICHAS = { enigmic: lazy(() => import('../FichasEnigmic')), pasatiempos: lazy(() => import('../FichasPasatiempos')), pau: lazy(() => import('../pau/FichasPAU')), paufq: lazy(() => import('../pau/FichasPAUFQ')), pauidiomas: lazy(() => import('../pau/FichasPAUIdiomas')), paulengua: lazy(() => import('../pau/FichasPAULengua')), paubio: lazy(() => import('../pau/FichasPAUBio')) };
 
 // nuevaInicial: abre directamente el editor con una ficha nueva (en vez del centro de fichas)
 export default function BotonFichas({ materia = null, tema = null, app = null, coleccion = null, fichaPublicaId = null, abiertoInicial = false, nuevaInicial = false, onCerrar = null, color = '#7b1fa2', texto = '🖨️ Fichas para imprimir', subtexto = 'PDF para repartir y corrección en la pizarra', style = {} }) {

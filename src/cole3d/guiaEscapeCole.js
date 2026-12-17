@@ -8,7 +8,7 @@ const W = 210, H = 297, M = 15, ANCHO = W - 2 * M;
 const VERDE = [21, 128, 61], VERDE_OSC = [11, 42, 32], ORO = [202, 138, 4], ROJO = [185, 28, 28], GRIS = [75, 85, 99];
 // helvetica de jsPDF solo tiene Latin-1: fuera emojis y signos raros
 const limpiar = t => String(t ?? '')
-    .replace(/…/g, '...').replace(/[–—−]/g, '-').replace(/[“”«»]/g, '"').replace(/[‘’]/g, "'").replace(/×/g, 'x').replace(/→/g, '->')
+    .replace(/…/g, '...').replace(/[–—−]/g, '-').replace(/[“”«»]/g, '"').replace(/[‘’]/g, "'").replace(/×/g, 'x').replace(/π/g, 'pi').replace(/→/g, '->')
     .replace(/[^\x20-\x7E\xA0-\xFF\n]/g, '').replace(/ {2,}/g, ' ').trim();
 
 // Planta de cada aula (las a1xx y «aula» arriba; las a00x en la planta baja)
@@ -140,6 +140,130 @@ const CONECTA = [
     ['Azul', [52, 152, 219], [[0, 4], [1, 4], [1, 3], [1, 2], [2, 2], [3, 2], [4, 2], [4, 3]]],
     ['Amarillo', [241, 196, 15], [[2, 3], [3, 3], [3, 4], [4, 4]]],
 ];
+
+// Resumen de una cara: solo las pruebas. `fija`: la solución es siempre la misma (si no, es una pista).
+const BREVE = {
+    a103: { que: 'Caja fuerte: adivinar en 6 intentos la suma secreta (dos números de 2 cifras) que da el resultado. Verde = cifra en su sitio; amarillo = está en otro sitio; gris = no está.', sol: 'Cambia cada vez. Primer intento con cifras distintas; apuntad en la pizarra las grises y las verdes.' },
+    a104: { que: 'Une los puntos: unir las 4 parejas de colores en un tablero de 5 x 5 sin que se crucen los cables.', sol: 'Rojo: 1.ª columna recta. Verde: a la izquierda y baja por la 2.ª columna. Azul: baja una, izquierda hasta la 3.ª columna, baja y gira a la derecha. Amarillo: baja una, derecha, baja una.', fija: true },
+    aula: { que: 'Acertijo: el trineo sale a las 23:45 y tarda 95 minutos. ¿A qué hora llega?', sol: '01:20 (vale 1:20). 95 min = 1 h 35 min: 23:45 + 1 h = 00:45; + 35 min = 01:20.', fija: true },
+    a106: { que: 'Relojes de arena: medir exactamente 9 minutos con relojes de 4 y de 7 minutos.', sol: 'Min 0: girar los dos y "Empiezo a medir". Min 4: girar el de 4. Min 7: girar el de 7. Min 8: se acaba el de 4, girar otra vez el de 7 (le cae 1 min). Min 9: "Fin".', fija: true },
+    a110: { que: 'Las dos jarras: conseguir 4 litros con jarras de 5 y 3 litros y un grifo.', sol: 'Llenar 5 (5-0), pasar (2-3), vaciar la de 3 (2-0), pasar (0-2), llenar 5 (5-2), pasar hasta llenar la de 3 (4-3). Quedan 4 L.', fija: true },
+    a002: { que: 'Enigmic: tres cosas y tres características; colocarlas con las pistas (tipo acertijo de Einstein).', sol: 'Cambia cada vez. Tabla de doble entrada en la pizarra: X en lo que NO es; si solo queda una casilla libre, es esa.' },
+    a101: { que: 'Cuerpo humano: 5 aciertos en preguntas de 4 opciones sobre órganos y su función.', sol: 'Al azar. Corazón: bombea la sangre. Pulmones: respiración. Riñones: filtran la sangre (orina). Hígado: bilis. Cerebro: sistema nervioso.' },
+    a102: { que: 'Provincias de España: 5 aciertos (de qué comunidad es una provincia o al revés).', sol: 'Al azar, siempre del mismo banco: ver las provincias abajo. Se puede dejar un mapa.' },
+    a107: { que: 'Banderas del mundo: 5 aciertos eligiendo el país de la bandera entre 4.', sol: 'Al azar. Fijarse en colores y símbolos; descartar primero las de otros continentes.' },
+    a108: { que: 'Fracciones: 5 aciertos (fracción de una cantidad, equivalentes, simplificar, comparar, operar).', sol: 'Al azar. 3/4 de 20 = 20 : 4 x 3 = 15. Para comparar o sumar, mismo denominador.' },
+    a109: { que: 'Verbos irregulares en inglés: 5 aciertos eligiendo el past simple.', sol: 'Al azar. go-went, see-saw, eat-ate, buy-bought, take-took, make-made, come-came, give-gave, write-wrote, think-thought, find-found.' },
+    a001: { que: 'Personajes de la historia: 5 aciertos sobre quién hizo qué y en qué época.', sol: 'Al azar. Razonar por épocas y descartar lo que no encaja en el siglo o el lugar.' },
+};
+
+export async function descargarResumenPruebasEscapeCole({ frase = FRASE, palabra, sorpresas = {}, nombreClase = id => id, codigo = '' } = {}) {
+    const { jsPDF } = await import('jspdf');
+    const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+    const pal = palabra || frase.replace(/ /g, '');
+    const GAP = 3, CW = (ANCHO - GAP) / 2, PAD = 2, TOP = 25, FONDO = H - 11, MINI = 3.2;
+    const orden = [...RETOS].sort((a, b) => a.letra - b.letra);
+    const clase = r => nombreClase(r.aula);
+
+    // trozos de texto de cada tarjeta: [texto, color, negrita]
+    const partes = r => {
+        const b = BREVE[r.aula] || {}, p = (sorpresas[r.aula] || r.sorpresa)?.pregunta;
+        return [
+            [b.que || r.texto, [31, 41, 55], false],
+            [`${b.fija ? 'Solución' : 'Pista'}: ${b.sol || '-'}`, b.fija ? ROJO : GRIS, !!b.fija],
+            ...(p ? [[`Regalo: ${p.q} -> ${p.a}${p.alt?.length ? ` (o ${p.alt.join(', ')})` : ''}`, VERDE, true]] : []),
+        ];
+    };
+    const cabecera = r => `${clase(r)} · ${r.titulo} (${planta(r.aula) === 'Planta baja' ? 'planta baja' : '1.ª planta'})`;
+    const lineas = (t, s, bold, ancho) => { doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(s); return doc.splitTextToSize(limpiar(t), ancho); };
+    const anchoTexto = r => CW - 2 * PAD - (r.aula === 'a104' ? 5 * MINI + 2 : 0);
+    const medir = (r, s) => {
+        const lh = s * 0.4, cab = lineas(cabecera(r), s + 0.6, true, CW - 2 * PAD - 7).length * (s + 0.6) * 0.42;
+        const cuerpo = partes(r).reduce((h, [t, , b]) => h + lineas(t, s, b, anchoTexto(r)).length * lh + 0.7, 0);
+        return 2 * PAD + cab + 0.8 + Math.max(cuerpo, r.aula === 'a104' ? 5 * MINI : 0);
+    };
+    const extras = [
+        ['Puerta principal (planta baja)', `El cartel del Grinch dice el orden de las clases. Orden: ${orden.map(r => `${clase(r)} (${pal[r.letra]})`).join(', ')}. Clave: ${frase}. Cada fallo: -30 s.`],
+        ['Batalla final', `Acertar ${VIDAS_GRINCH} bolas al Grinch. Vidas: 3 + 1 por cada 3 regalos (${3 + Math.floor(RETOS.length / 3)} con todos); -2 si se acabó el tiempo. Six Seven (cálculo con el 67, 12 s) o VaniLa (ordenar letras, 30 s). Si pierde: "Revancha".`],
+        ['Provincias', PROVINCIAS.map(([c, p]) => `${c}: ${p}`).join('. ') + '.'],
+    ];
+    const medirExtras = s => extras.reduce((h, [e, t]) => h + lineas(`${e}: ${t}`, s, false, ANCHO - 2 * PAD - 4).length * s * 0.4 + 1.2, 2 * PAD);
+    const filas = [];
+    for (let i = 0; i < RETOS.length; i += 2) filas.push(RETOS.slice(i, i + 2));
+
+    // la letra más grande que quepa en una cara
+    let s = 8.5;
+    const total = t => TOP + filas.reduce((h, f) => h + Math.max(...f.map(r => medir(r, t))) + GAP, 0) + medirExtras(t - 0.5);
+    while (s > 5 && total(s) > FONDO) s -= 0.25;
+
+    // cabecera
+    doc.setFillColor(...VERDE_OSC); doc.rect(0, 0, W, 19, 'F');
+    doc.setFillColor(...ORO); doc.rect(0, 19, W, 1.2, 'F');
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(250, 204, 21);
+    doc.text('Escape de Navidad en el instituto · Las pruebas', M, 9.5);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(255, 255, 255);
+    doc.text(limpiar(`Hoja del profesor con soluciones (no la dejéis a la vista) · pikt.es/escapecole${codigo ? `?c=${codigo}` : ''} · ${RETOS.length} salas · ${MINUTOS} min · fallo en un reto: -15 s`), M, 15.5);
+
+    let y = TOP;
+    for (const f of filas) {
+        const alto = Math.max(...f.map(r => medir(r, s)));
+        f.forEach((r, i) => {
+            const x = M + i * (CW + GAP), fija = BREVE[r.aula]?.fija;
+            doc.setDrawColor(...(fija ? ROJO : [167, 199, 180])); doc.setLineWidth(fija ? 0.4 : 0.3); doc.setFillColor(250, 252, 250);
+            doc.roundedRect(x, y, CW, alto, 1.5, 1.5, 'FD');
+            // letra
+            doc.setFillColor(...ORO); doc.circle(x + CW - PAD - 2.6, y + PAD + 2.6, 2.6, 'F');
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(255, 255, 255);
+            doc.text(limpiar(pal[r.letra]), x + CW - PAD - 2.6, y + PAD + 3.8, { align: 'center' });
+            let yy = y + PAD;
+            const cs = s + 0.6;
+            doc.setTextColor(...VERDE_OSC);
+            for (const l of lineas(cabecera(r), cs, true, CW - 2 * PAD - 7)) { doc.text(l, x + PAD, yy + cs * 0.42 * 0.8); yy += cs * 0.42; }
+            yy += 0.8;
+            const yCuerpo = yy;
+            for (const [t, color, b] of partes(r)) {
+                const ls = lineas(t, s, b, anchoTexto(r)); doc.setTextColor(...color);
+                for (const l of ls) { doc.text(l, x + PAD, yy + s * 0.4 * 0.8); yy += s * 0.4; }
+                yy += 0.7;
+            }
+            if (r.aula === 'a104') { // tablero resuelto en pequeño
+                const x0 = x + CW - PAD - 5 * MINI;
+                doc.setDrawColor(156, 163, 175); doc.setLineWidth(0.15);
+                for (let a = 0; a < 5; a++) for (let k = 0; k < 5; k++) doc.rect(x0 + k * MINI, yCuerpo + a * MINI, MINI, MINI);
+                for (const [, col, c] of CONECTA) {
+                    doc.setDrawColor(...col); doc.setLineWidth(1);
+                    for (let j = 1; j < c.length; j++) doc.line(x0 + c[j - 1][1] * MINI + MINI / 2, yCuerpo + c[j - 1][0] * MINI + MINI / 2, x0 + c[j][1] * MINI + MINI / 2, yCuerpo + c[j][0] * MINI + MINI / 2);
+                    doc.setFillColor(...col); [c[0], c[c.length - 1]].forEach(([a, k]) => doc.circle(x0 + k * MINI + MINI / 2, yCuerpo + a * MINI + MINI / 2, 1, 'F'));
+                }
+            }
+        });
+        y += alto + GAP;
+    }
+
+    // puerta, batalla y provincias
+    const se = s - 0.5, altoE = medirExtras(se);
+    doc.setDrawColor(...ORO); doc.setLineWidth(0.4); doc.setFillColor(254, 252, 232);
+    doc.roundedRect(M, y, ANCHO, altoE, 1.5, 1.5, 'FD');
+    let ye = y + PAD;
+    for (const [e, t] of extras) {
+        const ls = lineas(`${e}: ${t}`, se, false, ANCHO - 2 * PAD - 4);
+        ls.forEach((l, i) => {
+            if (i === 0) { // etiqueta en negrita
+                doc.setFont('helvetica', 'bold'); doc.setTextColor(...(e === 'Puerta principal (planta baja)' ? ROJO : VERDE_OSC));
+                doc.text(limpiar(e + ':'), M + PAD, ye + se * 0.4 * 0.8);
+                const w = doc.getTextWidth(limpiar(e + ':'));
+                doc.setFont('helvetica', 'normal'); doc.setTextColor(31, 41, 55);
+                doc.text(l.slice(limpiar(e + ':').length), M + PAD + w, ye + se * 0.4 * 0.8);
+            } else doc.text(l, M + PAD, ye + se * 0.4 * 0.8);
+            ye += se * 0.4;
+        });
+        ye += 1.2;
+    }
+
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(150);
+    doc.text('Escape de Navidad en el instituto · Resumen de las pruebas · pikt.es · La guía completa está en la portada del escape', W / 2, H - 6, { align: 'center' });
+    doc.save('Escape_Navidad_Pruebas_1_cara.pdf');
+}
 
 export async function descargarGuiaEscapeCole({ frase = FRASE, palabra, sorpresas = {}, nombreClase = id => id, codigo = '' } = {}) {
     const { jsPDF } = await import('jspdf');

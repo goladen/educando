@@ -1,0 +1,508 @@
+// ─────────────────────────────────────────────────────────────────────────────
+//  PAU Aragón · QUÍMICA · 2025 y 2026 (ordinaria y extraordinaria).
+//  Enunciados y criterios específicos de corrección de la Universidad de
+//  Zaragoza; soluciones paso a paso, clasificación y tiempos de Pikt.
+//  Mismo formato que examenesMat2.js. Cinco preguntas de 2 puntos: unos 16 min
+//  cada una (80 min) + 5 de lectura + 5 de repaso.
+// ─────────────────────────────────────────────────────────────────────────────
+const r = String.raw;
+
+const VF = ['Verdadera', 'Falsa'];
+const INSTR_26 = 'Cinco preguntas de 2 puntos. La pregunta 1 es obligatoria; en las preguntas 2 a 5 se responde solo a uno de los dos apartados (A o B). Si se responden los dos, solo se corrige el primero, salvo que esté tachado.';
+const INSTR_25 = 'Cinco preguntas de 2 puntos. Las preguntas 1 y 2 son obligatorias; en las preguntas 3, 4 y 5 se elige entre los apartados que se indican. Si se responden los dos, solo se corrige el primero, salvo que esté tachado.';
+const CRIT_GEN = 'Criterios generales: resultados paso a paso y razonados; un error algebraico con resultado coherente resta como máximo 0,25; los errores de formulación restan hasta 0,25 por fórmula.';
+
+export const EXAMENES_QUI = [
+    // ═══════════════════════════ 2026 ORDINARIA ═══════════════════════════
+    {
+        id: 'qui-2026-ord', asig: 'qui', anio: 2026, conv: 'Ordinaria', instr: `${INSTR_26} ${CRIT_GEN}`,
+        grupos: [['1'], ['2A', '2B'], ['3A', '3B'], ['4A', '4B'], ['5A', '5B']], lectura: 5, repaso: 5,
+        ejercicios: [
+            {
+                id: 'q-26o-1', n: '1', pts: 2, min: 16, nivel: 2, bloque: 'termoquimica', tema: 'Combustión, ley de Hess y gases',
+                titulo: 'La combustión de la gasolina',
+                previos: ['Ajustar una combustión', 'Entalpías de formación (Hess)', 'Densidad → masa → moles', 'Ecuación de los gases ideales'],
+                enun: 'La gasolina se puede considerar octano (C₈H₁₈, líquido). En su combustión a 25 °C se forman CO₂ (g) y H₂O (l).\nDatos: ΔH°f (kJ/mol): CO₂ (g) = −393,5; H₂O (l) = −285,8; C₈H₁₈ (l) = −249,8. Masas atómicas: H = 1; C = 12. R = 0,082 atm L mol⁻¹ K⁻¹.',
+                aps: [
+                    { l: 'a', pts: 0.5, t: 'Escribe y ajusta la ecuación de combustión de la gasolina.', res: [{ et: 'Moles de O₂ por mol de octano', v: 12.5 }], sol: ['C₈H₁₈ (l) + 25/2 O₂ (g) → 8 CO₂ (g) + 9 H₂O (l)'], crit: [['Ecuación ajustada con estados', 0.5]] },
+                    { l: 'b', pts: 0.5, t: 'Determina la entalpía molar estándar de combustión.', res: [{ et: 'ΔH°c (kJ/mol)', v: -5470.4 }], sol: ['ΔH° = 8·ΔH°f(CO₂) + 9·ΔH°f(H₂O) − ΔH°f(C₈H₁₈) − 25/2·ΔH°f(O₂)', 'ΔH° = 8(−393,5) + 9(−285,8) − (−249,8) − 0 = −5470,4 kJ/mol'], crit: [['Aplicar Hess y resultado', 0.5]] },
+                    {
+                        l: 'c', pts: 1, t: 'Para un bidón de 85 L de gasolina (densidad 690 g/L): ¿cuánto calor se libera al quemarlo entero? ¿Qué volumen de CO₂ se forma a 25 °C y 1 atm?',
+                        res: [{ et: 'Calor liberado (kJ)', v: 2.814e6 }, { et: 'Volumen de CO₂ (L)', v: 100573 }],
+                        sol: ['Masa = 85 · 690 = 58 650 g; moles = 58 650 / 114 = 514,5 mol de C₈H₁₈.', 'Calor: 514,5 · (−5470,4) = −2,81·10⁶ kJ → se liberan 2,81·10⁶ kJ.', 'CO₂: 514,5 · 8 = 4116 mol.', r`$V=\frac{nRT}{P}=\frac{4116\cdot0{,}082\cdot298}{1}=1{,}006\cdot10^{5}$ L.`],
+                        crit: [['Moles de octano', 0.3], ['Calor desprendido', 0.2], ['Moles de CO₂', 0.2], ['Volumen de CO₂', 0.3]],
+                    },
+                ],
+                clave: 'Ajusta primero: todo lo demás sale de los coeficientes (8 CO₂ por cada octano).',
+                trampas: ['Usar la temperatura en °C en PV = nRT.', 'Olvidar multiplicar las entalpías por los coeficientes.'],
+            },
+            {
+                id: 'q-26o-2A', n: '2A', pts: 2, min: 16, nivel: 2, bloque: 'equilibrio', tema: 'Equilibrio heterogéneo y Le Chatelier',
+                titulo: 'Descomposición del ICl',
+                previos: ['Kp con sólidos (no aparecen)', 'PV = nRT', 'Tabla de moles', 'Principio de Le Chatelier'],
+                enun: 'En un recipiente de 3 L se introducen 2,5 mol de ICl, que se descompone a 25 °C: 2 ICl (s) ⇄ I₂ (s) + Cl₂ (g), con Kp = 0,24.\nDatos: R = 0,082 atm L mol⁻¹ K⁻¹. Masas atómicas: I = 127; Cl = 35,5.',
+                aps: [
+                    { l: 'a', pts: 0.75, t: 'Calcula la concentración de Cl₂ en el equilibrio.', res: [{ et: '[Cl₂] (mol/L)', v: 0.009822 }], sol: ['Solo hay un gas: Kp = P(Cl₂) = 0,24 atm.', r`$n=\frac{PV}{RT}=\frac{0{,}24\cdot3}{0{,}082\cdot298}=0{,}0295$ mol; $[Cl_2]=\frac{0{,}0295}{3}=9{,}82\cdot10^{-3}$ M.`], crit: [['Kp = P(Cl₂)', 0.25], ['Moles de Cl₂', 0.25], ['Concentración', 0.25]] },
+                    { l: 'b', pts: 0.75, t: '¿Cuántos gramos de ICl quedan en el equilibrio?', res: [{ et: 'Masa de ICl (g)', v: 396.7, tol: 1 }], sol: ['Tabla: ICl 2,5 − 2x; Cl₂ x = 0,0295 mol.', 'n(ICl) = 2,5 − 2·0,0295 = 2,44 mol → 2,44 · 162,5 = 396,6 g.'], crit: [['Planteamiento', 0.25], ['Moles de ICl', 0.25], ['Gramos', 0.25]] },
+                    { l: 'c', pts: 0.5, t: 'Para obtener más I₂ y Cl₂ variando la presión, ¿conviene aumentarla o disminuirla?', res: [{ et: 'Conviene…', opciones: ['Aumentar la presión', 'Disminuir la presión', 'Da igual'], ok: 1 }], sol: ['Le Chatelier: al bajar la presión el equilibrio se desplaza hacia donde hay más moles gaseosos.', 'Productos: 1 mol de gas; reactivos: ninguno → hay que disminuir la presión (→).'], crit: [['Principio', 0.2], ['Aplicación', 0.3]] },
+                ],
+                clave: 'Los sólidos no cuentan en Kp: la constante es directamente la presión del cloro.',
+                trampas: ['Escribir Kp con el ICl y el I₂.', 'Olvidar el coeficiente 2 del ICl.'],
+            },
+            {
+                id: 'q-26o-2B', n: '2B', pts: 2, min: 16, nivel: 2, bloque: 'acidobase', tema: 'Ácido débil y ácido fuerte',
+                titulo: 'Disolución de HF de pH 3',
+                previos: ['pH y [H₃O⁺]', 'Equilibrio de un ácido débil', 'Grado de disociación', 'Masa molar'],
+                enun: 'Se quiere preparar una disolución de ácido fluorhídrico (HF) de pH = 3. Datos: Ka(HF) = 6,4·10⁻⁴. Masas atómicas: N = 14; O = 16; H = 1.',
+                aps: [
+                    { l: 'a', pts: 1, t: 'Calcula la concentración inicial de HF.', res: [{ et: 'C₀ (mol/L)', v: 2.5625e-3 }], sol: ['[H₃O⁺] = 10⁻³ M = x.', r`$K_a=\frac{x^2}{C_0-x}\Rightarrow C_0=\frac{(10^{-3})^2}{6{,}4\cdot10^{-4}}+10^{-3}=2{,}56\cdot10^{-3}$ M.`], crit: [['[H₃O⁺]', 0.2], ['Planteamiento del equilibrio', 0.3], ['C₀', 0.5]] },
+                    { l: 'b', pts: 0.5, t: 'Calcula el grado de disociación.', res: [{ et: 'α', v: 0.39, tol: 0.012 }], sol: [r`$\alpha=\frac{x}{C_0}=\frac{10^{-3}}{2{,}56\cdot10^{-3}}=0{,}39$ (39 %).`], crit: [['Resultado', 0.5]] },
+                    { l: 'c', pts: 0.5, t: '¿Cuántos gramos de HNO₃ hay que disolver en 500 mL para obtener pH = 2,5?', res: [{ et: 'Masa de HNO₃ (g)', v: 0.0996, tol: 0.003 }], sol: ['Ácido fuerte: [HNO₃] = [H₃O⁺] = 10⁻²·⁵ = 3,16·10⁻³ M.', 'n = 3,16·10⁻³ · 0,5 = 1,58·10⁻³ mol → · 63 g/mol = 0,10 g.'], crit: [['Moles', 0.25], ['Gramos', 0.25]] },
+                ],
+                clave: 'Aquí el dato es el pH: x ya la sabes y la incógnita es C₀.',
+                trampas: ['Despreciar x frente a C₀ (aquí no se puede: x es casi la mitad).'],
+            },
+            {
+                id: 'q-26o-3A', n: '3A', pts: 2, min: 16, nivel: 1, bloque: 'atomo', tambien: ['enlace'], tema: 'Configuración, números cuánticos y propiedades',
+                titulo: 'Los elementos Z = 35 y Z = 38',
+                previos: ['Configuración electrónica', 'Números cuánticos', 'Propiedades periódicas', 'Enlace iónico'],
+                enun: 'Dados los elementos A (Z = 35) y B (Z = 38):',
+                aps: [
+                    { l: 'a', pts: 0.5, t: 'Escribe sus configuraciones e indica grupo y periodo.', res: [{ et: 'Grupo de A', v: 17 }, { et: 'Periodo de B', v: 5 }], sol: ['A = Br: 1s² 2s² 2p⁶ 3s² 3p⁶ 3d¹⁰ 4s² 4p⁵ → grupo 17, periodo 4.', 'B = Sr: … 4p⁶ 5s² → grupo 2, periodo 5.'], crit: [['Cada elemento', 0.5]] },
+                    { l: 'b', pts: 0.5, t: '¿Qué conjunto representa al electrón más energético del Z = 38? i) (5,1,−1,½) ii) (5,0,−1,−½) iii) (4,2,−2,½) iv) (5,0,0,−½)', res: [{ et: 'Conjunto', opciones: ['i', 'ii', 'iii', 'iv'], ok: 3 }], sol: ['Está en 5s: n = 5, l = 0 → mₗ solo puede ser 0. La respuesta es iv) (5, 0, 0, −½).'], crit: [['Elección justificada', 0.5]] },
+                    { l: 'c', pts: 0.5, t: '¿Cuál tiene menor radio y cuál mayor energía de ionización?', res: [{ et: 'Menor radio y mayor EI', opciones: ['Br en los dos casos', 'Sr en los dos casos', 'Br menor radio, Sr mayor EI'], ok: 0 }], sol: ['El radio disminuye hacia la derecha y hacia arriba: el Br (periodo 4, grupo 17) es más pequeño.', 'La energía de ionización aumenta hacia arriba y a la derecha: también el Br.'], crit: [['Radio', 0.25], ['Energía de ionización', 0.25]] },
+                    { l: 'd', pts: 0.5, t: '¿Qué enlace forman A y B y cuál es la fórmula?', res: [{ et: 'Compuesto', opciones: ['SrBr (covalente)', 'SrBr₂ (iónico)', 'Sr₂Br (metálico)'], ok: 1 }], sol: ['Metal (Sr) + no metal (Br): enlace iónico. El Sr cede dos electrones (Sr²⁺) y cada Br capta uno (Br⁻) → SrBr₂.'], crit: [['Tipo de enlace', 0.3], ['Fórmula', 0.2]] },
+                ],
+                clave: 'Todo sale de colocar los dos elementos en la tabla.',
+                trampas: ['Dar mₗ = −1 para un orbital s.'],
+            },
+            {
+                id: 'q-26o-3B', n: '3B', pts: 2, min: 16, nivel: 2, bloque: 'enlace', tema: 'Polaridad, conductividad y fuerzas intermoleculares',
+                titulo: 'BF₃, H₂Se, KI, K, F₂ y Br₂',
+                previos: ['Geometría y polaridad', 'Tipos de sólidos', 'Fuerzas de London', 'Configuración de iones'],
+                enun: 'Contesta razonadamente:',
+                aps: [
+                    { l: 'a', pts: 0.5, t: 'BF₃ es trigonal plana y H₂Se es angular. ¿Son polares?', res: [{ et: 'Polaridad', opciones: ['Las dos polares', 'BF₃ apolar y H₂Se polar', 'BF₃ polar y H₂Se apolar', 'Las dos apolares'], ok: 1 }], sol: ['Enlaces polares en las dos. En BF₃ los momentos dipolares se anulan por simetría (μ = 0); en H₂Se, angular, no se anulan (μ ≠ 0).'], crit: [['Cada molécula', 0.5]] },
+                    { l: 'b', pts: 0.5, t: 'KI y K son sólidos a temperatura ambiente. ¿Conducen la electricidad?', res: [{ et: 'Conduce…', opciones: ['Solo el KI', 'Solo el K', 'Los dos', 'Ninguno'], ok: 1 }], sol: ['KI: sólido iónico con iones fijos en la red → no conduce.', 'K: metal con electrones deslocalizados → sí conduce.'], crit: [['Cada sustancia', 0.5]] },
+                    { l: 'c', pts: 0.5, t: '¿Por qué el F₂ es gas y el Br₂ líquido?', sol: ['Las dos son apolares y se unen por fuerzas de London, que aumentan con el tamaño de la molécula. Br₂ es mayor → fuerzas más intensas → punto de ebullición más alto.'], crit: [['Razonamiento', 0.5]] },
+                    { l: 'd', pts: 0.5, t: '¿Tienen electrones desapareados K⁺ y O⁻?', res: [{ et: 'Desapareados', opciones: ['Solo K⁺', 'Solo O⁻', 'Los dos', 'Ninguno'], ok: 1 }], sol: ['K⁺: 1s² 2s² 2p⁶ 3s² 3p⁶ → todo completo, ninguno.', 'O⁻: 1s² 2s² 2p⁵ → un electrón desapareado.'], crit: [['Configuraciones', 0.3], ['Conclusión', 0.2]] },
+                ],
+                clave: 'Cuatro cuestiones independientes: razona cada una en dos líneas.',
+                trampas: ['Decir que BF₃ es polar porque sus enlaces lo son.'],
+            },
+            {
+                id: 'q-26o-4A', n: '4A', pts: 2, min: 16, nivel: 3, bloque: 'redox', tema: 'Ajuste ion-electrón y estequiometría',
+                titulo: 'NaNO₂ + SbCl₃ + HCl',
+                previos: ['Números de oxidación', 'Método del ion-electrón en medio ácido', '% en masa y densidad', 'PV = nRT'],
+                enun: 'NaNO₂ + SbCl₃ + HCl → SbCl₅ + NO + NaCl + H₂O. Masas atómicas: Cl = 35,5; H = 1. R = 0,082 atm L mol⁻¹ K⁻¹.',
+                aps: [
+                    { l: 'a', pts: 1, t: 'Ajusta por el método del ion-electrón, escribe la ecuación molecular e indica oxidante y reductor.', res: [{ et: 'Coeficiente del HCl', v: 4 }], sol: ['Oxidación: Sb³⁺ → Sb⁵⁺ + 2 e⁻', 'Reducción: (NO₂⁻ + 2 H⁺ + e⁻ → NO + H₂O) × 2', 'Iónica: 2 NO₂⁻ + 4 H⁺ + Sb³⁺ → Sb⁵⁺ + 2 NO + 2 H₂O', 'Molecular: 2 NaNO₂ + SbCl₃ + 4 HCl → SbCl₅ + 2 NO + 2 NaCl + 2 H₂O', 'Reductor: Sb³⁺ (se oxida). Oxidante: NO₂⁻ (se reduce).'], crit: [['Semirreacciones', 0.4], ['Iónica', 0.2], ['Molecular', 0.2], ['Oxidante y reductor', 0.2]] },
+                    { l: 'b', pts: 1, t: 'Con 20 mL de HCl del 28 % y densidad 1,12 g/mL, ¿qué volumen de NO se obtiene a 1 atm y 25 °C?', res: [{ et: 'Volumen de NO (L)', v: 2.1, tol: 0.05 }], sol: ['n(HCl) = 20 · 1,12 · 0,28 / 36,5 = 0,172 mol.', 'n(NO) = 0,172 · 2/4 = 0,086 mol.', 'V = 0,086 · 0,082 · 298 / 1 = 2,1 L.'], crit: [['Moles de HCl', 0.5], ['Moles de NO', 0.25], ['Volumen', 0.25]] },
+                ],
+                clave: 'Ajuste en medio ácido y después factores de conversión con la estequiometría 4 HCl : 2 NO.',
+                trampas: ['Olvidar el % de riqueza.', 'Usar 1:1 entre HCl y NO.'],
+            },
+            {
+                id: 'q-26o-4B', n: '4B', pts: 2, min: 16, nivel: 1, bloque: 'redox', tema: 'Identificar procesos redox',
+                titulo: '¿Redox o no redox?',
+                previos: ['Números de oxidación', 'Oxidante y reductor'],
+                enun: 'Indica si estos procesos son redox y, si lo son, qué especie es el oxidante y cuál el reductor.',
+                aps: [
+                    { l: 'a', pts: 0.4, t: '2 Al + 6 HCl → 2 AlCl₃ + 3 H₂', res: [{ et: '¿Redox?', opciones: ['Sí', 'No'], ok: 0 }], sol: ['Al⁰ → Al³⁺ (se oxida, reductor); H⁺ → H⁰ (se reduce, oxidante).'], crit: [['Cambio de estados de oxidación', 0.2], ['Oxidante y reductor', 0.2]] },
+                    { l: 'b', pts: 0.4, t: 'Na₂S + Cl₂ → 2 NaCl + S', res: [{ et: '¿Redox?', opciones: ['Sí', 'No'], ok: 0 }], sol: ['S²⁻ → S⁰ (reductor); Cl⁰ → Cl⁻ (Cl₂, oxidante).'], crit: [['Cambio', 0.2], ['Especies', 0.2]] },
+                    { l: 'c', pts: 0.4, t: 'CaCO₃ → CaO + CO₂', res: [{ et: '¿Redox?', opciones: ['Sí', 'No'], ok: 1 }], sol: ['Ca(+2) y C(+4) no cambian: no es redox.'], crit: [['Estados de oxidación', 0.2], ['Conclusión', 0.2]] },
+                    { l: 'd', pts: 0.4, t: '3 Cu + 8 HNO₃ → 3 Cu(NO₃)₂ + 2 NO + 4 H₂O', res: [{ et: '¿Redox?', opciones: ['Sí', 'No'], ok: 0 }], sol: ['Cu⁰ → Cu²⁺ (reductor); N(+5) → N(+2) (NO₃⁻, oxidante).'], crit: [['Cambio', 0.2], ['Especies', 0.2]] },
+                    { l: 'e', pts: 0.4, t: 'TiO₂ + 2 H⁺ → TiO²⁺ + H₂O', res: [{ et: '¿Redox?', opciones: ['Sí', 'No'], ok: 1 }], sol: ['Ti(+4) y H(+1) no cambian: no es redox.'], crit: [['Estados de oxidación', 0.2], ['Conclusión', 0.2]] },
+                ],
+                clave: 'Calcula el número de oxidación de cada elemento a los dos lados.',
+                trampas: ['Llamar oxidante a la especie que se oxida.'],
+            },
+            {
+                id: 'q-26o-5A', n: '5A', pts: 2, min: 16, nivel: 2, bloque: 'solubilidad', tema: 'Kps, solubilidad e ion común',
+                titulo: 'FeCO₃ y CaF₂',
+                previos: ['Producto de solubilidad', 'Solubilidad molar', 'Efecto del ion común'],
+                enun: 'Razona si son verdaderas o falsas. Datos: Kps(FeCO₃) = 2,11·10⁻¹¹; Kps(CaF₂) = 2,7·10⁻¹¹.',
+                aps: [
+                    { l: 'a', pts: 0.5, t: 'Si se añade K₂CO₃ a una disolución saturada de FeCO₃, el producto de solubilidad de este disminuye.', res: [{ et: 'Respuesta', opciones: VF, ok: 1 }], sol: ['Falsa: Kps es una constante de equilibrio y solo depende de la temperatura.'], crit: [['Razonamiento', 0.5]] },
+                    { l: 'b', pts: 1, t: 'La solubilidad del CaF₂ es mayor que la del FeCO₃.', res: [{ et: 'Respuesta', opciones: VF, ok: 0 }, { et: 's(CaF₂) (mol/L)', v: 1.89e-4 }], sol: ['FeCO₃: Kps = s² → s = 4,6·10⁻⁶ M.', 'CaF₂: Kps = s(2s)² = 4s³ → s = 1,9·10⁻⁴ M.', 'Verdadera: el CaF₂ es más soluble (aunque los Kps sean parecidos, la estequiometría cambia).'], crit: [['Equilibrios', 0.4], ['Solubilidades', 0.5], ['Conclusión', 0.1]] },
+                    { l: 'c', pts: 0.5, t: 'En una disolución de FeCO₃, su solubilidad aumenta al añadir K₂CO₃.', res: [{ et: 'Respuesta', opciones: VF, ok: 1 }], sol: ['Falsa: el CO₃²⁻ es ion común; por Le Chatelier el equilibrio se desplaza hacia el sólido y la solubilidad disminuye.'], crit: [['Razonamiento', 0.5]] },
+                ],
+                clave: 'Para comparar solubilidades hay que calcular s, no comparar los Kps.',
+                trampas: ['Comparar solo los Kps.'],
+            },
+            {
+                id: 'q-26o-5B', n: '5B', pts: 2, min: 16, nivel: 1, bloque: 'cinetica', tema: 'Ecuación de velocidad y órdenes',
+                titulo: 'Verdadero o falso de cinética',
+                previos: ['Ecuación de velocidad', 'Unidades de k', 'Ecuación de Arrhenius'],
+                enun: 'Razona si son verdaderas o falsas:',
+                aps: [
+                    { l: 'a', pts: 0.5, t: 'La constante de velocidad de una reacción de primer orden tiene unidades mol·L⁻¹·s⁻¹.', res: [{ et: 'Respuesta', opciones: VF, ok: 1 }], sol: ['Falsa: v = k[A] → k = v/[A] → s⁻¹.'], crit: [['Ecuación de velocidad', 0.2], ['Unidades', 0.3]] },
+                    { l: 'b', pts: 0.5, t: 'La velocidad de una reacción depende de la temperatura.', res: [{ et: 'Respuesta', opciones: VF, ok: 0 }], sol: ['Verdadera: k = A·e^(−Ea/RT) crece con T (más choques eficaces).'], crit: [['Razonamiento', 0.5]] },
+                    { l: 'c', pts: 0.5, t: 'Si la velocidad se cuadruplica al duplicar un reactivo, el orden respecto a él es 2.', res: [{ et: 'Respuesta', opciones: VF, ok: 0 }], sol: ['Verdadera: 4 = 2ⁿ → n = 2.'], crit: [['Razonamiento', 0.5]] },
+                    { l: 'd', pts: 0.5, t: 'El orden total se obtiene de los coeficientes estequiométricos.', res: [{ et: 'Respuesta', opciones: VF, ok: 1 }], sol: ['Falsa: los órdenes se determinan experimentalmente y no tienen por qué coincidir con los coeficientes.'], crit: [['Razonamiento', 0.5]] },
+                ],
+                clave: 'Cada afirmación se justifica con una fórmula: la ecuación de velocidad o Arrhenius.',
+                trampas: ['Contestar V/F sin razonar (no puntúa).'],
+            },
+        ],
+    },
+
+    // ═══════════════════════════ 2026 EXTRAORDINARIA ═══════════════════════════
+    {
+        id: 'qui-2026-ext', asig: 'qui', anio: 2026, conv: 'Extraordinaria', instr: `${INSTR_26} ${CRIT_GEN}`,
+        grupos: [['1'], ['2A', '2B'], ['3A', '3B'], ['4A', '4B'], ['5A', '5B']], lectura: 5, repaso: 5,
+        ejercicios: [
+            {
+                id: 'q-26e-1', n: '1', pts: 2, min: 16, nivel: 1, bloque: 'redox', tema: 'Pila Pb | Ag',
+                titulo: 'Una pila de plomo y plata',
+                previos: ['Potenciales estándar de reducción', 'Ánodo y cátodo', 'Puente salino'],
+                enun: 'Un profesor construye con sus alumnos la pila de la figura: electrodo 1 de plomo en disolución de Pb²⁺ y electrodo 2 de plata en disolución de Ag⁺. Datos: E°(Ag⁺/Ag) = +0,80 V; E°(Pb²⁺/Pb) = −0,13 V.',
+                fig: { tipo: 'pila', izq: 'Pb²⁺/Pb', der: 'Ag⁺/Ag' },
+                aps: [
+                    { l: 'a', pts: 0.5, t: 'Potencial estándar de la pila y sentido de los electrones.', res: [{ et: 'E° (V)', v: 0.93 }], sol: ['E° = E°(cátodo) − E°(ánodo) = 0,80 − (−0,13) = +0,93 V.', 'El Pb se oxida y los electrones van por el hilo del electrodo 1 al electrodo 2.'], crit: [['Potencial', 0.25], ['Sentido de los electrones', 0.25]] },
+                    { l: 'b', pts: 1, t: '¿Qué electrodo es el ánodo y cuál el cátodo? Indica el proceso en cada uno.', res: [{ et: 'Ánodo', opciones: ['Electrodo 1 (Pb)', 'Electrodo 2 (Ag)'], ok: 0 }], sol: ['Cátodo (reducción): electrodo 2, Ag⁺ + e⁻ → Ag.', 'Ánodo (oxidación): electrodo 1, Pb → Pb²⁺ + 2 e⁻.'], crit: [['Cátodo', 0.25], ['Semirreacción del cátodo', 0.25], ['Ánodo', 0.25], ['Semirreacción del ánodo', 0.25]] },
+                    { l: 'c', pts: 0.5, t: 'Si el puente salino es de KNO₃, ¿hacia qué electrodo va cada ion?', res: [{ et: 'Los K⁺ van hacia…', opciones: ['El ánodo (Pb)', 'El cátodo (Ag)'], ok: 1 }], sol: ['Mantienen la neutralidad: K⁺ hacia el cátodo (sustituye a los Ag⁺ que se consumen) y NO₃⁻ hacia el ánodo (compensa los Pb²⁺ que se forman).'], crit: [['Los dos iones', 0.5]] },
+                ],
+                clave: 'Se reduce el de mayor potencial (Ag): ese es el cátodo.',
+                trampas: ['Multiplicar el potencial de la plata por 2.'],
+            },
+            {
+                id: 'q-26e-2A', n: '2A', pts: 2, min: 16, nivel: 2, bloque: 'enlace', tema: 'Tipos de sustancias, Lewis e hibridación',
+                titulo: 'Na, NH₃, Ne y MgBr₂',
+                previos: ['Tipos de enlace y de sólidos', 'Puntos de fusión', 'Estructuras de Lewis', 'Hibridación'],
+                enun: 'Dadas las sustancias Na, NH₃, Ne y MgBr₂, contesta razonadamente:',
+                aps: [
+                    { l: 'a', pts: 0.6, t: 'Asigna las temperaturas de fusión −78 °C, 98 °C, 711 °C y −249 °C.', res: [{ et: 'Punto de fusión del MgBr₂ (°C)', v: 711 }, { et: 'Punto de fusión del NH₃ (°C)', v: -78 }], sol: ['Ne: átomos aislados con fuerzas de London débiles → −249 °C.', 'NH₃: molecular con enlaces de hidrógeno → −78 °C.', 'Na: metálico → 98 °C.', 'MgBr₂: iónico, red cristalina → 711 °C.'], crit: [['Tipo de cada sustancia', 0.4], ['Asignación', 0.2]] },
+                    { l: 'b', pts: 0.4, t: '¿Cuál conduce la electricidad a temperatura ambiente?', res: [{ et: 'Conduce', opciones: ['Na', 'NH₃', 'Ne', 'MgBr₂'], ok: 0 }], sol: ['Solo el Na: electrones libres en la red metálica. (El MgBr₂ solo conduciría fundido o disuelto.)'], crit: [['Respuesta razonada', 0.4]] },
+                    { l: 'c', pts: 0.5, t: 'Estructuras de Lewis del NH₃ y del MgBr₂ con los pares no compartidos.', sol: ['NH₃: N con 3 enlaces N−H y un par libre.', 'MgBr₂: Br−Mg−Br; cada Br con 3 pares libres (en los criterios se trata como molécula covalente; en realidad es un compuesto iónico).'], crit: [['NH₃', 0.25], ['MgBr₂', 0.25]] },
+                    { l: 'd', pts: 0.5, t: 'Hibridación del átomo central del MgBr₂.', res: [{ et: 'Hibridación', opciones: ['sp', 'sp²', 'sp³'], ok: 0 }], sol: ['Mg: [Ne] 3s². Un electrón promociona a 3p y se forman dos híbridos sp (molécula lineal).'], crit: [['Hibridación razonada', 0.5]] },
+                ],
+                clave: 'Clasifica primero cada sustancia (metal, molecular, gas noble, iónico): todo lo demás sale de ahí.',
+                trampas: ['Asignar puntos de fusión sin explicar el tipo de enlace.'],
+            },
+            {
+                id: 'q-26e-2B', n: '2B', pts: 2, min: 16, nivel: 2, bloque: 'atomo', tema: 'Propiedades periódicas y números cuánticos',
+                titulo: 'Ionización, electronegatividad y estado excitado',
+                previos: ['Propiedades periódicas', 'Configuraciones', 'Números cuánticos'],
+                enun: 'Responde de forma razonada:',
+                aps: [
+                    { l: 'a', pts: 0.5, t: 'Ordena K, Al y B por energía de ionización creciente.', res: [{ et: 'Orden', opciones: ['K < Al < B', 'B < Al < K', 'Al < K < B'], ok: 0 }], sol: ['Aumenta hacia arriba y a la derecha: K (grupo 1, periodo 4) < Al (13, periodo 3) < B (13, periodo 2).'], crit: [['Regla', 0.25], ['Orden', 0.25]] },
+                    { l: 'b', pts: 0.5, t: 'Tres elementos del mismo periodo tienen radios X = 186 pm, Y = 143 pm, Z = 100 pm. ¿Cuál es más electronegativo?', res: [{ et: 'Más electronegativo', opciones: ['X', 'Y', 'Z'], ok: 2 }], sol: ['El de menor radio está más a la derecha del periodo: Z.'], crit: [['Razonamiento', 0.5]] },
+                    { l: 'c', pts: 0.5, t: 'Estado excitado 1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d⁹ 4p² 5s² 4d⁴: configuración fundamental y números cuánticos del electrón diferenciador.', res: [{ et: 'Número de electrones', v: 37 }], sol: ['37 electrones (rubidio): 1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d¹⁰ 4p⁶ 5s¹.', 'Electrón diferenciador en 5s: (5, 0, 0, +½) (o −½).'], crit: [['Configuración', 0.25], ['Números cuánticos', 0.25]] },
+                    { l: 'd', pts: 0.5, t: 'Número máximo de electrones con n = 3 y mₗ = −1. ¿Qué valores de l tienen?', res: [{ et: 'Electrones', v: 4 }], sol: ['Con n = 3, l = 0, 1, 2; mₗ = −1 exige l = 1 o l = 2.', 'Un orbital 3p y un orbital 3d → 4 electrones.'], crit: [['Valores de l', 0.25], ['Número de electrones', 0.25]] },
+                ],
+                clave: 'En c) cuenta los electrones y rellena en orden.',
+                trampas: ['En d) contar también l = 0.'],
+            },
+            {
+                id: 'q-26e-3A', n: '3A', pts: 2, min: 16, nivel: 2, bloque: 'acidobase', tema: 'Ácido débil con el mismo pH que uno fuerte',
+                titulo: 'El ácido HA 0,6 M',
+                previos: ['pH de un ácido fuerte', 'Ka y Kb', 'Grado de disociación'],
+                enun: 'Una disolución 0,6 M de un ácido débil monoprótico HA tiene el mismo pH que una de HNO₃ 1,6·10⁻⁴ M.',
+                aps: [
+                    { l: 'a', pts: 0.3, t: 'Calcula el pH.', res: [{ et: 'pH', v: 3.796, tol: 0.02 }], sol: ['[H₃O⁺] = 1,6·10⁻⁴ M → pH = 3,8.'], crit: [['Resultado', 0.3]] },
+                    { l: 'b', pts: 1.2, t: 'Calcula Ka del ácido y Kb de su base conjugada.', res: [{ et: 'Ka', v: 4.27e-8 }, { et: 'Kb', v: 2.34e-7 }], sol: ['x = 1,6·10⁻⁴ M.', r`$K_a=\frac{(1{,}6\cdot10^{-4})^2}{0{,}6-1{,}6\cdot10^{-4}}=4{,}27\cdot10^{-8}$.`, r`$K_b=\frac{10^{-14}}{K_a}=2{,}34\cdot10^{-7}$.`], crit: [['Planteamiento', 0.4], ['Ka', 0.5], ['Kb', 0.3]] },
+                    { l: 'c', pts: 0.5, t: 'Calcula el grado de disociación.', res: [{ et: 'α', v: 2.67e-4 }], sol: ['α = 1,6·10⁻⁴ / 0,6 = 2,7·10⁻⁴ (0,027 %).'], crit: [['Resultado', 0.5]] },
+                ],
+                clave: 'El HNO₃ te da directamente la [H₃O⁺] del ácido débil.',
+                trampas: ['Olvidar Kb = Kw/Ka.'],
+            },
+            {
+                id: 'q-26e-3B', n: '3B', pts: 2, min: 16, nivel: 3, bloque: 'acidobase', tema: 'Base débil y mezcla de ácidos fuertes',
+                titulo: 'pOH del fluoruro y mezcla HBr + HClO₃',
+                previos: ['Equilibrio de una base débil', '% en masa y densidad', 'Mezclas: sumar moles y volúmenes'],
+                enun: 'Masas atómicas: H = 1; Br = 80.',
+                aps: [
+                    { l: 'a', pts: 0.9, t: 'Calcula el pOH de una disolución 0,35 M de F⁻ (Kb = 1,5·10⁻¹¹).', res: [{ et: 'pOH', v: 5.64, tol: 0.03 }], sol: ['F⁻ + H₂O ⇄ HF + OH⁻.', 'Kb muy pequeña y C no diluida: se desprecia x → x = √(1,5·10⁻¹¹ · 0,35) = 2,29·10⁻⁶ M.', 'pOH = 5,64.'], crit: [['Planteamiento', 0.3], ['x (justificando la aproximación)', 0.4], ['pOH', 0.2]] },
+                    { l: 'b', pts: 1.1, t: 'Se mezclan 10 mL de HBr del 48 % (d = 1,49 g/mL) con 50 mL de HClO₃ de pH 1,1. Calcula la [H₃O⁺] final (volúmenes aditivos).', res: [{ et: '[H₃O⁺] (mol/L)', v: 1.538, tol: 0.03 }], sol: ['HBr: 10 · 1,49 · 0,48 / 81 = 0,0883 mol de H₃O⁺.', 'HClO₃: [H₃O⁺] = 10⁻¹·¹ = 0,0794 M → 0,0794 · 0,05 = 3,97·10⁻³ mol.', 'Total: 0,0923 mol en 0,060 L → 1,54 M.'], crit: [['Moles de HBr', 0.5], ['Moles de HClO₃', 0.3], ['Suma', 0.2], ['Concentración', 0.1]] },
+                ],
+                clave: 'En la mezcla de fuertes no hay equilibrio: se suman moles de H₃O⁺ y se divide entre el volumen total.',
+                trampas: ['Sumar concentraciones o pH.'],
+            },
+            {
+                id: 'q-26e-4A', n: '4A', pts: 2, min: 16, nivel: 2, bloque: 'termoquimica', tema: 'Entalpía de formación y composición de gases',
+                titulo: 'Oxidación parcial del octano',
+                previos: ['Ley de Hess', 'Estequiometría', 'Porcentaje molar'],
+                enun: 'El octano (g) se oxida parcialmente con O₂ dando CO (g) y H₂ (g); ΔH = −151,6 kJ por mol de octano. Dato: ΔH°f(CO) = −110,4 kJ/mol.',
+                aps: [
+                    { l: 'a', pts: 0.8, t: 'Escribe y ajusta la reacción y calcula la entalpía de formación del octano.', res: [{ et: 'ΔH°f octano (kJ/mol)', v: -731.6 }], sol: ['C₈H₁₈ (g) + 4 O₂ (g) → 8 CO (g) + 9 H₂ (g)', '−151,6 = 8(−110,4) + 0 − ΔH°f(C₈H₁₈) − 0 → ΔH°f = −731,6 kJ/mol.'], crit: [['Ajuste', 0.3], ['Entalpía de formación', 0.5]] },
+                    { l: 'b', pts: 1.2, t: 'Con 90 mol de octano: moles de O₂ consumidos, calor desprendido y composición molar (%) de la mezcla final.', res: [{ et: 'O₂ (mol)', v: 360 }, { et: 'Calor (kJ)', v: 13644 }, { et: '% de CO', v: 47.06, tol: 0.1 }], sol: ['O₂: 90 · 4 = 360 mol.', 'Calor: 90 · 151,6 = 1,36·10⁴ kJ desprendidos.', 'CO: 720 mol; H₂: 810 mol → CO 47 %, H₂ 53 %.'], crit: [['O₂', 0.2], ['Calor', 0.2], ['Moles de CO y H₂', 0.4], ['Porcentajes', 0.4]] },
+                ],
+                clave: 'La incógnita de Hess aquí es el reactivo: despeja con cuidado el signo.',
+                trampas: ['Cambiar el signo al despejar ΔH°f.'],
+            },
+            {
+                id: 'q-26e-4B', n: '4B', pts: 2, min: 16, nivel: 2, bloque: 'solubilidad', tema: 'Kps, solubilidad y precipitación',
+                titulo: 'Hidróxido de magnesio',
+                previos: ['Kps = s(2s)²', 'Diluciones al mezclar', 'Comparar Q con Kps'],
+                enun: 'Kps del Mg(OH)₂ = 1·10⁻¹¹ a 25 °C. Masas atómicas: Mg = 24,3; O = 16; H = 1.',
+                aps: [
+                    { l: 'a', pts: 0.5, t: 'Escribe el equilibrio de solubilidad y la expresión de Kps.', sol: ['Mg(OH)₂ (s) ⇄ Mg²⁺ (ac) + 2 OH⁻ (ac)', 'Kps = [Mg²⁺][OH⁻]²'], crit: [['Fórmula', 0.1], ['Equilibrio', 0.2], ['Kps', 0.2]] },
+                    { l: 'b', pts: 0.5, t: '¿Cuántos gramos hay en un litro de disolución saturada?', res: [{ et: 'Masa (g)', v: 7.91e-3 }], sol: ['4s³ = 10⁻¹¹ → s = 1,36·10⁻⁴ M.', '1,36·10⁻⁴ · 58,3 = 7,9·10⁻³ g en 1 L.'], crit: [['Solubilidad', 0.3], ['Gramos', 0.2]] },
+                    { l: 'c', pts: 1, t: 'Se mezclan 150 mL de MgCl₂ 10⁻³ M y 250 mL de NaOH 10⁻⁴ M. ¿Precipita Mg(OH)₂?', res: [{ et: '¿Precipita?', opciones: ['Sí', 'No'], ok: 1 }], sol: ['Volumen total 0,4 L.', '[OH⁻] = 0,25 · 10⁻⁴ / 0,4 = 6,25·10⁻⁵ M; [Mg²⁺] = 0,15 · 10⁻³ / 0,4 = 3,75·10⁻⁴ M.', 'Q = 3,75·10⁻⁴ · (6,25·10⁻⁵)² = 1,46·10⁻¹² < Kps → no precipita.'], crit: [['Datos iniciales', 0.2], ['Nuevas concentraciones', 0.4], ['Comparación y conclusión', 0.4]] },
+                ],
+                clave: 'Al mezclar, diluye las dos disoluciones antes de calcular Q.',
+                trampas: ['Usar las concentraciones de partida.'],
+            },
+            {
+                id: 'q-26e-5A', n: '5A', pts: 2, min: 16, nivel: 2, bloque: 'equilibrio', tema: 'Kc, Kp, cociente de reacción y Le Chatelier',
+                titulo: 'Síntesis del metanol',
+                previos: ['Kp = Kc(RT)^Δn', 'Cociente de reacción', 'Le Chatelier'],
+                enun: '2 H₂ (g) + CO (g) ⇄ CH₃OH (g), ΔH = −90,5 kJ. R = 0,082 atm L mol⁻¹ K⁻¹.',
+                aps: [
+                    { l: 'a', pts: 1, t: 'A 686 K, Kp = 0,095. Si todas las concentraciones son 0,05 M, ¿está en equilibrio? Si no, ¿hacia dónde evoluciona?', res: [{ et: 'Kc', v: 300.6, tol: 2 }, { et: 'Qc', v: 400 }, { et: 'Evoluciona hacia…', opciones: ['Los productos (→)', 'Los reactivos (←)', 'Está en equilibrio'], ok: 1 }], sol: ['Δn = 1 − 3 = −2 → Kc = Kp(RT)² = 0,095 · (0,082 · 686)² = 300,6.', 'Qc = 0,05 / (0,05 · 0,05²) = 400.', 'Qc > Kc: no está en equilibrio y se desplaza hacia la izquierda (←).'], crit: [['Kc', 0.2], ['Qc', 0.2], ['No hay equilibrio', 0.2], ['Sentido razonado', 0.4]] },
+                    { l: 'b', pts: 1, t: 'Propón dos formas de favorecer la formación de metanol sin añadir H₂ ni CO.', sol: ['Bajar la temperatura (la reacción es exotérmica).', 'Aumentar la presión o reducir el volumen (3 moles de gas → 1).', 'Retirar el metanol que se va formando.'], crit: [['Cada propuesta razonada', 1]] },
+                ],
+                clave: 'Calcula Kc para comparar con Qc (que está en concentraciones).',
+                trampas: ['Comparar Qc con Kp.', 'Equivocar el signo de Δn.'],
+            },
+            {
+                id: 'q-26e-5B', n: '5B', pts: 2, min: 16, nivel: 1, bloque: 'cinetica', tema: 'Energía de activación y catalizadores',
+                titulo: 'Dos experimentos de la misma reacción',
+                previos: ['Ecuación de Arrhenius', 'Catalizadores', 'Unidades de k'],
+                enun: 'Una reacción tiene Ea = 2 kJ/mol en el experimento A y Ea = 0,5 kJ/mol en el experimento B.',
+                aps: [
+                    { l: 'a', pts: 0.5, t: '¿En qué experimento es más lenta?', res: [{ et: 'Más lenta', opciones: ['A', 'B'], ok: 0 }], sol: ['k = A·e^(−Ea/RT): mayor Ea → menor k → más lenta: experimento A.'], crit: [['Razonamiento', 0.3], ['Respuesta', 0.2]] },
+                    { l: 'b', pts: 0.5, t: '¿En cuál se ha usado un catalizador?', res: [{ et: 'Con catalizador', opciones: ['A', 'B'], ok: 1 }], sol: ['El catalizador ofrece un camino de menor Ea: experimento B.'], crit: [['Razonamiento', 0.25], ['Respuesta', 0.25]] },
+                    { l: 'c', pts: 0.5, t: 'Sin cambiar la temperatura, ¿la velocidad disminuye, aumenta o se mantiene con el tiempo?', res: [{ et: 'La velocidad…', opciones: ['Disminuye', 'Aumenta', 'Se mantiene'], ok: 0 }], sol: ['k es constante, pero los reactivos se van gastando: la velocidad disminuye.'], crit: [['Razonamiento', 0.5]] },
+                    { l: 'd', pts: 0.5, t: 'Si k = 0,24 s⁻¹, ¿el orden global es 1?', res: [{ et: 'Respuesta', opciones: ['Sí', 'No'], ok: 0 }], sol: ['Orden 1: v = k[A] → k en s⁻¹. Sí, corresponde a orden global 1.'], crit: [['Ecuación', 0.2], ['Unidades y conclusión', 0.3]] },
+                ],
+                clave: 'Arrhenius para a) y b); las unidades de k delatan el orden.',
+                trampas: ['Pensar que la velocidad es constante si T lo es.'],
+            },
+        ],
+    },
+
+    // ═══════════════════════════ 2025 ORDINARIA ═══════════════════════════
+    {
+        id: 'qui-2025-ord', asig: 'qui', anio: 2025, conv: 'Ordinaria', instr: `${INSTR_25} ${CRIT_GEN}`,
+        grupos: [['1'], ['2'], ['3'], ['3D', '3E'], ['4A', '4B'], ['5A', '5B']], lectura: 5, repaso: 5,
+        ejercicios: [
+            {
+                id: 'q-25o-1', n: '1', pts: 2, min: 16, nivel: 3, bloque: 'equilibrio', tema: 'Grado de disociación, presiones parciales, Kp y Kc',
+                titulo: 'Eliminar NOx con hidrógeno',
+                previos: ['Tabla de moles con x', 'Grado de disociación', 'Fracción molar y presión parcial', 'Kp = Kc(RT)^Δn'],
+                enun: 'Se introducen 1 mol de NO y 1 mol de H₂ y se calientan a 750 K: 2 NO (g) + 2 H₂ (g) ⇄ N₂ (g) + 2 H₂O (g). En el equilibrio la presión total es 10,9 atm y el grado de disociación del NO es 0,7. R = 0,082 atm L mol⁻¹ K⁻¹.',
+                aps: [
+                    { l: 'a', pts: 1.2, t: 'Calcula las presiones parciales en el equilibrio.', res: [{ et: 'P(NO) (atm)', v: 1.982 }, { et: 'P(N₂) (atm)', v: 2.312 }, { et: 'P(H₂O) (atm)', v: 4.624 }], sol: ['Tabla: NO 1 − 2x; H₂ 1 − 2x; N₂ x; H₂O 2x.', 'α = 2x/1 = 0,7 → x = 0,35.', 'Moles: NO 0,3; H₂ 0,3; N₂ 0,35; H₂O 0,7; total 1,65.', 'P = χ·Pₜ: NO 1,98; H₂ 1,98; N₂ 2,31; H₂O 4,62 atm.'], crit: [['Planteamiento', 0.3], ['x', 0.3], ['Moles', 0.2], ['Presiones (0,1 cada una)', 0.4]] },
+                    { l: 'b', pts: 0.8, t: 'Calcula Kp y Kc a 750 K.', res: [{ et: 'Kp', v: 3.2, tol: 0.05 }, { et: 'Kc', v: 197, tol: 3 }], sol: [r`$K_p=\frac{P_{N_2}P_{H_2O}^2}{P_{NO}^2P_{H_2}^2}=\frac{2{,}31\cdot4{,}62^2}{1{,}98^2\cdot1{,}98^2}=3{,}2$.`, 'Δn = 3 − 4 = −1 → Kc = Kp·RT = 3,2 · 0,082 · 750 = 197.'], crit: [['Kp', 0.4], ['Kc', 0.4]] },
+                ],
+                clave: 'El grado de disociación del NO es 2x (su coeficiente es 2), no x.',
+                trampas: ['Tomar x = 0,7.', 'Equivocar Δn.'],
+            },
+            {
+                id: 'q-25o-2', n: '2', pts: 2, min: 16, nivel: 2, bloque: 'acidobase', tema: 'Ácido débil y neutralización',
+                titulo: 'Ácido hipocloroso y mezcla HCl + NaOH',
+                previos: ['Equilibrio de un ácido débil', 'Neutralización y reactivo en exceso', 'Volumen total'],
+                enun: 'Responde:',
+                aps: [
+                    { l: 'a', pts: 0.9, t: 'pH de una disolución 0,4 M de HClO (Ka = 2,9·10⁻⁸).', res: [{ et: 'pH', v: 3.97, tol: 0.03 }], sol: ['HClO + H₂O ⇄ ClO⁻ + H₃O⁺.', 'Ka pequeña: x = √(2,9·10⁻⁸ · 0,4) = 1,08·10⁻⁴ M (justificando la aproximación).', 'pH = 3,97.'], crit: [['Planteamiento', 0.3], ['x', 0.4], ['pH', 0.2]] },
+                    { l: 'b', pts: 1.1, t: 'pH al añadir 90 cm³ de NaOH 0,2 M a 60 cm³ de HCl 0,5 M (volúmenes aditivos).', res: [{ et: 'pH', v: 1.097, tol: 0.03 }], sol: ['HCl: 0,03 mol; NaOH: 0,018 mol.', 'Reaccionan 1:1 → sobran 0,012 mol de HCl.', '[H₃O⁺] = 0,012 / 0,15 = 0,08 M → pH = 1,1.'], crit: [['Cantidades', 0.2], ['Reactivo en exceso', 0.25], ['HCl sobrante', 0.25], ['Concentración', 0.2], ['pH', 0.2]] },
+                ],
+                clave: 'En b) es una resta de moles; en a) un equilibrio con aproximación.',
+                trampas: ['Dividir entre 60 mL en vez de 150 mL.'],
+            },
+            {
+                id: 'q-25o-3', n: '3', pts: 1.5, min: 12, nivel: 1, bloque: 'atomo', tema: 'Tabla periódica con letras',
+                titulo: 'Los elementos A, B, C, D y E',
+                previos: ['Posición en la tabla → configuración', 'Propiedades periódicas'],
+                enun: 'Responde razonadamente teniendo en cuenta la tabla periódica de la figura (A: periodo 5 grupo 1; B: periodo 4 grupo 2; C: periodo 4 grupo 4; D: periodo 3 grupo 13; E: periodo 2 grupo 17).',
+                fig: { tipo: 'tablaPeriodica', letras: { '5,1': 'A', '4,2': 'B', '4,4': 'C', '3,13': 'D', '2,17': 'E' } },
+                aps: [
+                    { l: 'a', pts: 0.5, t: 'Escribe la configuración de A y C e identifícalos.', res: [{ et: 'A es…', opciones: ['K', 'Rb', 'Cs', 'Sr'], ok: 1 }, { et: 'C es…', opciones: ['Ti', 'V', 'Ca', 'Sc'], ok: 0 }], sol: ['A: [Kr] 5s¹ → rubidio (grupo 1, periodo 5).', 'C: [Ar] 4s² 3d² → titanio (grupo 4, periodo 4).'], crit: [['Cada elemento (configuración e identidad)', 0.5]] },
+                    { l: 'b', pts: 0.5, t: 'Ordena A, B, C, D y E de menor a mayor electronegatividad.', res: [{ et: 'Orden', opciones: ['A < B < C < D < E', 'E < D < C < B < A', 'B < A < C < E < D'], ok: 0 }], sol: ['Aumenta hacia arriba y a la derecha: A < B < C < D < E.'], crit: [['Regla', 0.25], ['Orden', 0.25]] },
+                    { l: 'c', pts: 0.5, t: '¿Cuál tiene mayor radio? ¿Y mayor afinidad electrónica?', res: [{ et: 'Mayor radio', opciones: ['A', 'B', 'D', 'E'], ok: 0 }, { et: 'Mayor afinidad', opciones: ['A', 'C', 'D', 'E'], ok: 3 }], sol: ['Mayor radio: A (abajo a la izquierda). Mayor afinidad electrónica: E (arriba a la derecha).'], crit: [['Radio', 0.25], ['Afinidad', 0.25]] },
+                ],
+                clave: 'Sitúa cada letra: grupo y periodo te dan la configuración y las tendencias.',
+                trampas: ['Confundir el periodo con el número de fila de la figura.'],
+            },
+            {
+                id: 'q-25o-3D', n: '3D', pts: 0.5, min: 4, nivel: 1, bloque: 'atomo', tema: 'Ion más probable y radio iónico',
+                titulo: 'El ion del elemento B',
+                previos: ['Iones de los alcalinotérreos', 'Radio de cationes'],
+                enun: 'El elemento B está en el periodo 4, grupo 2 de la tabla de la pregunta 3.',
+                aps: [{ l: 'a', pts: 0.5, t: '¿Qué ion formará B? Compara el radio de B con el de su ion.', res: [{ et: 'Ion', opciones: ['B⁺', 'B²⁺', 'B²⁻'], ok: 1 }], sol: ['Grupo 2 (ns²): pierde 2 electrones → B²⁺, configuración de gas noble.', 'El catión es más pequeño: pierde la capa n = 4 y los electrones que quedan están más atraídos por la misma carga nuclear.'], crit: [['Ion', 0.25], ['Comparación de radios', 0.25]] }],
+                clave: 'Grupo 2 → catión 2+ → más pequeño.',
+                trampas: ['Decir que el ion es mayor.'],
+            },
+            {
+                id: 'q-25o-3E', n: '3E', pts: 0.5, min: 4, nivel: 1, bloque: 'atomo', tema: 'Números cuánticos del último electrón',
+                titulo: 'El electrón más energético de D',
+                previos: ['Configuración', 'Valores permitidos de los números cuánticos'],
+                enun: 'El elemento D está en el periodo 3, grupo 13 de la tabla de la pregunta 3.',
+                aps: [{ l: 'a', pts: 0.5, t: 'Indica las posibles combinaciones de números cuánticos de su electrón más energético.', res: [{ et: 'Número de combinaciones posibles', v: 6 }], sol: ['D = Al: 1s² 2s² 2p⁶ 3s² 3p¹.', 'Electrón en 3p: n = 3, l = 1, mₗ = −1, 0, +1, mₛ = ±½.', 'Seis combinaciones: (3,1,−1,±½), (3,1,0,±½), (3,1,1,±½).'], crit: [['Configuración', 0.1], ['Razonamiento', 0.2], ['Combinaciones', 0.2]] }],
+                clave: 'El 3p tiene tres orbitales y dos espines: 6 posibilidades.',
+                trampas: ['Dar una sola combinación.'],
+            },
+            {
+                id: 'q-25o-4A', n: '4A', pts: 2, min: 16, nivel: 2, bloque: 'solubilidad', tema: 'Solubilidad y expresión de Kps',
+                titulo: 'BaCO₃, Pb(IO₃)₂ y Na₃PO₄',
+                previos: ['Kps y solubilidad', 'Estequiometría de las sales'],
+                enun: 'Datos: Kps(BaCO₃) = 5·10⁻⁹. Masas atómicas: Ba = 137,3; C = 12; O = 16.',
+                aps: [
+                    { l: 'a', pts: 1, t: 'Se añaden 5 mg de BaCO₃ a 400 mL de agua a 298 K. ¿Se disuelve todo?', res: [{ et: 'Masa máxima que se disuelve (mg)', v: 5.58 }, { et: '¿Se disuelve todo?', opciones: ['Sí', 'No'], ok: 0 }], sol: ['Kps = s² → s = 7,07·10⁻⁵ M.', 'En 0,4 L: 7,07·10⁻⁵ · 0,4 · 197,3 = 5,58·10⁻³ g = 5,58 mg.', 'Como 5 mg < 5,58 mg, sí se disuelve todo.'], crit: [['Equilibrio', 0.2], ['Kps', 0.2], ['s', 0.3], ['Masa', 0.2], ['Conclusión', 0.1]] },
+                    { l: 'b', pts: 0.5, t: '¿La expresión de Kps del Pb(IO₃)₂ es [Pb²⁺]²[IO₃⁻]?', res: [{ et: 'Respuesta', opciones: ['Sí', 'No'], ok: 1 }], sol: ['Pb(IO₃)₂ ⇄ Pb²⁺ + 2 IO₃⁻ → Kps = [Pb²⁺][IO₃⁻]². La expresión dada es incorrecta.'], crit: [['Equilibrio', 0.2], ['Razonamiento', 0.3]] },
+                    { l: 'c', pts: 0.5, t: 'En una disolución saturada de Na₃PO₄, [Na⁺] = 0,3 M. ¿Cuál es la solubilidad molar?', res: [{ et: 's (mol/L)', v: 0.1 }], sol: ['Na₃PO₄ ⇄ 3 Na⁺ + PO₄³⁻ → [Na⁺] = 3s = 0,3 → s = 0,1 M.'], crit: [['Equilibrio', 0.2], ['Resultado', 0.3]] },
+                ],
+                clave: 'Calcula cuánto cabe en 400 mL y compáralo con lo que se añade.',
+                trampas: ['Olvidar multiplicar por el volumen.'],
+            },
+            {
+                id: 'q-25o-4B', n: '4B', pts: 2, min: 16, nivel: 1, bloque: 'cinetica', tema: 'Ecuación de velocidad y factores',
+                titulo: '2 A + B → 2 C + D',
+                previos: ['Órdenes parciales y total', 'Efecto de la concentración, la temperatura y los catalizadores'],
+                enun: 'La reacción 2 A (g) + B (g) → 2 C (g) + D (g) es de primer orden respecto a A y de segundo respecto a B.',
+                aps: [
+                    { l: 'a', pts: 0.5, t: 'Ecuación de velocidad y orden global.', res: [{ et: 'Orden global', v: 3 }], sol: ['v = k[A][B]²; orden global 1 + 2 = 3.'], crit: [['Ecuación', 0.25], ['Orden', 0.25]] },
+                    { l: 'b', pts: 0.5, t: 'Si se reduce el volumen a T constante, ¿qué le pasa a la velocidad?', res: [{ et: 'La velocidad…', opciones: ['Aumenta', 'Disminuye', 'No cambia'], ok: 0 }], sol: ['Aumentan las concentraciones → aumenta la velocidad.'], crit: [['Razonamiento', 0.5]] },
+                    { l: 'c', pts: 0.5, t: '¿Y si aumenta la temperatura?', res: [{ et: 'La velocidad…', opciones: ['Aumenta', 'Disminuye', 'No cambia'], ok: 0 }], sol: ['Más moléculas con energía mayor que Ea y más choques eficaces (Arrhenius): aumenta.'], crit: [['Razonamiento', 0.5]] },
+                    { l: 'd', pts: 0.5, t: '¿Cómo afecta un catalizador? ¿Cambia la cantidad de productos?', res: [{ et: 'Cantidad de productos', opciones: ['Aumenta', 'No cambia', 'Disminuye'], ok: 1 }], sol: ['Aumenta la velocidad al bajar Ea, pero no cambia el rendimiento.'], crit: [['Velocidad', 0.25], ['Rendimiento', 0.25]] },
+                ],
+                clave: 'Aquí los órdenes te los dan: no los saques de los coeficientes.',
+                trampas: ['Escribir v = k[A]²[B].'],
+            },
+            {
+                id: 'q-25o-5A', n: '5A', pts: 2, min: 16, nivel: 2, bloque: 'redox', tema: 'Espontaneidad con potenciales',
+                titulo: '¿Qué reacciones redox son espontáneas?',
+                previos: ['Ajuste ion-electrón', 'E° = E°(red) − E°(ox)', 'ΔG = −nFE'],
+                enun: 'Justifica si son espontáneas en condiciones estándar, ajústalas e identifica oxidante y reductor. E° (V): Cu²⁺/Cu = +0,34; Zn²⁺/Zn = −0,76; Ag⁺/Ag = +0,80; Fe³⁺/Fe²⁺ = +0,77; I₂/I⁻ = +0,54; Cr³⁺/Cr = −0,74; H⁺/H₂ = 0.',
+                aps: [
+                    { l: 'a', pts: 0.5, t: 'Zn + H⁺ → Zn²⁺ + H₂', res: [{ et: 'E° (V)', v: 0.76 }], sol: ['Zn + 2 H⁺ → Zn²⁺ + H₂. E° = 0 − (−0,76) = +0,76 V → espontánea.', 'Reductor: Zn. Oxidante: H⁺.'], crit: [['Ajuste', 0.2], ['Espontaneidad', 0.2], ['Especies', 0.1]] },
+                    { l: 'b', pts: 0.5, t: 'Cu²⁺ + Ag → Cu + Ag⁺', res: [{ et: 'E° (V)', v: -0.46 }], sol: ['Cu²⁺ + 2 Ag → Cu + 2 Ag⁺. E° = 0,34 − 0,80 = −0,46 V → no espontánea.', 'Reductor: Ag. Oxidante: Cu²⁺.'], crit: [['Ajuste', 0.2], ['Espontaneidad', 0.2], ['Especies', 0.1]] },
+                    { l: 'c', pts: 0.5, t: 'I₂ + Fe²⁺ → I⁻ + Fe³⁺', res: [{ et: 'E° (V)', v: -0.23 }], sol: ['I₂ + 2 Fe²⁺ → 2 I⁻ + 2 Fe³⁺. E° = 0,54 − 0,77 = −0,23 V → no espontánea.', 'Reductor: Fe²⁺. Oxidante: I₂.'], crit: [['Ajuste', 0.2], ['Espontaneidad', 0.2], ['Especies', 0.1]] },
+                    { l: 'd', pts: 0.5, t: 'Cr + Fe³⁺ → Cr³⁺ + Fe²⁺', res: [{ et: 'E° (V)', v: 1.51 }], sol: ['Cr + 3 Fe³⁺ → Cr³⁺ + 3 Fe²⁺. E° = 0,77 − (−0,74) = +1,51 V → espontánea.', 'Reductor: Cr. Oxidante: Fe³⁺.'], crit: [['Ajuste', 0.2], ['Espontaneidad', 0.2], ['Especies', 0.1]] },
+                ],
+                clave: 'E° = E°(especie que se reduce) − E°(especie que se oxida); positivo → espontánea.',
+                trampas: ['Multiplicar los potenciales por los coeficientes del ajuste.'],
+            },
+            {
+                id: 'q-25o-5B', n: '5B', pts: 2, min: 16, nivel: 1, bloque: 'termoquimica', tema: 'ΔH, ΔS y ΔG de una disociación',
+                titulo: 'Disociación del N₂O₄',
+                previos: ['Hess con entalpías de formación', 'Entropías absolutas', 'ΔG = ΔH − TΔS'],
+                enun: 'N₂O₄ (g) → 2 NO₂ (g). Datos a 25 °C: ΔH°f (kJ/mol): N₂O₄ = 9,2; NO₂ = 33,2. S° (J mol⁻¹ K⁻¹): N₂O₄ = 304,3; NO₂ = 240,1.',
+                aps: [
+                    { l: 'a', pts: 0.75, t: 'Entalpía de reacción. ¿Es endotérmica o exotérmica?', res: [{ et: 'ΔH° (kJ/mol)', v: 57.2 }], sol: ['ΔH° = 2(33,2) − 9,2 = +57,2 kJ/mol → endotérmica.'], crit: [['ΔH°', 0.5], ['Endotérmica', 0.25]] },
+                    { l: 'b', pts: 0.75, t: 'Variación de entropía. ¿Aumenta o disminuye el desorden?', res: [{ et: 'ΔS° (J/(mol·K))', v: 175.9 }], sol: ['ΔS° = 2(240,1) − 304,3 = +175,9 J mol⁻¹ K⁻¹ → aumenta el desorden (1 mol de gas → 2).'], crit: [['ΔS°', 0.5], ['Interpretación', 0.25]] },
+                    { l: 'c', pts: 0.5, t: '¿Es espontánea a 25 °C?', res: [{ et: 'ΔG° (kJ/mol)', v: 4.78, tol: 0.05 }], sol: ['ΔG° = 57,2 − 298 · 0,1759 = +4,78 kJ/mol > 0 → no espontánea a 25 °C.'], crit: [['Cálculo y conclusión', 0.5]] },
+                ],
+                clave: 'Pasa ΔS a kJ antes de restar.',
+                trampas: ['Restar 298 · 175,9 directamente (mezcla J y kJ).'],
+            },
+        ],
+    },
+
+    // ═══════════════════════════ 2025 EXTRAORDINARIA ═══════════════════════════
+    {
+        id: 'qui-2025-ext', asig: 'qui', anio: 2025, conv: 'Extraordinaria', instr: `${INSTR_25} ${CRIT_GEN}`,
+        grupos: [['1'], ['2'], ['3'], ['3B', '3C'], ['4A', '4B'], ['5A', '5B']], lectura: 5, repaso: 5,
+        ejercicios: [
+            {
+                id: 'q-25e-1', n: '1', pts: 2, min: 16, nivel: 2, bloque: 'cinetica', tema: 'Orden de reacción a partir de experimentos',
+                titulo: 'Reacciones químicas fusionadas',
+                previos: ['Ecuación de velocidad', 'Dividir dos experimentos', 'Unidades de k'],
+                enun: r`La reacción NH₄⁺ (ac) + NO₂⁻ (ac) → N₂ (g) + 2 H₂O (l) a 25 °C es de orden 1 respecto al amonio. Para el nitrito se hicieron dos experimentos:
+$$\begin{array}{c|c|c|c}\text{Exp.} & [NH_4^+]\ (M) & [NO_2^-]\ (M) & v\ (mol\,L^{-1}s^{-1})\\\hline 1 & 0{,}01 & 0{,}20 & 5{,}4\cdot10^{-7}\\ 2 & 0{,}01 & 0{,}40 & 1{,}08\cdot10^{-6}\end{array}$$`,
+                aps: [
+                    { l: 'a', pts: 0.75, t: 'Orden respecto al nitrito, orden total y ecuación de velocidad.', res: [{ et: 'Orden respecto al nitrito', v: 1 }, { et: 'Orden total', v: 2 }], sol: [r`$\frac{v_1}{v_2}=\frac{(0{,}20)^\beta}{(0{,}40)^\beta}\Rightarrow0{,}5=0{,}5^\beta\Rightarrow\beta=1$.`, 'Orden total 2; v = k[NH₄⁺][NO₂⁻].'], crit: [['β', 0.25], ['Orden total', 0.25], ['Ecuación', 0.25]] },
+                    { l: 'b', pts: 0.5, t: 'Calcula k con sus unidades.', res: [{ et: 'k (L mol⁻¹ s⁻¹)', v: 2.7e-4 }], sol: ['5,4·10⁻⁷ = k · 0,01 · 0,20 → k = 2,7·10⁻⁴ L mol⁻¹ s⁻¹.'], crit: [['Valor', 0.25], ['Unidades', 0.25]] },
+                    { l: 'c', pts: 0.75, t: 'Velocidad con [NH₄⁺] = 5·10⁻³ M y [NO₂⁻] = 0,1 M. ¿Cómo influye bajar las concentraciones? ¿Y un catalizador?', res: [{ et: 'v (mol L⁻¹ s⁻¹)', v: 1.35e-7 }], sol: ['v = 2,7·10⁻⁴ · 5·10⁻³ · 0,1 = 1,35·10⁻⁷ mol L⁻¹ s⁻¹.', 'Menores concentraciones → menor velocidad.', 'Un catalizador baja Ea y aumenta la velocidad.'], crit: [['Velocidad', 0.25], ['Efecto de la concentración', 0.25], ['Catalizador', 0.25]] },
+                ],
+                clave: 'Divide los dos experimentos: solo cambia el nitrito.',
+                trampas: ['Olvidar las unidades de k.'],
+            },
+            {
+                id: 'q-25e-2', n: '2', pts: 2, min: 16, nivel: 3, bloque: 'equilibrio', tema: 'Le Chatelier y Kp/Kc en cinco equilibrios',
+                titulo: 'Elige la reacción que cumple cada condición',
+                previos: ['Le Chatelier', 'Δn de gases', 'Sólidos fuera de K', 'Catalizadores'],
+                enun: 'i) H₂ (g) + Cl₂ (g) ⇄ 2 HCl (g), ΔH° < 0\nii) 2 NaHCO₃ (s) ⇄ Na₂CO₃ (s) + CO₂ (g) + H₂O (g), ΔH° > 0\niii) SO₂ (g) + CaO (s) ⇄ CaSO₃ (s), ΔH° < 0\niv) C (s) + O₂ (g) ⇄ CO₂ (g), ΔH° < 0\nv) PCl₅ (g) ⇄ PCl₃ (g) + Cl₂ (g), ΔH° > 0\nSelecciona razonadamente la reacción o reacciones que cumplen:',
+                aps: [
+                    { l: 'a', pts: 0.4, t: 'La posición de equilibrio no cambia al duplicar el volumen.', res: [{ et: 'Reacciones', opciones: ['i y iv', 'ii y v', 'iii', 'Ninguna'], ok: 0 }], sol: ['Duplicar V = bajar P: no afecta si los moles de gas son iguales a los dos lados → i (2 = 2) y iv (1 = 1).'], crit: [['Razonamiento', 0.2], ['Reacciones', 0.2]] },
+                    { l: 'b', pts: 0.4, t: 'Se cumple Kp = Kc/(RT).', res: [{ et: 'Reacción', opciones: ['i', 'ii', 'iii', 'v'], ok: 2 }], sol: ['Necesita Δn = −1: iii (0 − 1).'], crit: [['Razonamiento', 0.2], ['Reacción', 0.2]] },
+                    { l: 'c', pts: 0.4, t: 'El rendimiento es el mismo al añadir más de todos los reactivos.', res: [{ et: 'Reacción', opciones: ['i', 'ii', 'iv', 'v'], ok: 1 }], sol: ['Solo si los reactivos no aparecen en K (sólidos): ii.'], crit: [['Razonamiento', 0.2], ['Reacción', 0.2]] },
+                    { l: 'd', pts: 0.4, t: 'El rendimiento baja al disminuir la temperatura.', res: [{ et: 'Reacciones', opciones: ['i y iv', 'ii y v', 'iii', 'Todas'], ok: 1 }], sol: ['Al enfriar se favorece el sentido exotérmico: baja el rendimiento de las endotérmicas → ii y v.'], crit: [['Razonamiento', 0.2], ['Reacciones', 0.2]] },
+                    { l: 'e', pts: 0.4, t: 'El rendimiento aumenta al añadir un catalizador.', res: [{ et: 'Reacciones', opciones: ['Todas', 'Ninguna', 'Las exotérmicas'], ok: 1 }], sol: ['Ninguna: el catalizador solo acelera la llegada al equilibrio.'], crit: [['Razonamiento', 0.2], ['Respuesta', 0.2]] },
+                ],
+                clave: 'Para cada condición fíjate en una sola cosa: moles de gas, Δn, sólidos, signo de ΔH o catalizador.',
+                trampas: ['Seleccionar sin razonar (no puntúa).', 'Contar los sólidos en Δn.'],
+            },
+            {
+                id: 'q-25e-3', n: '3', pts: 1.5, min: 12, nivel: 2, bloque: 'termoquimica', tema: 'Formación del amoniaco: ΔS y ΔG',
+                titulo: 'Formación del amoniaco',
+                previos: ['Reacción de formación (1 mol de producto)', 'Entropías', 'ΔG = ΔH − TΔS'],
+                enun: 'ΔH°f del NH₃ (g) = −46 kJ/mol a 298 K. S° (J mol⁻¹ K⁻¹): NH₃ = 192,5; N₂ = 191,5; H₂ = 130,7.',
+                aps: [{ l: 'a', pts: 1.5, t: 'Escribe la reacción de formación, calcula su entropía y razona si es espontánea a 298 K.', res: [{ et: 'ΔS° (J/(mol·K))', v: -99.3 }, { et: 'ΔG° (kJ/mol)', v: -16.4, tol: 0.1 }], sol: ['½ N₂ (g) + 3/2 H₂ (g) → NH₃ (g), ΔH° = −46 kJ/mol.', 'ΔS° = 192,5 − ½·191,5 − 3/2·130,7 = −99,3 J mol⁻¹ K⁻¹.', 'ΔG° = −46 − 298·(−0,0993) = −16,4 kJ/mol < 0 → espontánea.'], crit: [['Reacción', 0.5], ['ΔS°', 0.5], ['ΔG° y conclusión', 0.5]] }],
+                clave: 'Formación = 1 mol de NH₃ a partir de los elementos: coeficientes ½ y 3/2.',
+                trampas: ['Escribir N₂ + 3 H₂ → 2 NH₃ (son dos moles).'],
+            },
+            {
+                id: 'q-25e-3B', n: '3B', pts: 0.5, min: 4, nivel: 1, bloque: 'termoquimica', tema: 'Signos de ΔH y ΔS',
+                titulo: 'Espontánea solo a bajas temperaturas',
+                previos: ['ΔG = ΔH − TΔS'],
+                enun: 'Si una reacción solo es espontánea a temperaturas muy bajas, ¿qué signos tienen ΔH y ΔS?',
+                aps: [{ l: 'a', pts: 0.5, t: 'Justifica los signos.', res: [{ et: 'Signos', opciones: ['ΔH < 0 y ΔS < 0', 'ΔH > 0 y ΔS > 0', 'ΔH < 0 y ΔS > 0', 'ΔH > 0 y ΔS < 0'], ok: 0 }], sol: ['ΔG < 0 solo si T es pequeña: ΔH negativa y ΔS negativa (a T alta, −TΔS positivo lo hace positivo).'], crit: [['Razonamiento', 0.5]] }],
+                clave: 'Analiza los cuatro casos de signo en ΔG = ΔH − TΔS.',
+                trampas: ['Elegir ΔH > 0 y ΔS > 0 (esa es espontánea a T alta).'],
+            },
+            {
+                id: 'q-25e-3C', n: '3C', pts: 0.5, min: 4, nivel: 1, bloque: 'termoquimica', tema: 'Proceso endotérmico',
+                titulo: 'Disolver un sólido en un vaso metálico',
+                previos: ['Endotérmico y exotérmico'],
+                enun: 'Al disolver un sólido en agua en un vaso metálico, el cambio de entalpía es positivo. ¿Se absorbe calor del entorno y el vaso se nota caliente?',
+                aps: [{ l: 'a', pts: 0.5, t: 'Razona la respuesta.', res: [{ et: 'El vaso se nota…', opciones: ['Caliente', 'Frío'], ok: 1 }], sol: ['ΔH > 0: proceso endotérmico, sí absorbe calor del entorno.', 'Por eso el vaso se enfría y se nota frío: la segunda parte es falsa.'], crit: [['Endotérmico', 0.25], ['El vaso se enfría', 0.25]] }],
+                clave: 'Absorber calor del entorno = el entorno se enfría.',
+                trampas: ['Pensar que absorber calor significa calentarse al tacto.'],
+            },
+            {
+                id: 'q-25e-4A', n: '4A', pts: 2, min: 16, nivel: 2, bloque: 'acidobase', tema: 'Especies, α, Ka y Kb a partir del pH',
+                titulo: 'Ácido HA 5,9·10⁻³ M con pH 3,45',
+                previos: ['pH → [H₃O⁺]', 'Tabla de equilibrio', 'Ka y Kb'],
+                enun: 'Una disolución 5,9·10⁻³ M de un ácido monoprótico HA tiene pH = 3,45.',
+                aps: [
+                    { l: 'a', pts: 0.5, t: 'Concentración de todas las especies.', res: [{ et: '[H₃O⁺] (mol/L)', v: 3.55e-4 }, { et: '[HA] (mol/L)', v: 5.545e-3 }], sol: ['[H₃O⁺] = [A⁻] = 10⁻³·⁴⁵ = 3,55·10⁻⁴ M.', '[HA] = 5,9·10⁻³ − 3,55·10⁻⁴ = 5,55·10⁻³ M ([OH⁻] = 2,8·10⁻¹¹ M).'], crit: [['Planteamiento', 0.2], ['[H₃O⁺]', 0.2], ['[A⁻] y [HA]', 0.1]] },
+                    { l: 'b', pts: 0.5, t: 'Grado de disociación.', res: [{ et: 'α', v: 0.0601, tol: 0.002 }], sol: ['α = 3,55·10⁻⁴ / 5,9·10⁻³ = 0,06 (6 %).'], crit: [['Resultado', 0.5]] },
+                    { l: 'c', pts: 1, t: 'Ka y Kb de la base conjugada.', res: [{ et: 'Ka', v: 2.27e-5 }, { et: 'Kb', v: 4.4e-10 }], sol: ['Ka = (3,55·10⁻⁴)² / 5,55·10⁻³ = 2,27·10⁻⁵.', 'Kb = 10⁻¹⁴ / Ka = 4,4·10⁻¹⁰.'], crit: [['Ka', 0.5], ['Kb', 0.5]] },
+                ],
+                clave: 'Del pH sale x y con x todo lo demás.',
+                trampas: ['Olvidar restar x en [HA].'],
+            },
+            {
+                id: 'q-25e-4B', n: '4B', pts: 2, min: 16, nivel: 2, bloque: 'redox', tema: 'Permanganometría',
+                titulo: 'Hierro en un mineral',
+                previos: ['Ion-electrón en medio ácido', 'Estequiometría 1 MnO₄⁻ : 5 Fe²⁺', 'Porcentaje en masa'],
+                enun: 'MnO₄⁻ + Fe²⁺ + H⁺ → Mn²⁺ + Fe³⁺ + H₂O. Masa atómica: Fe = 56.',
+                aps: [
+                    { l: 'a', pts: 1, t: 'Ajusta por el ion-electrón e indica oxidante y reductor.', res: [{ et: 'Fe²⁺ por cada MnO₄⁻', v: 5 }], sol: ['(Fe²⁺ → Fe³⁺ + e⁻) × 5', 'MnO₄⁻ + 8 H⁺ + 5 e⁻ → Mn²⁺ + 4 H₂O', '5 Fe²⁺ + MnO₄⁻ + 8 H⁺ → 5 Fe³⁺ + Mn²⁺ + 4 H₂O', 'Reductor: Fe²⁺. Oxidante: MnO₄⁻.'], crit: [['Semirreacciones', 0.4], ['Ecuación ajustada', 0.3], ['Especies', 0.3]] },
+                    { l: 'b', pts: 1, t: 'Con 10,2 g de mineral se gastan 42 mL de KMnO₄ 0,25 M. Porcentaje de hierro.', res: [{ et: '% de Fe', v: 28.82, tol: 0.2 }], sol: ['MnO₄⁻: 0,25 · 0,042 = 0,0105 mol.', 'Fe²⁺: 0,0105 · 5 = 0,0525 mol → 2,94 g.', '2,94 / 10,2 · 100 = 28,8 %.'], crit: [['Moles de MnO₄⁻', 0.2], ['Moles de Fe²⁺', 0.3], ['Gramos', 0.2], ['Porcentaje', 0.3]] },
+                ],
+                clave: 'La proporción 1 : 5 del ajuste es la clave del cálculo.',
+                trampas: ['Usar 1 : 1.'],
+            },
+            {
+                id: 'q-25e-5A', n: '5A', pts: 2, min: 16, nivel: 3, bloque: 'enlace', tambien: ['termoquimica'], tema: 'Ciclo de Born-Haber',
+                titulo: 'Born-Haber del CaO',
+                previos: ['Etapas del ciclo de Born-Haber', 'Ley de Hess', 'Signos de afinidades e ionizaciones'],
+                enun: 'Datos (kJ/mol): energía de red del CaO = −3411; ΔH°f(CaO) = −635; sublimación del Ca = 178; EI₁(Ca) = 596; EI₂(Ca) = 1152; AE₁(O) = −141; AE₂(O) = 744.',
+                aps: [
+                    { l: 'a', pts: 1.5, t: 'Dibuja el ciclo de Born-Haber para la formación del CaO(s).', sol: ['Ca (s) → Ca (g) (sublimación) → Ca⁺ (g) (EI₁) → Ca²⁺ (g) (EI₂).', '½ O₂ (g) → O (g) (½ disociación) → O⁻ (g) (AE₁) → O²⁻ (g) (AE₂).', 'Ca²⁺ (g) + O²⁻ (g) → CaO (s) (energía de red). El camino directo es ΔH°f.'], crit: [['Ciclo con todas las etapas', 1.5]] },
+                    { l: 'b', pts: 0.5, t: 'Determina la entalpía de disociación del O₂.', res: [{ et: 'ΔH disociación O₂ (kJ/mol)', v: 494 }], sol: ['ΔH°f = ΔHsub + ½ΔHdis + EI₁ + EI₂ + AE₁ + AE₂ + U.', 'ΔHdis = 2[−635 − 178 − 596 − 1152 + 141 − 744 + 3411] = 494 kJ/mol.'], crit: [['Ecuación del ciclo', 0.25], ['Resultado', 0.25]] },
+                ],
+                clave: 'Suma todas las etapas igualadas a ΔH°f y despeja; ojo con el ½ de la disociación.',
+                trampas: ['Olvidar el ½ (sale 247).', 'Cambiar el signo de AE₂ (es positiva).'],
+            },
+            {
+                id: 'q-25e-5B', n: '5B', pts: 2, min: 16, nivel: 2, bloque: 'enlace', tambien: ['atomo'], tema: 'Puentes de hidrógeno, hibridación y números cuánticos',
+                titulo: 'NH₃, PH₃ y el elemento Z = 32',
+                previos: ['Fuerzas intermoleculares', 'Hibridación sp³', 'Números cuánticos', 'Propiedades periódicas'],
+                enun: 'Contesta de forma razonada:',
+                aps: [
+                    { l: 'a', pts: 0.5, t: '¿Por qué el NH₃ hierve a mucha más temperatura que el PH₃?', sol: ['Las dos son polares, pero entre moléculas de NH₃ hay enlaces de hidrógeno (H unido a N, pequeño y muy electronegativo), mucho más fuertes que las fuerzas de van der Waals del PH₃.'], crit: [['Razonamiento', 0.5]] },
+                    { l: 'b', pts: 0.5, t: 'Hibridación del P en el PH₃.', res: [{ et: 'Hibridación', opciones: ['sp', 'sp²', 'sp³'], ok: 2 }], sol: ['P: [Ne] 3s² 3p³; tres enlaces y un par libre → 4 híbridos sp³.'], crit: [['Razonamiento', 0.5]] },
+                    { l: 'c', pts: 0.5, t: '¿Son correctos (2, 2, 1) y (2, 1, 0) como (n, l, mₗ)? Corrige el incorrecto.', res: [{ et: '¿(2, 2, 1) es correcto?', opciones: ['Sí', 'No'], ok: 1 }], sol: ['(2, 2, 1): incorrecto, con n = 2, l solo puede ser 0 o 1. Por ejemplo (3, 2, 1) o (2, 1, 1).', '(2, 1, 0): correcto, orbital 2p.'], crit: [['Cada conjunto', 0.5]] },
+                    { l: 'd', pts: 0.5, t: 'Configuración del Z = 32: elemento, grupo y periodo. ¿Mayor o menor radio que el bromo?', res: [{ et: 'Grupo', v: 14 }], sol: ['Ge: [Ar] 3d¹⁰ 4s² 4p² → grupo 14, periodo 4.', 'Mismo periodo que el Br pero más a la izquierda → mayor radio.'], crit: [['Elemento, grupo y periodo', 0.15], ['Configuración', 0.1], ['Radio', 0.25]] },
+                ],
+                clave: 'Cuatro cuestiones rápidas: razona cada una con una regla.',
+                trampas: ['Decir que el PH₃ tiene puentes de hidrógeno.'],
+            },
+        ],
+    },
+];

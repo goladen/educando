@@ -1170,6 +1170,7 @@ export const cortesEcuacion = (g, x0, x1) => {
 // ─── Notación de las fichas (utils/MathRender: FRAC, SQRT, a^{…}) ─────────────
 const SUBS = '₀₁₂₃₄₅₆₇₈₉';
 export const aMathRender = (s) => {
+    s = String(s ?? ''); // los denominadores de 2.º grado llegan como número
     let out = '', i = 0;
     while (i < s.length) {
         const ch = s[i];
@@ -1185,7 +1186,7 @@ export const aMathRender = (s) => {
 };
 export const tieneMarcado = (s) => /[\^_√]\{|FRAC\(/.test(String(s));
 export const astAMathRender = (ast) => (ast || [])
-    .map((el) => (el.t === 'mfrac' ? `FRAC(${aMathRender(el.n)},${aMathRender(el.d)})` : el.t === 'm' || el.t === 'text' ? aMathRender(el.v) : ''))
+    .map((el) => (el.t === 'mfrac' || el.t === 'frac' ? `FRAC(${aMathRender(el.n)},${aMathRender(el.d)})` : el.t === 'm' || el.t === 'text' ? aMathRender(el.v) : ''))
     .join('');
 
 // ─── Comprobación de respuestas ──────────────────────────────────────────────

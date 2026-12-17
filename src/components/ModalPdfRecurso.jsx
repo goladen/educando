@@ -5,6 +5,7 @@ import { JUEGOS_RECURSO, rutaRecurso } from './ModalRetoRecurso';
 import ModalPdfListening from './ModalPdfListening';
 import { barajar as mezclar } from '../utils/normalizarPreguntas';
 import { crearCodigoFicha, urlCodigoFicha } from '../utils/fichaCodigo';
+import BotonCabecera from '../cabeceraPdf/BotonCabecera';
 
 // Copia congelada del recurso para el código de la ficha: solo las hojas impresas y, si se
 // baraja, ya barajadas (el PDF y el juego usan la MISMA copia → mismo orden en los dos)
@@ -164,6 +165,7 @@ export default function ModalPdfRecurso({ recurso, onClose, conSoluciones = true
                                 </label>
                             )}
 
+                            <div style={{ marginTop: 12 }}><BotonCabecera /></div>
                             <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
                                 <button onClick={() => generar('IMPRIMIR')} disabled={!!generando || !selHojas.length} style={boton('#0f766e')}>
                                     {generando === 'IMPRIMIR' ? <RefreshCw size={16} style={{ animation: 'spin 1s linear infinite' }} /> : <Printer size={17} />} Ver e imprimir

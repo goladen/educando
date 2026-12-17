@@ -1,4 +1,7 @@
 import { generarPdfBloques } from '../utils/pdfBloques';
+import { useCabeceraPdf } from '../cabeceraPdf/cabeceraPdf';
+import CabeceraHtml from '../cabeceraPdf/CabeceraHtml';
+import BotonCabecera from '../cabeceraPdf/BotonCabecera';
 import React, { useState, useEffect, useLayoutEffect, useRef, createContext, useContext } from 'react';
 import { db, auth } from '../firebase';
 import { collection, doc, setDoc, getDoc, getDocs, deleteDoc, query, where, limit } from 'firebase/firestore';
@@ -47,6 +50,86 @@ export const nuevoEjercicio = (motor, { fuente, tipo, nivel = 1, n = 3, catProb 
     ej.apartados = motor.generarApartados(ej, ej.n);
     return ej;
 };
+
+// ═════════════════════════════════════════════════════════════════════════════
+//  ESCRITO A MANO, PUNTUACIÓN Y NIVEL POR APARTADO
+//  · Apartado a mano: { __manual: true, texto, solucion } dentro de ej.apartados.
+//  · Ejercicio a mano: ej.manual = true (todos sus apartados son a mano; puede no tener).
+//  · ej.puntos (ejercicio) y ej.apPuntos[i] (apartado i). ej.apNivel[i]: nivel propio del apartado.
+//  · ej.seccion: título de sección que va encima del ejercicio (Parte A, Álgebra…).
+//  envolverMotor(motor) hace que cualquier motor sepa pintar los apartados a mano.
+// ═════════════════════════════════════════════════════════════════════════════
+export const esManual = (ap) => !!ap && typeof ap === 'object' && ap.__manual === true;
+export const apManual = (texto = '', solucion = '') => ({ __manual: true, texto, solucion });
+export const ejercicioManual = () => ({ key: nuevaClave(), manual: true, tipo: '__manual', nivel: 1, n: 1, titulo: '', tituloAuto: false, alto: 90, apartados: [apManual()] });
+const numero = (v) => (v === '' || v == null || Number.isNaN(Number(String(v).replace(',', '.'))) ? null : Number(String(v).replace(',', '.')));
+const fmtNum = (n) => String(Math.round(n * 100) / 100).replace('.', ',');
+export const textoPuntos = (n, corto = false) => (n == null || n <= 0 ? '' : corto ? `${fmtNum(n)} p` : `${fmtNum(n)} ${n === 1 ? 'punto' : 'puntos'}`);
+// Puntos del ejercicio: los escritos o, si no hay, la suma de sus apartados
+export const puntosEjercicio = (ej) => {
+    const p = numero(ej.puntos);
+    if (p != null) return p;
+    const ps = (ej.apPuntos || []).slice(0, ej.apartados.length).map(numero).filter((n) => n != null && n > 0);
+    return ps.length ? ps.reduce((a, b) => a + b, 0) : null;
+};
+export const puntosApartado = (ej, i) => numero(ej.apPuntos?.[i]);
+
+// Genera de nuevo los apartados respetando los escritos a mano y el nivel propio de cada uno
+export function regenerarApartados(motor, ej) {
+    if (ej.manual) return ej.apartados;
+    const n = ej.n;
+    const hayNiveles = (ej.apNivel || []).slice(0, n).some(Boolean);
+    if (!hayNiveles && !ej.apartados.some(esManual)) return motor.generarApartados(ej, n);
+    const res = [];
+    for (let i = 0; i < n; i++) {
+        const prev = ej.apartados[i];
+        if (esManual(prev)) { res.push(prev); continue; }
+        const nv = ej.apNivel?.[i];
+        const [ap] = motor.generarApartados(nv ? { ...ej, nivel: nv } : ej, 1, res);
+        if (ap || prev) res.push(ap || prev);
+    }
+    return res;
+}
+
+function TextoManual({ texto, size, color = '#2c3e50', vacio = '…' }) {
+    return <div style={{ fontSize: size, color, whiteSpace: 'pre-wrap', lineHeight: 1.35, fontWeight: 600 }}>{texto?.trim() ? texto : <span style={{ color: '#bbb' }}>{vacio}</span>}</div>;
+}
+
+const motoresEnvueltos = new WeakMap();
+export function envolverMotor(m) {
+    if (!m || m.__envuelto) return m;
+    if (motoresEnvueltos.has(m)) return motoresEnvueltos.get(m);
+    const sinManual = (l) => (l ? l.filter((a) => !esManual(a)) : l);
+    const w = {
+        ...m,
+        __envuelto: true,
+        Enunciado: (p) => (esManual(p.ap) ? <TextoManual texto={p.ap.texto} size={p.size} vacio="(escribe el enunciado)" /> : <m.Enunciado {...p} />),
+        Solucion: (p) => (esManual(p.ap) ? <TextoManual texto={p.ap.solucion} size={p.size} color="#1b5e20" vacio="—" /> : <m.Solucion {...p} />),
+        esTexto: (ap) => esManual(ap) || m.esTexto(ap),
+        sizeHoja: (ap) => (esManual(ap) ? '1.05rem' : m.sizeHoja ? m.sizeHoja(ap) : '1.3rem'),
+        pasosMax: (ap) => (esManual(ap) ? 1 : m.pasosMax(ap)),
+        marcaEnunciado: m.marcaEnunciado ? (ap, vis) => (esManual(ap) ? null : m.marcaEnunciado(ap, vis)) : undefined,
+        RespuestaInline: m.RespuestaInline ? (p) => (esManual(p.ap) ? null : <m.RespuestaInline {...p} />) : undefined,
+        Revelado: (p) => (esManual(p.ap)
+            ? (p.vis >= 1 && p.ap.solucion ? <TextoManual texto={p.ap.solucion} size={p.size} color="#1b5e20" /> : null)
+            : m.Revelado ? <m.Revelado {...p} /> : null),
+        respuestas: m.respuestas ? (ap) => (esManual(ap) ? [] : m.respuestas(ap)) : undefined,
+        PizarraApartado: m.PizarraApartado ? (p) => (esManual(p.ap)
+            ? (<div>
+                <TextoManual texto={p.ap.texto} size={p.size} />
+                {p.vis >= 1 && p.ap.solucion && <div style={{ marginTop: 8 }}><TextoManual texto={p.ap.solucion} size={p.size} color="#1b5e20" /></div>}
+                {p.ap.solucion && <button onClick={() => p.fijar(p.vis >= 1 ? 0 : 1)} style={{ marginTop: 10, padding: '7px 14px', borderRadius: 20, border: '2px solid #7b1fa2', background: 'white', color: '#7b1fa2', fontWeight: 800, cursor: 'pointer' }}>{p.vis >= 1 ? '↺ Ocultar' : '👁 Solución'}</button>}
+            </div>)
+            : <m.PizarraApartado {...p} />) : undefined,
+        generarApartados: (ej, n, ex) => (ej.manual ? Array.from({ length: n }, () => apManual()) : m.generarApartados(ej, n, sinManual(ex))),
+        layout: (ej) => (ej.manual ? { cols: ej.porLinea || 1, alto: ej.alto ?? 90 } : m.layout(ej)),
+        maxApartados: (ej) => (ej.manual ? 26 : m.maxApartados(ej)),
+        usaNivel: (tipo, ej) => (ej?.manual ? false : m.usaNivel(tipo, ej)),
+        categorias: m.categorias ? (tipo, ej) => (ej?.manual ? null : m.categorias(tipo, ej)) : undefined,
+    };
+    motoresEnvueltos.set(m, w);
+    return w;
+}
 
 const fichaVacia = (motor) => ({
     id: null,
@@ -107,33 +190,57 @@ export function useColumnasQueCaben(cols, reiniciar, fijo = null) {
 }
 
 // Un ejercicio de la hoja del PDF, en bloques [data-bloque] (también la ficha mezclada)
+// Barra de sección (ej.seccion) y puntuación (ej.puntos, ej.apPuntos) si las hay.
+function BarraSeccion({ texto }) {
+    return <div style={{ background: '#ede7f6', borderLeft: '6px solid #7b1fa2', borderRadius: 6, padding: '6px 12px', margin: '6px 0 10px', fontSize: 16, fontWeight: 900, color: '#4a148c', textTransform: 'uppercase', letterSpacing: 0.5 }}>{texto}</div>;
+}
 export function FilasEjercicioHoja({ ej, num = null, soluciones = false, factor = 1 }) {
     const motor = useMotor();
     const { cols: colsMotor, alto } = motor.layout(ej);
     const [ref, cols] = useColumnasQueCaben(colsMotor, [ej.apartados, colsMotor, ej.porLinea], ej.porLinea);
     const filas = [];
     for (let i = 0; i < ej.apartados.length; i += cols) filas.push(ej.apartados.slice(i, i + cols).map((ap, k) => ({ ap, idx: i + k })));
+    const pts = puntosEjercicio(ej);
+    const sinLetra = ej.manual && ej.apartados.length === 1;
+    const cabeceraEj = (
+        <>
+            {ej.seccion?.trim() && <BarraSeccion texto={ej.seccion.trim()} />}
+            {num != null && (
+                <div style={{ fontSize: 16, fontWeight: 800, margin: '4px 0 10px', display: 'flex', gap: 10, alignItems: 'baseline' }}>
+                    <span style={{ flex: 1, minWidth: 0, whiteSpace: 'pre-wrap' }}><span style={{ color: '#7b1fa2' }}>{num}.</span> {ej.titulo}</span>
+                    {pts != null && pts > 0 && <span style={{ fontSize: 13, fontWeight: 700, color: '#555', whiteSpace: 'nowrap' }}>({textoPuntos(pts)})</span>}
+                </div>
+            )}
+        </>
+    );
+    // Ejercicio sin apartados (escrito a mano): enunciado y hueco para responder
+    if (!filas.length) return (
+        <div data-bloque="fila" style={{ padding: '4px 4px 8px' }}>
+            {cabeceraEj}
+            {!soluciones && <div style={{ height: Math.round(alto * factor) }} />}
+        </div>
+    );
     return (
         <div ref={ref}>
             {filas.map((fila, fi) => (
                 <div key={fi} data-bloque="fila" style={{ padding: '4px 4px 8px' }}>
-                    {fi === 0 && num != null && (
-                        <div style={{ fontSize: 16, fontWeight: 800, margin: '4px 0 10px' }}>
-                            <span style={{ color: '#7b1fa2' }}>{num}.</span> {ej.titulo}
-                        </div>
-                    )}
+                    {fi === 0 && cabeceraEj}
                     <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: 14 }}>
-                        {fila.map(({ ap, idx }) => (
-                            <div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                                <div style={{ display: 'flex', alignItems: motor.esTexto(ap) ? 'flex-start' : 'stretch', gap: 8 }}>
-                                    <b style={{ fontSize: 15, color: '#7b1fa2', display: 'flex', alignItems: 'center', maxHeight: 50 }}>{LETRAS[idx]})</b>
-                                    <EnunciadoMedido ap={ap} size={motor.sizeHoja ? motor.sizeHoja(ap) : '1.3rem'} />
+                        {fila.map(({ ap, idx }) => {
+                            const pa = puntosApartado(ej, idx);
+                            return (
+                                <div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                                    <div style={{ display: 'flex', alignItems: motor.esTexto(ap) ? 'flex-start' : 'stretch', gap: 8 }}>
+                                        {!sinLetra && <b style={{ fontSize: 15, color: '#7b1fa2', display: 'flex', alignItems: 'center', maxHeight: 50 }}>{LETRAS[idx]})</b>}
+                                        <EnunciadoMedido ap={ap} size={motor.sizeHoja ? motor.sizeHoja(ap) : '1.3rem'} />
+                                        {pa != null && pa > 0 && <span style={{ fontSize: 12, fontWeight: 700, color: '#666', whiteSpace: 'nowrap', alignSelf: 'flex-start', paddingTop: 3 }}>({textoPuntos(pa, true)})</span>}
+                                    </div>
+                                    {soluciones
+                                        ? <div style={{ paddingLeft: 22, minWidth: 0 }}><Encajar><motor.Solucion ap={ap} size="1.2rem" /></Encajar></div>
+                                        : <div style={{ height: Math.round(alto * factor) }} />}
                                 </div>
-                                {soluciones
-                                    ? <div style={{ paddingLeft: 22, minWidth: 0 }}><Encajar><motor.Solucion ap={ap} size="1.2rem" /></Encajar></div>
-                                    : <div style={{ height: Math.round(alto * factor) }} />}
-                            </div>
-                        ))}
+                            );
+                        })}
                     </div>
                 </div>
             ))}
@@ -146,18 +253,20 @@ export function FilasEjercicioHoja({ ej, num = null, soluciones = false, factor 
 // ═════════════════════════════════════════════════════════════════════════════
 const HojaImprimible = React.forwardRef(({ ficha, soluciones }, ref) => {
     const motor = useMotor();
+    const cabCentro = useCabeceraPdf();
     const factor = ESPACIOS[ficha.espacio] || 1;
     return (
         <div ref={ref} style={{ position: 'fixed', left: -12000, top: 0, width: 760, background: 'white', fontFamily: "'Segoe UI', Tahoma, sans-serif", color: '#2c3e50' }}>
             <div data-bloque="cabecera" style={{ padding: '6px 4px 14px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderBottom: '3px solid #7b1fa2', paddingBottom: 8 }}>
+                {cabCentro && !soluciones && <div style={{ marginBottom: 12 }}><CabeceraHtml cfg={cabCentro} /></div>}
+                {(soluciones || ficha.verTitulo !== false) && <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderBottom: '3px solid #7b1fa2', paddingBottom: 8 }}>
                     <div>
                         <div style={{ fontSize: 24, fontWeight: 900, color: '#7b1fa2' }}>{ficha.titulo || motor.tituloFicha}{soluciones ? ' — SOLUCIONES' : ''}</div>
                         {ficha.subtitulo && <div style={{ fontSize: 14, color: '#555', marginTop: 2 }}>{ficha.subtitulo}</div>}
                     </div>
                     <div style={{ fontSize: 22 }}>{motor.emoji}</div>
-                </div>
-                {!soluciones && (
+                </div>}
+                {!soluciones && !cabCentro && (
                     <div style={{ display: 'flex', gap: 18, marginTop: 12, fontSize: 14, fontWeight: 700 }}>
                         <span style={{ flex: 3 }}>Nombre: <span style={{ display: 'inline-block', width: '70%', borderBottom: '1.5px solid #555' }}>&nbsp;</span></span>
                         <span style={{ flex: 1.3 }}>Curso: <span style={{ display: 'inline-block', width: '55%', borderBottom: '1.5px solid #555' }}>&nbsp;</span></span>
@@ -400,10 +509,12 @@ export function EditorEjercicio({ ej, i, total, onChange, onMover, onBorrar, isM
     const motor = useMotor();
     const tipos = tiposDe(motor, ej);
     const fuenteAct = motor.fuentes?.[ej.fuente];
-    const color = tipos[ej.tipo]?.color || fuenteAct?.color || '#7b1fa2';
+    const color = ej.manual ? '#5d4037' : tipos[ej.tipo]?.color || fuenteAct?.color || '#7b1fa2';
     const maxN = motor.maxApartados(ej);
     const cats = motor.categorias ? motor.categorias(ej.tipo, ej) : null;
     const [verTemas, setVerTemas] = useState(false);
+    const niveles = motor.niveles || [[1, '👶 1'], [2, '🤓 2'], [3, '🔥 3']];
+    const conNivel = !ej.manual && motor.usaNivel(ej.tipo, ej);
 
     const cambiar = (cambios, regenerar = false) => {
         const nuevo = { ...ej, ...cambios };
@@ -411,39 +522,86 @@ export function EditorEjercicio({ ej, i, total, onChange, onMover, onBorrar, isM
         if (cambios.tipo || cambios.fuente) {
             if (ej.tituloAuto) nuevo.titulo = tituloDe(motor, nuevo.fuente, nuevo.tipo);
             nuevo.catProb = catPorDefecto(motor, nuevo.tipo, nuevo);
+            nuevo.apNivel = [];   // otro tipo: los niveles por apartado ya no valen
         }
+        if ('nivel' in cambios) nuevo.apNivel = []; // el nivel del ejercicio vale para todos los apartados
         nuevo.n = Math.max(1, Math.min(nuevo.n, motor.maxApartados(nuevo)));
-        if (regenerar) nuevo.apartados = motor.generarApartados(nuevo, nuevo.n);
+        if (regenerar) nuevo.apartados = regenerarApartados(motor, nuevo);
         onChange(nuevo);
     };
     const cambiarN = (n) => {
         const nn = Math.max(1, Math.min(maxN, n));
         const aps = nn <= ej.apartados.length ? ej.apartados.slice(0, nn) : [...ej.apartados, ...motor.generarApartados(ej, nn - ej.apartados.length, ej.apartados)];
-        onChange({ ...ej, n: nn, apartados: aps });
+        onChange({ ...ej, n: aps.length, apartados: aps, apNivel: (ej.apNivel || []).slice(0, nn), apPuntos: (ej.apPuntos || []).slice(0, nn) });
+    };
+    const generarUno = (ai, nivel) => {
+        const [nuevo] = motor.generarApartados(nivel ? { ...ej, nivel } : ej, 1, ej.apartados);
+        return nuevo;
     };
     const regenerarUno = (ai) => {
-        const otros = ej.apartados.filter((_, k) => k !== ai);
-        const [nuevo] = motor.generarApartados(ej, 1, ej.apartados);
+        const nuevo = generarUno(ai, ej.apNivel?.[ai]);
         if (!nuevo) return;
-        const aps = [...otros]; aps.splice(ai, 0, nuevo);
-        onChange({ ...ej, apartados: aps });
+        onChange({ ...ej, apartados: ej.apartados.map((a, k) => (k === ai ? nuevo : a)) });
+    };
+    const nivelApartado = (ai, nivel) => {
+        const apNivel = [...(ej.apNivel || [])];
+        apNivel[ai] = nivel || null;
+        const nuevo = generarUno(ai, nivel);
+        onChange({ ...ej, apNivel, apartados: nuevo ? ej.apartados.map((a, k) => (k === ai ? nuevo : a)) : ej.apartados });
+    };
+    const fijarAp = (ai, ap) => onChange({ ...ej, apartados: ej.apartados.map((a, k) => (k === ai ? ap : a)) });
+    const puntosAp = (ai, v) => { const apPuntos = [...(ej.apPuntos || [])]; apPuntos[ai] = v; onChange({ ...ej, apPuntos }); };
+    const quitarAp = (ai) => {
+        const sin = (l) => (l || []).filter((_, k) => k !== ai);
+        const apartados = sin(ej.apartados);
+        onChange({ ...ej, apartados, n: apartados.length, apNivel: sin(ej.apNivel), apPuntos: sin(ej.apPuntos) });
+    };
+    const anadirManual = () => {
+        const apartados = [...ej.apartados, apManual()];
+        onChange({ ...ej, apartados, n: apartados.length });
     };
 
     const chip = (activo, c) => ({ padding: '5px 11px', borderRadius: 18, border: `2px solid ${c}`, background: activo ? c : 'white', color: activo ? 'white' : c, fontWeight: 800, fontSize: '0.78rem', cursor: 'pointer' });
     const mini = { width: 32, height: 32, borderRadius: 10, border: '1px solid #ddd', background: 'white', cursor: 'pointer', fontWeight: 900 };
+    const inputPuntos = (valor, alCambiar, titulo) => (
+        <input value={valor ?? ''} onChange={(e) => alCambiar(e.target.value.replace(/[^0-9.,]/g, '').slice(0, 5))} placeholder="pts" title={titulo} inputMode="decimal"
+            style={{ width: 46, padding: '5px 4px', borderRadius: 8, border: '1px solid #d7ccc8', fontSize: '0.8rem', textAlign: 'center', fontWeight: 700, flexShrink: 0, alignSelf: 'center' }} />
+    );
+    const ptsEj = puntosEjercicio(ej);
+
+    // Apartado escrito a mano: enunciado + solución (para el PDF de soluciones y la pizarra)
+    const filaManual = (ap, ai) => (
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <textarea value={ap.texto} onChange={(e) => fijarAp(ai, { ...ap, texto: e.target.value })} placeholder="Escribe el apartado…" rows={2}
+                style={{ width: '100%', boxSizing: 'border-box', padding: '6px 8px', borderRadius: 8, border: '1px solid #d7ccc8', fontSize: '0.9rem', fontFamily: 'inherit', resize: 'vertical' }} />
+            <input value={ap.solucion} onChange={(e) => fijarAp(ai, { ...ap, solucion: e.target.value })} placeholder="Solución (opcional, sale en el PDF de soluciones)"
+                style={{ width: '100%', boxSizing: 'border-box', padding: '5px 8px', borderRadius: 8, border: '1px solid #c8e6c9', fontSize: '0.82rem', color: '#1b5e20' }} />
+        </div>
+    );
 
     return (
+        <div>
+            {ej.seccion !== undefined && ej.seccion !== null && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#ede7f6', borderLeft: '6px solid #7b1fa2', borderRadius: 10, padding: '6px 10px', marginBottom: 8 }}>
+                    <span style={{ fontWeight: 900, color: '#4a148c', fontSize: '0.82rem', whiteSpace: 'nowrap' }}>§ Sección</span>
+                    <input value={ej.seccion} onChange={(e) => onChange({ ...ej, seccion: e.target.value })} placeholder="Parte A · Álgebra (sale como barra en el PDF)" maxLength={90}
+                        style={{ flex: 1, minWidth: 0, padding: '6px 10px', borderRadius: 8, border: '1px solid #b39ddb', fontWeight: 800, fontSize: '0.9rem', color: '#4a148c', textTransform: 'uppercase' }} />
+                    <button onClick={() => { const n = { ...ej }; delete n.seccion; onChange(n); }} title="Quitar la sección" style={{ ...mini, width: 28, height: 28, color: '#e74c3c' }}>✕</button>
+                </div>
+            )}
         <div style={{ background: 'white', borderRadius: 18, padding: isMobile ? '12px 10px' : '16px 18px', boxShadow: '0 6px 16px rgba(0,0,0,0.07)', borderLeft: `6px solid ${color}` }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
-                <span style={{ fontWeight: 900, color, fontSize: '1.1rem' }}>{etiqueta || `Ejercicio ${i + 1}`}</span>
+                <span style={{ fontWeight: 900, color, fontSize: '1.1rem' }}>{etiqueta || `Ejercicio ${i + 1}`}{ej.manual ? ' · ✍️ escrito a mano' : ''}</span>
+                {ptsEj != null && ptsEj > 0 && <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#6d4c41', background: '#efebe9', borderRadius: 12, padding: '2px 8px' }}>{textoPuntos(ptsEj)}</span>}
                 <span style={{ flex: 1 }} />
+                {(ej.seccion === undefined || ej.seccion === null) && <button onClick={() => onChange({ ...ej, seccion: '' })} title="Poner un título de sección encima de este ejercicio" style={{ ...mini, width: 'auto', padding: '0 10px', fontSize: '0.78rem', color: '#4a148c' }}>§ Sección</button>}
                 <button onClick={() => onMover(-1)} disabled={i === 0} style={{ ...mini, opacity: i === 0 ? 0.35 : 1 }} title="Subir">↑</button>
                 <button onClick={() => onMover(1)} disabled={i === total - 1} style={{ ...mini, opacity: i === total - 1 ? 0.35 : 1 }} title="Bajar">↓</button>
                 <button onClick={onBorrar} style={{ ...mini, color: '#e74c3c' }} title="Eliminar ejercicio">✕</button>
             </div>
 
             {/* Tema (solo en motores con varios temas) */}
-            {motor.fuentes && Object.keys(motor.fuentes).length > 1 && (
+            {!ej.manual && motor.fuentes && Object.keys(motor.fuentes).length > 1 && (
                 <div style={{ marginBottom: 10 }}>
                     <button onClick={() => setVerTemas(v => !v)}
                         style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '7px 14px', borderRadius: 14, border: `2px solid ${fuenteAct?.color || '#7b1fa2'}`, background: (fuenteAct?.color || '#7b1fa2') + '14', color: '#2c3e50', fontWeight: 900, cursor: 'pointer', fontSize: '0.92rem' }}>
@@ -460,24 +618,28 @@ export function EditorEjercicio({ ej, i, total, onChange, onMover, onBorrar, isM
                 </div>
             )}
 
-            <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginBottom: 10 }}>
-                {Object.entries(tipos).map(([k, v]) => (
-                    <button key={k} onClick={() => k !== ej.tipo && cambiar({ tipo: k }, true)} style={chip(ej.tipo === k, v.color)}>{v.label}</button>
-                ))}
-            </div>
+            {!ej.manual && (
+                <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginBottom: 10 }}>
+                    {Object.entries(tipos).map(([k, v]) => (
+                        <button key={k} onClick={() => k !== ej.tipo && cambiar({ tipo: k }, true)} style={chip(ej.tipo === k, v.color)}>{v.label}</button>
+                    ))}
+                </div>
+            )}
 
             <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center', marginBottom: 10 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <span style={{ fontWeight: 800, fontSize: '0.82rem', color: '#555' }}>Apartados:</span>
-                    <button onClick={() => cambiarN(ej.n - 1)} style={mini}>−</button>
-                    <span style={{ fontWeight: 900, fontSize: '1.1rem', minWidth: 24, textAlign: 'center' }}>{ej.n}</span>
-                    <button onClick={() => cambiarN(ej.n + 1)} disabled={ej.n >= maxN} style={{ ...mini, opacity: ej.n >= maxN ? 0.35 : 1 }}>+</button>
-                </div>
-                {motor.usaNivel(ej.tipo, ej) && (
+                {!ej.manual && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <span style={{ fontWeight: 800, fontSize: '0.82rem', color: '#555' }}>Apartados:</span>
+                        <button onClick={() => cambiarN(ej.n - 1)} style={mini}>−</button>
+                        <span style={{ fontWeight: 900, fontSize: '1.1rem', minWidth: 24, textAlign: 'center' }}>{ej.n}</span>
+                        <button onClick={() => cambiarN(ej.n + 1)} disabled={ej.n >= maxN} style={{ ...mini, opacity: ej.n >= maxN ? 0.35 : 1 }}>+</button>
+                    </div>
+                )}
+                {conNivel && (
                     <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                         <span style={{ fontWeight: 800, fontSize: '0.82rem', color: '#555' }}>{motor.etiquetaNivel || 'Nivel:'}</span>
-                        {(motor.niveles || [[1, '👶 1'], [2, '🤓 2'], [3, '🔥 3']]).map(([n, e]) => (
-                            <button key={n} onClick={() => cambiar({ nivel: n }, true)} style={chip(ej.nivel === n, '#7b1fa2')}>{e}</button>
+                        {niveles.map(([n, e]) => (
+                            <button key={n} onClick={() => cambiar({ nivel: n }, true)} style={chip(ej.nivel === n && !(ej.apNivel || []).some(Boolean), '#7b1fa2')}>{e}</button>
                         ))}
                     </div>
                 )}
@@ -488,7 +650,7 @@ export function EditorEjercicio({ ej, i, total, onChange, onMover, onBorrar, isM
                         ))}
                     </div>
                 )}
-                <button onClick={() => cambiar({}, true)} style={chip(false, '#3498db')}>{motor.textoOtros || '🎲 Otros números'}</button>
+                {!ej.manual && <button onClick={() => cambiar({}, true)} style={chip(false, '#3498db')}>{motor.textoOtros || '🎲 Otros números'}</button>}
                 {/* Apartados por línea en el PDF y en la pizarra. Auto: dos si caben; si alguno no cabe, uno */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 5 }} title="Auto: si algún apartado no cabe en media línea, va uno por línea">
                     <span style={{ fontWeight: 800, fontSize: '0.82rem', color: '#555' }}>Por línea:</span>
@@ -496,21 +658,59 @@ export function EditorEjercicio({ ej, i, total, onChange, onMover, onBorrar, isM
                         <button key={l} onClick={() => onChange({ ...ej, porLinea: v })} style={chip((ej.porLinea || null) === v, '#5d4037')}>{l}</button>
                     ))}
                 </div>
-            </div>
-
-            <input value={ej.titulo} onChange={e => onChange({ ...ej, titulo: e.target.value, tituloAuto: false })}
-                placeholder="Enunciado del ejercicio"
-                style={{ width: '100%', boxSizing: 'border-box', padding: '9px 12px', borderRadius: 10, border: '2px solid #e1d5ee', fontSize: '0.92rem', fontWeight: 700, color: '#2c3e50', marginBottom: 10 }} />
-
-            <div style={{ display: 'grid', gridTemplateColumns: (ej.porLinea || motor.layout(ej).cols) === 1 || isMobile ? 'minmax(0, 1fr)' : 'repeat(auto-fill, minmax(240px, 1fr))', gap: 8 }}>
-                {ej.apartados.map((ap, ai) => (
-                    <div key={ai} style={{ display: 'flex', alignItems: 'stretch', gap: 8, background: '#faf8fc', borderRadius: 12, padding: '8px 10px', border: '1px solid #eee' }}>
-                        <b style={{ color: '#7b1fa2', display: 'flex', alignItems: 'center', maxHeight: 40 }}>{LETRAS[ai]})</b>
-                        <div style={{ flex: 1, minWidth: 0, alignSelf: 'center' }}><Encajar><motor.Enunciado ap={ap} size="1.05rem" /></Encajar></div>
-                        <button onClick={() => regenerarUno(ai)} title="Cambiar este apartado" style={{ ...mini, width: 30, height: 30, flexShrink: 0, alignSelf: 'center' }}>🎲</button>
+                {ej.manual && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                        <span style={{ fontWeight: 800, fontSize: '0.82rem', color: '#555' }}>Espacio para responder:</span>
+                        {[[30, 'Poco'], [90, 'Normal'], [180, 'Mucho'], [320, 'Media hoja']].map(([v, l]) => (
+                            <button key={v} onClick={() => onChange({ ...ej, alto: v })} style={chip((ej.alto ?? 90) === v, '#5d4037')}>{l}</button>
+                        ))}
                     </div>
-                ))}
+                )}
             </div>
+
+            <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginBottom: 10 }}>
+                <textarea value={ej.titulo} onChange={e => onChange({ ...ej, titulo: e.target.value, tituloAuto: false })}
+                    placeholder={ej.manual ? 'Escribe el enunciado del ejercicio' : 'Enunciado del ejercicio'} rows={ej.manual ? 2 : 1}
+                    style={{ flex: 1, minWidth: 0, boxSizing: 'border-box', padding: '9px 12px', borderRadius: 10, border: '2px solid #e1d5ee', fontSize: '0.92rem', fontWeight: 700, color: '#2c3e50', fontFamily: 'inherit', resize: 'vertical' }} />
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+                    <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#6d4c41' }}>Puntos</span>
+                    {inputPuntos(ej.puntos, (v) => onChange({ ...ej, puntos: v }), 'Puntos del ejercicio (si lo dejas vacío, la suma de los apartados)')}
+                </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: ej.manual || (ej.porLinea || motor.layout(ej).cols) === 1 || isMobile ? 'minmax(0, 1fr)' : 'repeat(auto-fill, minmax(300px, 1fr))', gap: 8 }}>
+                {ej.apartados.map((ap, ai) => {
+                    const manual = esManual(ap);
+                    return (
+                        <div key={ai} style={{ display: 'flex', alignItems: 'stretch', gap: 6, background: manual ? '#fbf8f6' : '#faf8fc', borderRadius: 12, padding: '8px 10px', border: `1px solid ${manual ? '#d7ccc8' : '#eee'}`, flexWrap: 'wrap' }}>
+                            <b style={{ color: '#7b1fa2', display: 'flex', alignItems: 'center', maxHeight: 40 }}>{LETRAS[ai]})</b>
+                            {manual ? filaManual(ap, ai) : <div style={{ flex: 1, minWidth: 120, alignSelf: 'center' }}><Encajar><motor.Enunciado ap={ap} size="1.05rem" /></Encajar></div>}
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+                                {conNivel && (
+                                    <select value={manual ? '' : (ej.apNivel?.[ai] || '')} onChange={(e) => nivelApartado(ai, e.target.value ? Number(e.target.value) || e.target.value : null)}
+                                        title="Dificultad de este apartado" style={{ padding: '5px 2px', borderRadius: 8, border: '1px solid #d1c4e9', fontSize: '0.76rem', maxWidth: 92, background: ej.apNivel?.[ai] && !manual ? '#ede7f6' : 'white' }}>
+                                        <option value="">{manual ? 'Nivel…' : 'Nivel ej.'}</option>
+                                        {niveles.map(([n, e]) => <option key={n} value={n}>{e}</option>)}
+                                    </select>
+                                )}
+                                {inputPuntos(ej.apPuntos?.[ai], (v) => puntosAp(ai, v), 'Puntos de este apartado')}
+                                {!ej.manual && (manual
+                                    ? <button onClick={() => regenerarUno(ai)} title="Volver a un apartado generado" style={{ ...mini, width: 30, height: 30 }}>🎲</button>
+                                    : <>
+                                        <button onClick={() => regenerarUno(ai)} title="Cambiar este apartado" style={{ ...mini, width: 30, height: 30 }}>🎲</button>
+                                        <button onClick={() => fijarAp(ai, apManual())} title="Escribir este apartado a mano" style={{ ...mini, width: 30, height: 30 }}>✍️</button>
+                                    </>)}
+                                {(ej.manual || ej.apartados.length > 1) && <button onClick={() => quitarAp(ai)} title="Quitar este apartado" style={{ ...mini, width: 30, height: 30, color: '#e74c3c' }}>✕</button>}
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
+            <div style={{ marginTop: 8 }}>
+                <button onClick={anadirManual} style={chip(false, '#5d4037')}>✍️ Añadir apartado escrito a mano</button>
+                {ej.manual && !ej.apartados.length && <span style={{ marginLeft: 8, fontSize: '0.76rem', color: '#999' }}>Sin apartados: sale el enunciado y el espacio para responder.</span>}
+            </div>
+        </div>
         </div>
     );
 }
@@ -519,7 +719,9 @@ export function EditorEjercicio({ ej, i, total, onChange, onMover, onBorrar, isM
 //  COMPONENTE PRINCIPAL
 // ═════════════════════════════════════════════════════════════════════════════
 export default function FichasImprimibles(props) {
-    return <MotorCtx.Provider value={props.motor}><FichasApp {...props} /></MotorCtx.Provider>;
+    // El motor envuelto sabe pintar los apartados y ejercicios escritos a mano
+    const motor = envolverMotor(props.motor);
+    return <MotorCtx.Provider value={motor}><FichasApp {...props} motor={motor} /></MotorCtx.Provider>;
 }
 
 // nuevaInicial: abre directamente el editor con una ficha nueva (botón «Generar la tuya» del
@@ -750,8 +952,9 @@ function FichasApp({ motor, isMobile, onSalir, fichaPublicaId = null, nuevaInici
         [ejs[i], ejs[j]] = [ejs[j], ejs[i]];
         return { ...f, ejercicios: ejs };
     });
-    const regenerarTodo = () => setFicha(f => ({ ...f, ejercicios: f.ejercicios.map(e => ({ ...e, apartados: motor.generarApartados(e, e.n) })) }));
+    const regenerarTodo = () => setFicha(f => ({ ...f, ejercicios: f.ejercicios.map(e => ({ ...e, apartados: regenerarApartados(motor, e) })) }));
 
+    const puntosTotales = (ficha?.ejercicios || []).reduce((s, e) => s + (puntosEjercicio(e) || 0), 0);
     const btn = (color, relleno = true) => ({ padding: '10px 16px', borderRadius: 24, border: `2px solid ${color}`, background: relleno ? color : 'white', color: relleno ? 'white' : color, fontWeight: 800, cursor: 'pointer', fontSize: '0.88rem', display: 'inline-flex', alignItems: 'center', gap: 6 });
 
     const barraAviso = (
@@ -887,6 +1090,15 @@ function FichasApp({ motor, isMobile, onSalir, fichaPublicaId = null, nuevaInici
                         )}
                     </div>
                 )}
+                <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 10, flexWrap: 'wrap' }}>
+                    <span style={{ fontWeight: 800, fontSize: '0.82rem', color: '#555' }}>En el PDF:</span>
+                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 12px', borderRadius: 10, border: `2px solid ${ficha.verTitulo !== false ? '#7b1fa2' : '#cbd5e1'}`, background: ficha.verTitulo !== false ? '#f3e5f5' : 'white', fontWeight: 800, fontSize: '0.82rem', color: ficha.verTitulo !== false ? '#7b1fa2' : '#475569', cursor: 'pointer' }}>
+                        <input type="checkbox" checked={ficha.verTitulo !== false} onChange={e => setFicha(f => ({ ...f, verTitulo: e.target.checked }))} style={{ width: 16, height: 16, margin: 0 }} />
+                        Título «{ficha.titulo || motor.tituloFicha}»
+                    </label>
+                    <BotonCabecera />
+                    {puntosTotales > 0 && <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#6d4c41' }}>Puntuación total: {textoPuntos(puntosTotales)}</span>}
+                </div>
                 <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 10, flexWrap: 'wrap' }}>
                     <span style={{ fontWeight: 800, fontSize: '0.82rem', color: '#555' }}>Espacio para operar en la hoja:</span>
                     {[['compacto', 'Compacto'], ['normal', 'Normal'], ['amplio', 'Amplio']].map(([k, l]) => (
@@ -944,6 +1156,7 @@ function FichasApp({ motor, isMobile, onSalir, fichaPublicaId = null, nuevaInici
 
             <div style={{ display: 'flex', justifyContent: 'center', gap: 10, marginTop: 14, flexWrap: 'wrap' }}>
                 <button onClick={() => setFicha(f => ({ ...f, ejercicios: [...f.ejercicios, nuevoEjercicio(motor, motor.ejercicioNuevo)] }))} style={btn('#7b1fa2')}>➕ Añadir ejercicio</button>
+                <button onClick={() => setFicha(f => ({ ...f, ejercicios: [...f.ejercicios, ejercicioManual()] }))} style={btn('#5d4037', false)}>✍️ Ejercicio escrito a mano</button>
                 {soloEditor
                     ? <button onClick={onSalir} style={btn('#7f8c8d', false)}>← Volver</button>
                     : <button onClick={() => { cargarFichas(); setVista('LISTA'); }} style={btn('#7f8c8d', false)}>← Mis fichas</button>}

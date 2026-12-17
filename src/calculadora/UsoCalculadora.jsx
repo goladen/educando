@@ -37,8 +37,10 @@ const btn = (bg, color = '#fff') => ({
 });
 const tarjeta = { background: '#fff', borderRadius: 16, padding: 16, boxShadow: '0 2px 10px #0001', marginBottom: 14 };
 
-export default function UsoCalculadora({ onExit, bloques, embebido = false, bloqueInicial = null, itemInicial = null, appOrigen = null }) {
-    const lista = useMemo(() => (bloques?.length ? BLOQUES.filter(b => bloques.includes(b.id)) : BLOQUES), [bloques]);
+// rutaBase: '/calculadora' (Math World) o '/fisica/calculadora' (menú de Física y Química)
+export default function UsoCalculadora({ onExit, bloques, embebido = false, bloqueInicial = null, itemInicial = null, appOrigen = null, rutaBase = '/calculadora', onIrApp = null }) {
+    // En el orden pedido (en Física y Química primero sus bloques)
+    const lista = useMemo(() => (bloques?.length ? bloques.map(id => BLOQUES.find(b => b.id === id)).filter(Boolean) : BLOQUES), [bloques]);
     const [bloqueId, setBloqueId] = useState(bloqueInicial || (lista.length === 1 ? lista[0].id : null));
     const [progreso, setProgreso] = useState(leerProgreso);
     const [modal, setModal] = useState(null); // { tipo: 'ficha'|'compartir', bloque?, url?, titulo? }
@@ -48,9 +50,9 @@ export default function UsoCalculadora({ onExit, bloques, embebido = false, bloq
     // Como herramienta propia, la URL refleja el bloque abierto (/calculadora/<bloque>)
     useEffect(() => {
         if (embebido) return;
-        const destino = `/calculadora${bloqueId ? `/${bloqueId}` : ''}`;
+        const destino = `${rutaBase}${bloqueId ? `/${bloqueId}` : ''}`;
         if (window.location.pathname !== destino) window.history.replaceState({}, '', destino + window.location.search);
-    }, [bloqueId, embebido]);
+    }, [bloqueId, embebido, rutaBase]);
 
     const compartir = (bloqueC, item) => setModal({
         tipo: 'compartir',
@@ -60,6 +62,7 @@ export default function UsoCalculadora({ onExit, bloques, embebido = false, bloq
     const ficha = (bloqueF) => setModal({ tipo: 'ficha', bloque: bloqueF });
     // Ir a una app de Math World donde se trabaja el mismo contenido
     const irApp = (ruta) => {
+        if (onIrApp) { onIrApp(ruta); return; } // el menú que la contiene decide (Física y Química)
         if (embebido) onExit?.();
         window.history.pushState({}, '', ruta);
         window.dispatchEvent(new Event('popstate'));
@@ -74,7 +77,9 @@ export default function UsoCalculadora({ onExit, bloques, embebido = false, bloq
     const bloque = lista.find(b => b.id === bloqueId);
 
     return (
-        <div style={{
+        // Como pantalla propia oculta el 🧮 global (CalculadoraGlobal); embebida NO, porque
+        // la abre ese mismo botón y ocultarlo la cerraría.
+        <div data-calc-local={embebido ? undefined : ''} style={{
             position: embebido ? 'relative' : 'fixed', inset: embebido ? undefined : 0, zIndex: embebido ? undefined : 9999,
             background: '#eef6f4', overflowY: 'auto', minHeight: embebido ? '100%' : undefined,
             fontFamily: "'Segoe UI', Tahoma, sans-serif", color: '#0f172a',

@@ -26,7 +26,9 @@
   <url><loc>https://www.pikt.es/sobre</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://www.pikt.es/centros</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://www.pikt.es/trigonometria</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.pikt.es/dibujotecnico</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://www.pikt.es/derivadas</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.pikt.es/pau</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://www.pikt.es/geometrix</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://www.pikt.es/calculo</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://www.pikt.es/ecuaciones</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
@@ -52,7 +54,13 @@
   <url><loc>https://www.pikt.es/phishing/profes</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://www.pikt.es/invasores</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://www.pikt.es/fisica/laboratorio</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.pikt.es/fisica/calculadora</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://www.pikt.es/fisica/unidades</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.pikt.es/fisica/pau</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.pikt.es/pau/ingles</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.pikt.es/pau/frances</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.pikt.es/pau/lengua</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.pikt.es/pau/biologia</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://www.pikt.es/primaria/menseki</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://www.pikt.es/primaria/geometria/unidades</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://www.pikt.es/vanila</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>

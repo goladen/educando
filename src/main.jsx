@@ -7,6 +7,7 @@ import { LanguageProvider } from './i18n/LanguageContext.jsx'
 import { instalarCapturaErrores } from './utils/reportarError.js'
 import { instalarParcheTraductor } from './utils/parcheTraductor.js'
 import { instalarRecargaTrasDespliegue } from './utils/recargaTrasDespliegue.js'
+import { instalarAvisoVersionNueva } from './utils/avisoVersionNueva.js'
 import SelectorNombresGlobal from './components/SelectorNombresGlobal.jsx'
 import CalculadoraGlobal from './calculadora/CalculadoraGlobal.jsx'
 import CopiarGlobal from './copiar/CopiarGlobal.jsx'
@@ -17,6 +18,8 @@ instalarCapturaErrores();
 instalarParcheTraductor();
 // Chunk de la versión anterior tras publicar → recargar una vez
 instalarRecargaTrasDespliegue();
+// Versión nueva descargándose (SW): avisar de que la página se recargará sola
+instalarAvisoVersionNueva();
 // When a new Service Worker takes control, reload the page so users get
 // the latest bundles instead of the old cached version.
 // Only when replacing an existing SW: on the first visit the SW claims the page

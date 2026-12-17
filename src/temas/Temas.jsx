@@ -71,34 +71,127 @@ export default function Temas({ onExit, onJugar }) {
     );
 }
 
+// Color de cada materia en las tarjetas (las que no estén usan el morado de Temas)
+const COLOR_MATERIA = {
+    matematicas: '#7c3aed', lengua: '#dc2626', catalan: '#b91c1c', ingles: '#2563eb', frances: '#0891b2', historia: '#b45309',
+    geografia: '#059669', biologia: '#16a34a', ciencias: '#0d9488', fyq: '#9333ea', tecnologia: '#475569', musica: '#db2777', arte: '#ea580c',
+};
+const colorDe = (m) => COLOR_MATERIA[m] || C;
+const EMOJI_MATERIA = { matematicas: '🔢', lengua: '📖', catalan: '📕', ingles: '💂', frances: '🥐', historia: '🏛️', geografia: '🌍', biologia: '🧬', ciencias: '🔬', fyq: '⚗️', tecnologia: '⚙️', musica: '🎵', arte: '🎨' };
+const emojiMateria = (m, temas) => EMOJI_MATERIA[m] || emojiVisible(temas.find(t => t.materia === m)?.emoji) || '📘';
+const EMOJI_ETAPA = { pri: '🧒', eso: '🎒', bach: '🎓' };
+const POR_SECCION = 8;
+// Windows no pinta las banderas (sale «GB», «FR»): en las tarjetas se usa otro emoji
+const SIN_BANDERA = { '🇬🇧': '💂', '🇫🇷': '🥐', '🇪🇸': '📖' };
+const emojiVisible = (e) => SIN_BANDERA[e] || e;
+const ESTILOS_LISTA = `
+.pk-tema-card { transition: transform .15s ease, box-shadow .15s ease; }
+.pk-tema-card:hover, .pk-tema-card:focus-visible { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(15,23,42,0.13) !important; }
+.pk-tema-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pk-temas-buscar::placeholder { color: #94a3b8; }
+@media (prefers-reduced-motion: reduce) { .pk-tema-card { transition: none; } .pk-tema-card:hover { transform: none; } }
+`;
+
+function TarjetaTema({ t, ir }) {
+    const col = colorDe(t.materia);
+    const partes = [['📖', 'Teoría'], ['✏️', 'Práctica'], ['🎮', 'Juego'], ['🖨️', 'Ficha']];
+    return (
+        <button className="pk-tema-card" onClick={() => ir(t.id)} title={t.titulo}
+            style={{ background: 'white', borderRadius: 18, border: '1px solid #e2e8f0', boxShadow: '0 3px 12px rgba(15,23,42,0.06)', padding: 0, overflow: 'hidden', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', color: 'inherit', display: 'flex', flexDirection: 'column' }}>
+            <div style={{ height: 6, background: col }} />
+            <div style={{ padding: '14px 16px 12px', display: 'flex', flexDirection: 'column', gap: 6, flex: 1 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <span style={{ width: 44, height: 44, borderRadius: 14, background: `${col}17`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.45rem', flexShrink: 0 }}>{emojiVisible(t.emoji)}</span>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 800, color: col, background: `${col}12`, padding: '3px 9px', borderRadius: 999, lineHeight: 1.3 }}>{textoCurso(t)}</span>
+                </div>
+                <div style={{ fontWeight: 800, fontSize: '1.04rem', lineHeight: 1.25, color: '#0f172a' }}>{t.titulo}</div>
+                <div className="pk-tema-desc" style={{ color: '#64748b', fontSize: '0.84rem', lineHeight: 1.4 }}>{t.desc}</div>
+                <div style={{ display: 'flex', gap: 10, marginTop: 'auto', paddingTop: 8, borderTop: '1px dashed #e2e8f0', fontSize: '0.95rem' }} aria-hidden="true">
+                    {partes.map(([e, n]) => <span key={n} title={n} style={{ opacity: 0.85 }}>{e}</span>)}
+                    <span style={{ marginLeft: 'auto', color: col, fontWeight: 800, fontSize: '0.82rem' }}>Abrir →</span>
+                </div>
+            </div>
+        </button>
+    );
+}
+
+const rejilla = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))', gap: 14 };
+
 function Lista({ temas, ir }) {
     const [f, setF] = useState(leerFiltro);
     const [texto, setTexto] = useState('');
     const [todos, setTodos] = useState(false);
     const cambiar = (c) => { const n = { ...f, ...c }; setF(n); setTodos(false); try { localStorage.setItem(LS, JSON.stringify(n)); } catch { /* nada */ } };
     const deCurso = useMemo(() => filtrarTemas(temas, { etapa: f.etapa, curso: f.curso }), [temas, f.etapa, f.curso]);
-    const materias = [...new Set(deCurso.map(t => t.materia))];
+    const conteo = useMemo(() => { const m = new Map(); deCurso.forEach(t => m.set(t.materia, (m.get(t.materia) || 0) + 1)); return m; }, [deCurso]);
+    const materias = [...conteo.keys()].sort((a, b) => conteo.get(b) - conteo.get(a));
     const materia = materias.includes(f.materia) ? f.materia : '';
     const lista = filtrarTemas(deCurso, { materia, texto });
     const visibles = todos ? lista : lista.slice(0, PRESENTADOS);
+    // Sin materia ni búsqueda: una sección por materia (las primeras tarjetas y «Ver todos»)
+    const porSecciones = !materia && !texto.trim();
+    const secciones = porSecciones ? materias.map(m => [m, lista.filter(t => t.materia === m)]).filter(([, l]) => l.length) : [];
+    const totalMaterias = new Set(temas.map(t => t.materia)).size;
+
     return (
         <>
-            <div style={{ ...card, marginBottom: 14 }}>
-                <h1 style={{ margin: '0 0 4px', fontSize: '1.5rem' }}>¿Qué toca hoy?</h1>
-                <p style={{ margin: '0 0 14px', color: '#475569' }}>Elige curso y materia: cada tema reúne teoría, práctica, juego, ficha y prueba.</p>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{Object.entries(ETAPAS).map(([k, n]) => <button key={k} aria-pressed={f.etapa === k} style={chip(f.etapa === k)} onClick={() => cambiar({ etapa: k, curso: '' })}>{n}</button>)}</div>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}><button aria-pressed={!f.curso} style={chip(!f.curso, '#0284c7')} onClick={() => cambiar({ curso: '' })}>Todos los cursos</button>{(CURSOS[f.etapa] || []).map(c => <button key={c} aria-pressed={f.curso === c} style={chip(f.curso === c, '#0284c7')} onClick={() => cambiar({ curso: c })}>{c}.º</button>)}</div>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}><button aria-pressed={!materia} style={chip(!materia, '#15803d')} onClick={() => cambiar({ materia: '' })}>Todas las materias</button>{materias.map(m => <button key={m} aria-pressed={materia === m} style={chip(materia === m, '#15803d')} onClick={() => cambiar({ materia: m })}>{nombreMateria(m)}</button>)}</div>
-                <input value={texto} onChange={e => setTexto(e.target.value)} placeholder="🔍 Buscar: ecuaciones, fracciones, past simple…" aria-label="Buscar tema" style={{ ...campo, marginTop: 12 }} />
+            <style>{ESTILOS_LISTA}</style>
+            <section style={{ position: 'relative', overflow: 'hidden', borderRadius: 24, padding: 'clamp(18px, 4vw, 30px)', marginBottom: 16, color: 'white', background: `linear-gradient(135deg, ${C} 0%, #4338ca 55%, #0ea5e9 100%)`, boxShadow: '0 12px 30px rgba(67,56,202,0.25)' }}>
+                <div aria-hidden="true" style={{ position: 'absolute', right: -30, top: -40, fontSize: '9rem', opacity: 0.12, transform: 'rotate(12deg)', pointerEvents: 'none' }}>📚</div>
+                <h1 style={{ margin: 0, fontSize: 'clamp(1.5rem, 4vw, 2.1rem)', fontWeight: 900, letterSpacing: '-0.01em' }}>¿Qué toca hoy?</h1>
+                <p style={{ margin: '6px 0 14px', opacity: 0.92, maxWidth: 560, lineHeight: 1.45 }}>Elige curso y materia. Cada tema reúne teoría, práctica que se corrige sola, juegos, ficha en PDF y una prueba.</p>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
+                    {[[temas.length, 'temas'], [totalMaterias, 'materias'], ['12', 'cursos']].map(([n, l]) => (
+                        <span key={l} style={{ background: 'rgba(255,255,255,0.16)', border: '1px solid rgba(255,255,255,0.25)', borderRadius: 999, padding: '5px 12px', fontSize: '0.85rem' }}><b style={{ fontSize: '1rem' }}>{n}</b> {l}</span>
+                    ))}
+                </div>
+                <input className="pk-temas-buscar" value={texto} onChange={e => { setTexto(e.target.value); setTodos(false); }} placeholder="🔍 Buscar: ecuaciones, fracciones, past simple, la célula…" aria-label="Buscar tema"
+                    style={{ ...campo, border: 'none', borderRadius: 14, padding: '13px 16px', fontSize: '1.02rem', boxShadow: '0 4px 14px rgba(0,0,0,0.12)', maxWidth: 620, color: '#0f172a' }} />
+            </section>
+
+            <div style={{ ...card, marginBottom: 18, padding: 14, display: 'grid', gap: 10 }}>
+                <div role="group" aria-label="Etapa" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, background: '#f1f5f9', borderRadius: 14, padding: 4 }}>
+                    {Object.entries(ETAPAS).map(([k, n]) => (
+                        <button key={k} aria-pressed={f.etapa === k} onClick={() => cambiar({ etapa: k, curso: '' })}
+                            style={{ border: 'none', borderRadius: 11, padding: '9px 6px', fontWeight: 800, fontSize: '0.92rem', cursor: 'pointer', fontFamily: 'inherit', background: f.etapa === k ? 'white' : 'transparent', color: f.etapa === k ? C : '#475569', boxShadow: f.etapa === k ? '0 2px 8px rgba(15,23,42,0.1)' : 'none' }}>
+                            {EMOJI_ETAPA[k]} {n}
+                        </button>
+                    ))}
+                </div>
+                <div role="group" aria-label="Curso" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#64748b', marginRight: 2 }}>Curso</span>
+                    <button aria-pressed={!f.curso} style={chip(!f.curso, '#0284c7')} onClick={() => cambiar({ curso: '' })}>Todos</button>
+                    {(CURSOS[f.etapa] || []).map(c => <button key={c} aria-pressed={f.curso === c} onClick={() => cambiar({ curso: c })}
+                        style={{ ...chip(f.curso === c, '#0284c7'), width: 44, padding: '8px 0', textAlign: 'center' }}>{c}.º</button>)}
+                </div>
+                <div role="group" aria-label="Materia" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    <button aria-pressed={!materia} style={chip(!materia, '#0f172a')} onClick={() => cambiar({ materia: '' })}>✨ Todas <span style={{ opacity: 0.7 }}>{deCurso.length}</span></button>
+                    {materias.map(m => {
+                        const on = materia === m, col = colorDe(m);
+                        return <button key={m} aria-pressed={on} onClick={() => cambiar({ materia: on ? '' : m })} style={chip(on, col)}>
+                            {emojiMateria(m, temas)} {nombreMateria(m)} <span style={{ opacity: 0.7 }}>{conteo.get(m)}</span>
+                        </button>;
+                    })}
+                </div>
             </div>
-            {!lista.length && <div style={card}>No hay temas con esta búsqueda.</div>}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 235px), 1fr))', gap: 12 }}>
-                {visibles.map(t => <button key={t.id} onClick={() => ir(t.id)} style={{ ...card, textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', color: 'inherit' }}>
-                    <div style={{ fontSize: '1.7rem' }}>{t.emoji}</div><div style={{ fontWeight: 800, fontSize: '1.02rem', margin: '4px 0' }}>{t.titulo}</div>
-                    <div style={{ color: C, fontSize: '0.8rem', fontWeight: 700 }}>{nombreMateria(t.materia)} · {textoCurso(t)}</div><div style={{ color: '#64748b', fontSize: '0.85rem', marginTop: 4 }}>{t.desc}</div>
-                </button>)}
-            </div>
-            {lista.length > visibles.length && <div style={{ textAlign: 'center', marginTop: 16 }}><button style={btn(C, false)} onClick={() => setTodos(true)}>Ver los {lista.length} temas</button></div>}
+
+            {!lista.length && <div style={{ ...card, textAlign: 'center', color: '#64748b' }}><div style={{ fontSize: '2.2rem' }}>🔎</div>No hay temas con esta búsqueda. Prueba con otra palabra o con «Todos» los cursos.</div>}
+
+            {porSecciones ? secciones.map(([m, l]) => (
+                <section key={m} style={{ marginBottom: 24 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+                        <span style={{ width: 6, height: 26, borderRadius: 4, background: colorDe(m) }} />
+                        <h2 style={{ margin: 0, fontSize: '1.15rem', color: '#0f172a' }}>{emojiMateria(m, temas)} {nombreMateria(m)}</h2>
+                        <span style={{ color: '#94a3b8', fontWeight: 700, fontSize: '0.9rem' }}>{l.length}</span>
+                        {l.length > POR_SECCION && <button onClick={() => { cambiar({ materia: m }); window.scrollTo(0, 0); }}
+                            style={{ marginLeft: 'auto', background: 'none', border: 'none', color: colorDe(m), fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.9rem' }}>Ver los {l.length} →</button>}
+                    </div>
+                    <div style={rejilla}>{l.slice(0, POR_SECCION).map(t => <TarjetaTema key={t.id} t={t} ir={ir} />)}</div>
+                </section>
+            )) : <>
+                <div style={rejilla}>{visibles.map(t => <TarjetaTema key={t.id} t={t} ir={ir} />)}</div>
+                {lista.length > visibles.length && <div style={{ textAlign: 'center', marginTop: 18 }}><button style={btn(C, false)} onClick={() => setTodos(true)}>Ver los {lista.length} temas</button></div>}
+            </>}
         </>
     );
 }
@@ -147,7 +240,7 @@ function PaginaTema({ tema, vista, ir, onJugar }) {
                 <SelectorPerfil />
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))', gap: 12 }}>
-                {tarjeta('📖', tema.ejercicios ? 'Teoría' : 'Ejemplos', tema.ejercicios ? 'Ideas clave y ejemplos resueltos paso a paso.' : 'Preguntas del tema ya resueltas.', '#0284c7', () => ir(`${tema.id}/teoria`), 'Ver')}
+                {tarjeta('📖', tema.ejercicios || tema.teoria ? 'Teoría' : 'Ejemplos', tema.ejercicios || tema.teoria ? (tema.teoria ? 'Ideas clave, fórmulas y actividades con el simulador.' : 'Ideas clave y ejemplos resueltos paso a paso.') : 'Preguntas del tema ya resueltas.', '#0284c7', () => ir(`${tema.id}/teoria`), 'Ver')}
                 {tarjeta('✏️', 'Práctica', 'Ejercicios que se corrigen al momento.', '#7c3aed', () => ir(`${tema.id}/practica`), 'Practicar')}
                 {tarjeta('🎮', 'Juego', 'Elige el juego: todos usan preguntas de este tema.', '#db2777', () => (perfilActual() ? jugar() : ir(`${tema.id}/jugar`)), 'Jugar')}
                 {tema.generador
@@ -162,8 +255,8 @@ function PaginaTema({ tema, vista, ir, onJugar }) {
                     : tarjeta('🖨️', 'Ficha', 'PDF con soluciones, para imprimir o proyectar.', '#c2410c', () => setPdf(recursoParaJugar(tema.id, tema.titulo, preguntasDeTema(tema))), 'Abrir ficha')}
                 {tarjeta('📝', 'Prueba', '10 preguntas y la nota al final.', '#15803d', () => ir(`${tema.id}/prueba`), 'Empezar')}
                 {tema.apps.length > 0 && <div style={{ ...card, borderTop: '5px solid #0e7490', display: 'flex', flexDirection: 'column' }}>
-                    <div style={{ fontSize: '2rem' }}>🧰</div><h3 style={{ margin: '4px 0' }}>Herramienta</h3>
-                    <p style={{ margin: '0 0 12px', color: '#475569', flex: 1 }}>La app de PiKT para trabajar este tema con ayudas y pasos.</p>
+                    <div style={{ fontSize: '2rem' }}>{tema.simulador ? '🔬' : '🧰'}</div><h3 style={{ margin: '4px 0' }}>{tema.simulador ? 'Simulador' : 'Herramienta'}</h3>
+                    <p style={{ margin: '0 0 12px', color: '#475569', flex: 1 }}>{tema.simulador ? 'Experimenta con el simulador de PiKT: cambia los valores y observa qué pasa.' : 'La app de PiKT para trabajar este tema con ayudas y pasos.'}</p>
                     <div style={{ display: 'grid', gap: 6 }}>{tema.apps.map(a => <a key={a.ruta} href={a.ruta} style={{ ...btn('#0e7490'), textAlign: 'center' }}>{a.nombre}</a>)}</div>
                 </div>}
             </div>

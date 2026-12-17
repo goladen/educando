@@ -156,8 +156,12 @@ export function cuadIncompleta(lim = 10, opt = {}) {
 export function cuadCompleja(lim = 10, opt = {}) {
     const L = Math.max(3, Math.min(7, lim));
     // a veces, sin solución real (solo en las familias que parten del polinomio final)
-    const sinReal = opt.sinSol !== false && Math.random() < PROB_SIN_SOL;
-    const fam = pick(sinReal ? ['trasponer', 'cuadrado', 'producto', 'xPorParentesis'] : ['trasponer', 'cuadrado', 'producto', 'xPorParentesis', 'denominadores', 'denominadorCuadrado']);
+    // opt.fams: limitar las familias (fichas por niveles: paréntesis / denominadores)
+    const TODAS = ['trasponer', 'cuadrado', 'producto', 'xPorParentesis', 'denominadores', 'denominadorCuadrado'];
+    const fams = (opt.fams || TODAS).filter((f) => TODAS.includes(f));
+    const conReal = fams.filter((f) => !f.startsWith('denominador'));
+    const sinReal = opt.sinSol !== false && conReal.length > 0 && Math.random() < PROB_SIN_SOL;
+    const fam = pick(sinReal ? conReal : (fams.length ? fams : TODAS));
     for (let it = 0; it < 4000; it++) {
         let [r1, r2] = dosRaices(L, { sinCero: false });
         const base = sinReal ? sinRaices() : null;

@@ -12,6 +12,7 @@ import { leerRetoUrl, textoEnvioCompeticion } from '../utils/retoLink';
 import BotonFichas from './BotonFichas';
 import { validarNombre } from '../utils/filtroNombres';
 const VisorCuerpo = lazy(() => import('../anatomia/VisorCuerpo'));
+const PAU = lazy(() => import('../pau/PAU'));
 
 const N_PREGUNTAS = 10;
 const TIEMPO      = 20;
@@ -668,6 +669,14 @@ function BiologiaAppInner({ onBack, onCreateLive, onJoinLive }) {
       </Suspense>
     );
   }
+  // PAU de Biología (Aragón): src/pau con grupo 'bio' (/pau/biologia)
+  if (pantalla === 'pau') {
+    return (
+      <Suspense fallback={<div style={{ minHeight:'100vh', background:'#dcfce7' }} />}>
+        <PAU grupo="bio" onExit={() => { setPantalla('intro'); window.history.pushState({}, '', '/?juego=biologia'); }} />
+      </Suspense>
+    );
+  }
   if (pantalla === 'competicion') {
     return (
       <div style={{ minHeight:'100vh', background:'linear-gradient(135deg,#0f172a,#1e293b)', padding:16, boxSizing:'border-box' }}>
@@ -763,6 +772,20 @@ function BiologiaAppInner({ onBack, onCreateLive, onJoinLive }) {
           <button onClick={onBack} style={{ background:'rgba(255,255,255,0.1)', border:'none', color:'#f1f5f9', borderRadius:8, padding:'8px 14px', cursor:'pointer', fontSize:'0.9rem' }}>← Volver</button>
           <h1 style={{ margin:0, fontSize:'1.5rem', fontWeight:700 }}>🔬 Biología</h1>
         </div>
+
+        {/* PAU de Biología (Aragón): exámenes reales por tipos, simulacro y PDF */}
+        <button onClick={() => { setPantalla('pau'); window.history.pushState({}, '', '/pau/biologia'); }} style={{
+          width:'100%', marginBottom:14, padding:'16px 18px', textAlign:'left', cursor:'pointer',
+          background:'linear-gradient(135deg, #16a34a, #065f46)', border:'none', borderRadius:14, color:'#fff',
+          display:'flex', alignItems:'center', gap:14,
+        }}>
+          <span style={{ fontSize:'2rem' }}>🎓</span>
+          <span style={{ flex:1 }}>
+            <span style={{ display:'block', fontSize:'1.05rem', fontWeight:800 }}>PAU Biología · Aragón</span>
+            <span style={{ display:'block', fontSize:'0.8rem', opacity:0.85, marginTop:2 }}>Ordinaria 2026 y modelo 2027: cada pregunta por tipo (biomoléculas, célula, metabolismo, genética, inmunología, biotecnología), tiempo, criterios, simulacro y PDF</span>
+          </span>
+          <span style={{ background:'rgba(255,255,255,0.25)', borderRadius:8, padding:'3px 8px', fontSize:'0.65rem', fontWeight:800, letterSpacing:'0.05em' }}>2.º BACH</span>
+        </button>
 
         {/* Cuerpo humano 3D (esqueleto con Z-Anatomy) */}
         <button onClick={() => setPantalla('cuerpo3d')} style={{

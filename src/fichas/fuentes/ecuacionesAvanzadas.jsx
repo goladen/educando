@@ -14,6 +14,7 @@ import {
     astAMathRender, aMathRender, tieneMarcado, ecuacionTexto,
 } from '../../ecuaciones/ecuacionesAvanzadas';
 import GraficaEcuacion from '../../ecuaciones/GraficaEcuacion';
+import { cuadCompleja } from '../../ecuaciones/segundoGrado';
 
 export const OPCIONES_GRAFICA = [
     ['sol', '📈 Gráfica en la solución'],
@@ -70,6 +71,22 @@ export const TIPOS_ECU_AVANZADAS = Object.fromEntries(TIPOS_AVANZADOS.map((t) =>
     }];
 }));
 export { TITULO_GRAFICO };
+
+// 2.º grado con paréntesis y denominadores (mismo generador que la app: cuadCompleja).
+// Nivel 1: paréntesis y cuadrados · 2: denominadores · 3: mezcla (también trasponer).
+// En fichas siempre con solución real (la hoja interactiva no tiene casilla ∅).
+const FAMS_CUAD = {
+    1: ['cuadrado', 'producto', 'xPorParentesis'],
+    2: ['denominadores', 'denominadorCuadrado'],
+    3: ['trasponer', 'cuadrado', 'producto', 'xPorParentesis', 'denominadores', 'denominadorCuadrado'],
+};
+export const TIPO_CUAD_PD = {
+    label: '2.º grado con ( ) y fracciones',
+    titulo: 'Resuelve las siguientes ecuaciones de segundo grado (quita paréntesis y denominadores).',
+    cols: 2, alto: 170, max: 12,
+    categorias: OPCIONES_GRAFICA,
+    gen: (nv, grafica) => apartadoDesdeEcuacion(cuadCompleja(7, { sinSol: false, fams: FAMS_CUAD[nv] || FAMS_CUAD[3] }), grafica || 'sol'),
+};
 
 // Visual del tema Ecuaciones: curvas en el enunciado («resolver gráficamente»),
 // curvas con los cortes marcados en la solución

@@ -11,9 +11,10 @@ import { forwardRef, useMemo, useRef, useState } from 'react';
 import { FUENTES } from '../fichas/motorMathWorld';
 import { MATERIAS_FICHAS, motorMateria } from '../fichas/motorMaterias';
 import { crearMotorMultitema } from '../fichas/motorMultitema';
-import { MotorCtx, EditorEjercicio, nuevoEjercicio, ESPACIOS, FilasEjercicioHoja } from '../fichas/FichasImprimibles';
+import { MotorCtx, EditorEjercicio, nuevoEjercicio, ESPACIOS, FilasEjercicioHoja, envolverMotor } from '../fichas/FichasImprimibles';
 import { formatosDisponibles, hojasDe, contarElementos, generarPdfMix } from '../utils/pdfRecurso';
 import SelectorRecursoPdf, { ETIQUETA_JUEGO } from './SelectorRecursoPdf';
+import BotonCabecera from '../cabeceraPdf/BotonCabecera';
 
 const ROSA = '#be185d';
 const nuevaClave = () => Math.random().toString(36).slice(2, 9);
@@ -49,7 +50,7 @@ const esperarImagenes = (nodo) => Promise.all([...(nodo?.querySelectorAll('img')
 const dosFrames = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
 
 export default function FichaMix() {
-    const motor = useMemo(motorMix, []);
+    const motor = useMemo(() => envolverMotor(motorMix()), []);
     const isMobile = typeof window !== 'undefined' && window.innerWidth <= 700;
     const [titulo, setTitulo] = useState('Ficha de repaso');
     const [subtitulo, setSubtitulo] = useState('');
@@ -176,6 +177,7 @@ export default function FichaMix() {
                     <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center' }}>
                         <b style={{ color: '#1e1b4b' }}>{partes.length} parte{partes.length === 1 ? '' : 's'} · {nElementos} preguntas y apartados</b>
                         <label style={S.check}><input type="checkbox" checked={soluciones} onChange={(e) => setSoluciones(e.target.checked)} /> Hoja de soluciones al final</label>
+                        <BotonCabecera compacto />
                         {partes.some((p) => p.tipo === 'ejercicio') && (
                             <span style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: '0.84rem', fontWeight: 700, color: '#475569' }}>
                                 Espacio para responder:

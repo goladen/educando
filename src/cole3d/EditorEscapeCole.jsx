@@ -105,7 +105,7 @@ export default function EditorEscapeCole({ nombreClase, onCerrar, onGuardado, ab
                         <button style={btn} onClick={() => setVerEnvios(v => !v)}>{verEnvios ? 'Ocultar' : 'Revisar envíos'}</button>
                     </div>
                 )}
-                {verEnvios && <RevisarEnviosEscape user={user} />}
+                {verEnvios && esAdminEscape(user) && <RevisarEnviosEscape user={user} />}
                 {error && <div role="alert" style={{ background: '#7f1d1d', borderRadius: 10, padding: '8px 12px', margin: '8px 0' }}>{error}</div>}
 
                 {!user && (

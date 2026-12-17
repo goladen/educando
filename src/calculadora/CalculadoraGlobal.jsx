@@ -13,11 +13,12 @@ const RUTAS_MATES = /^(math_world|mates|matematicas|primaria(\/.*)?|fichas(\/.*)
 
 export const zonaDe = (path) => (RUTAS_FISICA.test(path) ? 'fisica' : RUTAS_MATES.test(path) ? 'mates' : null);
 export const rutaActual = () => {
-    try { return decodeURIComponent(window.location.pathname).replace(/^\/+|\/+$/g, '').toLowerCase(); } catch { return ''; }
+    // /alumno/<app> = vista alumno del profe (misma app): se mira la ruta sin ese prefijo
+    try { return decodeURIComponent(window.location.pathname).replace(/^\/+|\/+$/g, '').toLowerCase().replace(/^alumno\//, ''); } catch { return ''; }
 };
 
 const BLOQUES = {
-    fisica: ['cientifica', 'potencias', 'constantes', 'trigonometria', 'combinadas'],
+    fisica: ['fisica', 'quimica', 'cientifica', 'potencias', 'constantes', 'trigonometria', 'logaritmos', 'combinadas'],
     mates: ['combinadas', 'fracciones', 'potencias', 'cientifica', 'trigonometria'],
 };
 

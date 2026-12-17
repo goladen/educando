@@ -68,6 +68,7 @@ const Listening = lazy(() => import('../ListeningGame'));
 const Geometrix = lazy(() => import('../Geometrix'));
 const Trigonometria = lazy(() => import('../trigonometria/Trigonometria'));
 const Derivadas = lazy(() => import('../derivadas/Derivadas'));
+const PAU = lazy(() => import('../pau/PAU'));
 const CalculoMental = lazy(() => import('../CalculoMental'));
 const CalculoDinero = lazy(() => import('../CalculoDinero'));
 const Fracciones = lazy(() => import('../Fracciones'));
@@ -148,6 +149,7 @@ const DinamicasAula = lazy(() => import('../dinamicasAula/DinamicasAula.jsx'));
 const SemaforoAlumno = lazy(() => import('../dinamicasAula/SemaforoLive.jsx'));
 const AlgebraApp = lazy(() => import('../Algebra'));
 const VistasDidricas = lazy(() => import('../VistasDidricas'));
+const PlasticaHub = lazy(() => import('../plastica/PlasticaHub'));
 const MiniAppCreator = lazy(() => import('./MiniAppCreator'));
 const EstadisticaApp = lazy(() => import('../Estadistica'));
 const SimuladorColisiones = lazy(() => import('../Simuladores física/SimuladorColisiones'));
@@ -885,6 +887,9 @@ export const APPS = [
     },
     // --- JUEGOS DE MATEMÁTICAS (Saldrán en la segunda pantalla) ---
     { id: 'TRIGONOMETRIA', name: 'Trigonometría', desc: 'Triángulos, seno y coseno, problemas reales, identidades y ecuaciones.', color: '#0284c7', emoji: '🔺', isMath: true, shareable: true, shareUrl: `${typeof window !== 'undefined' ? window.location.origin : ''}/trigonometria` },
+    { id: 'PAU', name: 'PAU Matemáticas', desc: 'Exámenes reales de la PAU de Aragón (Mates II y CCSS): cada ejercicio clasificado, con lo que hay que saber antes, el tiempo y la solución paso a paso.', color: '#4f46e5', emoji: '🎓', isMath: true, shareable: true, shareUrl: `${typeof window !== 'undefined' ? window.location.origin : ''}/pau` },
+    { id: 'PAU_INGLES', name: 'PAU Inglés', desc: 'Exámenes de la PAU de Aragón de Inglés (ordinaria 2026 y modelo 2027): verdadero/falso con cita, preguntas, vocabulario, gramática y redacción, con respuestas y criterios.', color: '#1d4ed8', emoji: '🇬🇧', shareable: true, shareUrl: `${typeof window !== 'undefined' ? window.location.origin : ''}/pau/ingles` },
+    { id: 'PAU_FRANCES', name: 'PAU Francés', desc: 'Exámenes de la PAU de Aragón de Francés (ordinaria 2026 y modelo 2027): vrai/faux, preguntas, léxico, gramática y producción escrita, con respuestas y criterios.', color: '#be123c', emoji: '🇫🇷', shareable: true, shareUrl: `${typeof window !== 'undefined' ? window.location.origin : ''}/pau/frances` },
     { id: 'DERIVADAS', name: 'Derivadas', desc: 'Calcula y aprende a derivar paso a paso, con teoría, gráficas, tangentes y optimización.', color: '#ea580c', emoji: '📈', isMath: true, shareable: true, shareUrl: `${typeof window !== 'undefined' ? window.location.origin : ''}/derivadas` },
     { id: 'GEOMETRIX', name: 'Geometrix', desc: 'Áreas, volúmenes y regla virtual.', color: '#009688', emoji: '📐', isMath: true, shareable: true },
     {
@@ -1653,6 +1658,14 @@ export const GAME_INFO = {
         materias: ['Universal'],
         etapas: ['Primaria', 'ESO', 'Bachillerato'],
     },
+    PLASTICA: {
+        descripcion: 'Reúne las herramientas de dibujo: Dibujo técnico (escuadra, cartabón, regla y compás que se mueven y se apoyan unos en otros, con explicación paso a paso de paralelas, perpendiculares, mediatriz, bisectriz, Tales, circuncentro, baricentro, ortocentro e incentro) y Vistas diédricas (planta, alzado y perfil de piezas en 3D).',
+        tipoPreguntas: 'Retos de construcción autocorregidos en Dibujo técnico y ejercicios de vistas diédricas.',
+        biblioteca: 'No necesita recursos: figuras generadas al azar y biblioteca de piezas 3D.',
+        multiplayer: 'Individual, con envío al profesor (Dibujo técnico).',
+        materias: ['Plástica', 'Tecnología', 'Matemáticas'],
+        etapas: ['ESO', 'Bachillerato'],
+    },
     VISTAS_DIDRICAS: {
         descripcion: 'Visualizador interactivo de vistas diédricas (planta, alzado, perfil). El alumno practica la lectura y el dibujo de vistas ortogonales de objetos 3D. Incluye un constructor de cubos en 3D (con la ficha o el PDF del ejercicio al lado) y un modo para pintar las tres vistas de una figura que se puede girar.',
         tipoPreguntas: 'Identificación de vistas diédricas de sólidos 3D y ejercicios de representación.',
@@ -1678,6 +1691,38 @@ export const GAME_INFO = {
         etapas: ['ESO', 'Bachillerato'],
     },
     // Math games
+    PAU: {
+        descripcion: 'Los exámenes reales de la PAU de Aragón de Matemáticas II y de Matemáticas Aplicadas a las CC. SS. (2025 y 2026, ordinaria y extraordinaria). Cada ejercicio está clasificado por tipo (matrices, sistemas, geometría, límites, derivadas, integrales, probabilidad, normal, programación lineal, inferencia) e indica los conocimientos previos que necesitas y el tiempo que deberías dedicarle en el examen.',
+        tipoPreguntas: 'Ejercicios reales con apartados: escribes tus resultados y se comprueban solos (fracciones, decimales, opciones). Pistas paso a paso, solución completa, «cómo se ataca» y autocorrección con los criterios oficiales del tribunal. Simulacro de 90 minutos con elección de opciones, tiempo por pregunta y nota.',
+        biblioteca: '68 ejercicios de 10 exámenes (2025, 2026 y modelos orientativos 2027) con criterios de corrección de la Universidad de Zaragoza. Esquema de resolución, conocimientos previos y trampas por cada tipo de ejercicio. PDF de un examen o por tipos, con o sin soluciones (también en el Centro PDF).',
+        multiplayer: 'Individual, con envío al profesor. Cada ejercicio se puede compartir con un enlace.',
+        materias: ['Matemáticas'],
+        etapas: ['Bachillerato'],
+    },
+    PAU_INGLES: {
+        descripcion: 'Los exámenes de la PAU de Aragón de Inglés (Lengua Extranjera II): convocatoria ordinaria de 2026 y modelo orientativo de 2027. Cada ejercicio indica qué tipo es, lo que hay que saber antes y el tiempo que deberías dedicarle; hay simulacro de 90 minutos y PDF. Dentro de Idiomas.',
+        tipoPreguntas: 'Verdadero o falso con cita del texto, preguntas para responder con tus palabras, vocabulario del texto, elección múltiple de gramática, transformaciones y redacción de 120-160 palabras. Las respuestas cortas se comprueban solas; las abiertas, con la respuesta modelo y los criterios oficiales.',
+        biblioteca: 'Exámenes de la Universidad de Zaragoza con las respuestas oficiales (2026) o de Pikt (modelo), redacciones modelo y criterios de corrección. Los textos de prensa van resumidos, con enlace al examen oficial.',
+        multiplayer: 'Individual, con envío al profesor. Cada ejercicio se puede compartir con un enlace.',
+        materias: ['Inglés', 'Idiomas'],
+        etapas: ['Bachillerato'],
+    },
+    PAU_FRANCES: {
+        descripcion: 'Los exámenes de la PAU de Aragón de Francés (Lengua Extranjera II): convocatoria ordinaria de 2026 y modelo orientativo de 2027, con tipo de ejercicio, conocimientos previos, tiempo, simulacro de 90 minutos y PDF. Dentro de Idiomas.',
+        tipoPreguntas: 'Verdadero o falso con cita del texto, preguntas para responder con tus palabras, vocabulario del texto, elección múltiple de gramática, transformaciones y redacción de 120-160 palabras. Las respuestas cortas se comprueban solas; las abiertas, con la respuesta modelo y los criterios oficiales.',
+        biblioteca: 'Exámenes de la Universidad de Zaragoza con respuestas y redacciones modelo de Pikt (la universidad solo publica criterios generales) y criterios de corrección oficiales.',
+        multiplayer: 'Individual, con envío al profesor. Cada ejercicio se puede compartir con un enlace.',
+        materias: ['Francés', 'Idiomas'],
+        etapas: ['Bachillerato'],
+    },
+    DIBUJO_TECNICO: {
+        descripcion: 'Tablero de dibujo técnico con instrumentos reales: escuadra, cartabón, regla graduada y compás. Los instrumentos se arrastran, se giran y se apoyan uno en otro para deslizarlos; el compás se pincha, se abre y se gira para trazar arcos. Las rectas no se dibujan solas: se trazan con el lápiz pegado al borde. Incluye la explicación paso a paso de cada construcción con los instrumentos colocados.',
+        tipoPreguntas: 'Retos de construcción con figuras nuevas cada vez: paralela y perpendicular por un punto, mediatriz, bisectriz, dividir un segmento en partes iguales (Tales), circuncentro, baricentro, ortocentro e incentro. Se corrigen solos: las rectas deben coincidir y los puntos tienen que salir del cruce de los trazos del alumno.',
+        biblioteca: 'No necesita recursos: genera las figuras al azar en tres niveles. Pistas paso a paso.',
+        multiplayer: 'Individual, con envío al profesor.',
+        materias: ['Matemáticas', 'Plástica', 'Tecnología'],
+        etapas: ['ESO', 'Bachillerato'],
+    },
     DERIVADAS: {
         descripcion: 'Todo sobre derivadas de Bachillerato: teoría interactiva (de la tasa de variación media a la optimización), calculadora que deriva cualquier función paso a paso diciendo la regla de cada paso, explorador de la recta tangente con la gráfica de f′ y tabla de derivadas.',
         tipoPreguntas: 'Ejercicios generados al azar en tres niveles: inmediatas, producto, cociente, regla de la cadena, derivación logarítmica y problemas con gráficas (leer la pendiente de una tangente, signo de f′, elegir la gráfica de f′, tasa de variación media, recta tangente, máximos y mínimos, velocidad y aceleración, optimización). Se responde escribiendo la derivada: se acepta cualquier forma equivalente.',
@@ -1852,7 +1897,7 @@ export const MATERIAS_CONFIG = [
     {
         id: 'MATEMATICAS', label: 'Matemáticas', emoji: '🔢', color: '#009688',
         keywords: ['matemáticas', 'mates', 'math', 'calculo', 'algebra', 'geometria', 'estadistica', 'probabilidad', 'fraccion', 'ecuacion', 'funcion', 'numero', 'operacion'],
-        specificIds: ['MATH_WORLD_PORTAL', 'GEOMETRIX', 'TRIGONOMETRIA', 'DERIVADAS', 'CALCULO', 'BINGO', 'DINERO', 'FRACCIONES', 'ECUACIONES', 'ECUACION_SISTEMAS', 'FUNCIONES', 'GEOMETRÍA_ANALÍTICA', 'POLINOMIOS', 'POTENCIAS_RAICES', 'CALCULADORA', 'PIZARRAS_VERTICALES', 'MATES_MANDOS', 'LAB_MICROBIT', 'ESTADISTICA', 'PROBABILIDAD', 'MATHLE', 'OLYMPICLIVE', 'SOLAR_SYSTEM', 'OVNI', 'INVASORES', 'PATIO_JUEGOS'],
+        specificIds: ['MATH_WORLD_PORTAL', 'GEOMETRIX', 'TRIGONOMETRIA', 'DERIVADAS', 'PAU', 'CALCULO', 'BINGO', 'DINERO', 'FRACCIONES', 'ECUACIONES', 'ECUACION_SISTEMAS', 'FUNCIONES', 'GEOMETRÍA_ANALÍTICA', 'POLINOMIOS', 'POTENCIAS_RAICES', 'CALCULADORA', 'PIZARRAS_VERTICALES', 'MATES_MANDOS', 'LAB_MICROBIT', 'ESTADISTICA', 'PROBABILIDAD', 'MATHLE', 'OLYMPICLIVE', 'SOLAR_SYSTEM', 'OVNI', 'INVASORES', 'PATIO_JUEGOS'],
     },
     {
         id: 'LENGUA', label: 'Lengua', emoji: '📖', color: '#7B1FA2',
@@ -1882,17 +1927,17 @@ export const MATERIAS_CONFIG = [
     {
         id: 'TECNOLOGIA', label: 'Tecnología', emoji: '⚙️', color: '#546E7A',
         keywords: ['tecnologia', 'tecno', 'informatica', 'robotica', 'circuito', 'maquina', 'programacion', 'dibujo tecnico', 'diseño', 'vistas', 'mecanismo'],
-        specificIds: ['VISTAS_DIDRICAS', 'ROBOTICA_BLOQUES', 'CONDUCCION', 'PHISHING', 'OVNI'],
+        specificIds: ['VISTAS_DIDRICAS', 'DIBUJO_TECNICO', 'ROBOTICA_BLOQUES', 'CONDUCCION', 'PHISHING', 'OVNI'],
     },
     {
         id: 'PLASTICA', label: 'Plástica', emoji: '🎨', color: '#AD1457',
         keywords: ['plastica', 'arte', 'dibujo', 'visual', 'pintura', 'artistica', 'escultura', 'color', 'forma', 'volumen', 'perspectiva'],
-        specificIds: ['STORYCUBES', 'EAE', 'PUZZLE_IMAGENES', 'VISTAS_DIDRICAS', 'OVNI'],
+        specificIds: ['DIBUJO_TECNICO', 'STORYCUBES', 'EAE', 'PUZZLE_IMAGENES', 'VISTAS_DIDRICAS', 'OVNI'],
     },
     {
         id: 'IDIOMAS', label: 'Idiomas', emoji: '🌐', color: '#1565C0',
         keywords: ['ingles', 'english', 'frances', 'french', 'aleman', 'german', 'idioma', 'lengua extranjera', 'irregular', 'verbo', 'listening', 'speaking', 'grammar'],
-        specificIds: ['IRREGULAR_VERBS', 'LISTENING', 'BINGO', 'DINAMICAS_AULA', 'QUIEN_HISTORICO', 'ENIGMIC', 'VANILA', 'OVNI', 'INVASORES'],
+        specificIds: ['PAU_INGLES', 'PAU_FRANCES', 'IRREGULAR_VERBS', 'LISTENING', 'BINGO', 'DINAMICAS_AULA', 'QUIEN_HISTORICO', 'ENIGMIC', 'VANILA', 'OVNI', 'INVASORES'],
     },
     {
         id: 'ED_FISICA', label: 'Educación Física', emoji: '🏃', color: '#15803d',
@@ -1935,6 +1980,15 @@ const MATERIA_SLUGS = {
     tutoria: 'TUTORIA',
 };
 
+// PAU por materias: ruta → herramienta (grupo de src/pau/categorias.js), asignatura y adónde vuelve
+const PAU_RUTAS = {
+    ingles: { grupo: 'idiomas', asig: 'ing', desde: '/idiomas' },
+    frances: { grupo: 'idiomas', asig: 'fra', desde: '/idiomas' },
+    lengua: { grupo: 'lengua', asig: 'len', desde: '/lenguacastellana' },
+    biologia: { grupo: 'bio', asig: 'bio', desde: '/?juego=biologia' },
+    todas: { grupo: 'todas', asig: null, desde: '/?gestion=menu' },
+};
+
 const MATH_ONLY_IDS = new Set(['SIXSEVEN']);
 const GESTION_IDS = ['GESTION_AULA', 'QUESTION_SENDER', 'OMNINTERACTIVE', 'VIDEOQUIZZ', 'FUNCIONES_EJECUTIVAS', 'CORRECTOR'];
 // Herramientas con IA, siempre disponibles en todas las materias (separadas de la gestión de aula)
@@ -1955,6 +2009,7 @@ const EXTRA_TOOLS = {
     BIOLOGIA:           { id: 'BIOLOGIA',           name: 'Biología',         emoji: '🔬', color: '#16a34a' },
     GESTION_AULA:       { id: 'GESTION_AULA',       name: 'Gestión Aula',     emoji: '🏫', color: '#e67e22' },
     VISTAS_DIDRICAS:    { id: 'VISTAS_DIDRICAS',    name: 'Vistas Diédricas', emoji: '📐', color: '#7c3aed' },
+    DIBUJO_TECNICO:     { id: 'DIBUJO_TECNICO',     name: 'Dibujo técnico',   emoji: '📐', color: '#1e40af', shareable: true, shareUrl: `${typeof window !== 'undefined' ? window.location.origin : ''}/dibujotecnico` },
     SIMULADORES_FISICA: { id: 'SIMULADORES_FISICA', name: 'Física',           emoji: '🔭', color: '#e74c3c' },
     MINIAPP_CREATOR:    { id: 'MINIAPP_CREATOR',    name: 'Creación App con IA', emoji: '🤖', color: '#0ea5e9' },
     LINEA_TIEMPO:       { id: 'LINEA_TIEMPO',       name: 'Línea del Tiempo', emoji: '🕰️', color: '#2980b9' },
@@ -2267,9 +2322,17 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
                 return;
             }
             // Física: rutas /fisica y /fisica/<slug>
-            if (path === 'fisica') { setSimuladoresFisica(true); return; }
-            if (path === 'fisica/unidades') { setSimuladoresFisica(true); setUnidadesFisica(true); return; }
+            if (path === 'fisica') { setSimuladoresFisica(true); setCalculadoraFisica(null); setPauFisica(false); return; }
+            // PAU de Física y Química (Aragón) dentro de FyQ: /fisica/pau[?ej=|?vista=pdf]
+            if (path === 'fisica/pau') { setSimuladoresFisica(true); setCalculadoraFisica(null); setPauFisica(true); return; }
+            if (path === 'fisica/unidades') { setSimuladoresFisica(true); setCalculadoraFisica(null); setUnidadesFisica(true); return; }
+            // Uso de la calculadora con los bloques de FyQ: /fisica/calculadora[/<bloque>][?item=]
+            if (path === 'fisica/calculadora' || path.startsWith('fisica/calculadora/')) {
+                setSimuladoresFisica(true); setCalculadoraFisica({ bloque: path.split('/')[2] || null, item: params.get('item') });
+                return;
+            }
             if (path.startsWith('fisica/')) {
+                setCalculadoraFisica(null);
                 const SLUG_MAP = { colisiones:'COLISIONES', planoinclinado:'PLANO_INCLINADO', tiroparabolico:'TIRO_PARABOLICO', caidalibre:'CAIDA_LIBRE', pendulo:'PENDULO', leydeohm:'LEY_OHM', enlacemoleculas:'ENLACE_MOLECULAS', ajustesreaccion:'AJUSTES_REACCION', caidaescalada:'CAIDA_ESCALADA', atomos:'ATOMOS', gaylusac:'GAY_LUSAC', eclipse:'ECLIPSE', sistemasolar:'SISTEMA_SOLAR', lluvia:'LLUVIA', laboratorio:'LABORATORIO' };
                 const key = SLUG_MAP[path.slice(7)];
                 setSimuladoresFisica(true);
@@ -2279,6 +2342,9 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
 
             // Herramienta de Lengua (sintaxis, ortografía…): /lenguacastellana. /lengua es la materia.
             if (path === 'lenguacastellana') { setJuegoActivo({ tipoJuego: 'SINTAXIS' }); return; }
+
+            // PAU de Aragón por materias: /pau/ingles, /pau/frances, /pau/lengua, /pau/biologia y la conjunta /pau/todas
+            if (path.startsWith('pau/') && PAU_RUTAS[path.slice(4)]) { setJuegoActivo({ tipoJuego: 'PAU_GRUPO', ...PAU_RUTAS[path.slice(4)] }); return; }
 
             // Vista directa por materia: pikt.es/mates, /lengua, /gyh, /tecno, /idiomas, /music, /bio, /fyq, /plastica
             if (MATERIA_SLUGS[path]) {
@@ -2374,6 +2440,10 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
                 setZonaActiva('MATH'); setSubzonaMath('PRIMARIA'); setJuegoActivo({ tipoJuego: 'FRACCIONES', primaria: true });
             } else if (path === 'trigonometria' || path === 'trigonometría') {
                 setZonaActiva('MATH'); setJuegoActivo({ tipoJuego: 'TRIGONOMETRIA' });
+            } else if (path === 'pau' || path === 'evau' || path === 'ebau' || path === 'selectividad') {
+                setZonaActiva('MATH'); setJuegoActivo({ tipoJuego: 'PAU' });
+            } else if (path === 'dibujotecnico' || path === 'dibujo_tecnico' || path === 'dibujo-tecnico') {
+                setPlasticaApp('dibujo');
             } else if (path === 'derivadas') {
                 setZonaActiva('MATH'); setJuegoActivo({ tipoJuego: 'DERIVADAS' });
             } else if (path === 'geometrix') {
@@ -2418,6 +2488,8 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
                 setZonaActiva('MATH'); setSubzonaMath(null); setJuegoActivo(null);
             } else if (path === 'arkade') {
                 setJuegoActivo({ tipoJuego: 'ARKADE' });
+            } else if (path === 'dibujo') {
+                setPlasticaApp(true);
             } else if (path === 'aula3d') {
                 setAula3dApp('portada');
             } else if (path === 'micole') {
@@ -2589,6 +2661,7 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
     const [centroPdf,           setCentroPdf]           = useState(false); // 🖨️ Generar en PDF (/pdf)
     const [gestionAula,         setGestionAula]         = useState(() => { const p = new URLSearchParams(window.location.search); return !!(p.get('gestion') || p.get('pizarra')); });
     const [vistasDidricas,      setVistasDidricas]      = useState(false);
+    const [plasticaApp,         setPlasticaApp]         = useState(false);
     const [situacionesAprendizaje, setSituacionesAprendizaje] = useState(false);
     const [situacionActiva,        setSituacionActiva]        = useState(null); // 'GRANJA' | ...
     const [miniAppCreator,      setMiniAppCreator]      = useState(false);
@@ -2596,7 +2669,9 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
     const [simuladorFisicaActivo, setSimuladorFisicaActivo] = useState(null);
     const [panelSimFisica, setPanelSimFisica] = useState(null); // 'problemas' | 'ficha' dentro de un simulador de física
     const [unidadesFisica, setUnidadesFisica] = useState(false); // tarjeta «Cambio de unidades» del menú de Física (/fisica/unidades)
+    const [calculadoraFisica, setCalculadoraFisica] = useState(null); // { bloque, item }: «Uso de la calculadora» del menú de Física (/fisica/calculadora)
     const [bancoFisica, setBancoFisica] = useState(false); // tarjeta «Banco de problemas» del menú de Física
+    const [pauFisica, setPauFisica] = useState(false); // tarjeta «PAU Física y Química» del menú de Física (/fisica/pau)
     const simRaizRef = useRef(null); // contenedor del simulador abierto (captura para su ficha PDF)
 
     // Ancho de ventana para adaptar la interfaz en móvil (evita apelotonamiento)
@@ -2627,6 +2702,7 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
     useEffect(() => { if (!juegoActivo) refrescarRegistros(); }, [juegoActivo]);
     // Imperios usa su propio estado (imperiosApp), no juegoActivo: refrescar al cerrarlo.
     useEffect(() => { if (!imperiosApp) refrescarRegistros(); }, [imperiosApp]);
+    useEffect(() => { if (!plasticaApp) refrescarRegistros(); }, [plasticaApp]);
     useEffect(() => { if (!aula3dApp) refrescarRegistros(); }, [aula3dApp]); // el modo reto del visor guarda registros
     // ¿Quién es quién? usa su propio estado (quienEsQuienApp): refrescar al cerrarlo.
     useEffect(() => { if (!quienEsQuienApp) refrescarRegistros(); }, [quienEsQuienApp]);
@@ -2643,7 +2719,7 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
     const totalRegistros = resumenRegistros.reduce((s, g) => s + g.count, 0);
     const [miAvatar] = useAvatarLocal();
     // Mapeo id-de-tarjeta → tipo-de-registro cuando no coinciden.
-    const REGISTRO_TIPO_DE = { SINTAXIS: 'LENGUA', GEOMETRIX: 'GEOMETRIX_COMPUESTO', POLINOMIOS: 'ALGEBRA', MATES_OAOA: 'OAOA', MONEYBOARD: 'JEOPARDY', PATIO_JUEGOS: 'PATIO', SITUACIONES_APRENDIZAJE: 'EMPRESA_SOLAR' };
+    const REGISTRO_TIPO_DE = { SINTAXIS: 'LENGUA', GEOMETRIX: 'GEOMETRIX_COMPUESTO', POLINOMIOS: 'ALGEBRA', MATES_OAOA: 'OAOA', MONEYBOARD: 'JEOPARDY', PATIO_JUEGOS: 'PATIO', SITUACIONES_APRENDIZAJE: 'EMPRESA_SOLAR', PLASTICA: 'DIBUJO_TECNICO' };
     // Tipos de registro que pertenecen a Math World (para el recuento agregado del portal).
     const MATH_WORLD_TIPOS = ['CALCULO','DINERO','FRACCIONES','DIVISIBILIDAD','ALGEBRA','OCA','OAOA','ECUACIONES','FUNCIONES','FUNCIONES_ANALISIS','GEOMETRIX_COMPUESTO','MATHLE'];
 
@@ -2948,7 +3024,7 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
             { id: 'SOLAR_SYSTEM',        label: 'Sistema Solar',        emoji: '🪐', color: '#3B82F6', action: () => setJuegoActivo({ tipoJuego: 'SOLAR_SYSTEM' }), shareable: true },
             { id: 'VISOR_3D', label: 'Visor 3D y Mi cole', emoji: '🧊', color: '#0d9488', action: () => { setAula3dApp('portada'); window.history.pushState({}, '', '/aula3d'); }, shareable: true, shareUrl: `${window.location.origin}/aula3d` },
             { id: 'ESCULPIR_3D', label: 'Taller de escultura', emoji: '🗿', color: '#b45309', action: () => { setEsculpirApp(true); window.history.pushState({}, '', '/esculpir'); }, shareable: true, shareUrl: `${window.location.origin}/esculpir` },
-            { id: 'VISTAS_DIDRICAS', label: 'Vistas Diédricas', emoji: '📐', color: '#7c3aed', action: () => setVistasDidricas(true), shareable: true },
+            { id: 'PLASTICA', label: 'Plástica', emoji: '🎨', color: '#AD1457', action: () => { setPlasticaApp(true); window.history.pushState({}, '', '/dibujo'); }, shareable: true, shareUrl: `${window.location.origin}/dibujo` },
             // ── Música, tecnología y creación
             { id: 'MUSICA',              label: 'Música',               emoji: '🎵', color: '#8b5cf6', action: () => setMusicApp(true), shareable: true },
             { id: 'ROBOTICA_BLOQUES', label: 'Programación y robótica', emoji: '🤖', color: '#0EA5E9', action: () => setJuegoActivo({ tipoJuego: 'ROBOTICA_BLOQUES' }), shareable: true, shareUrl: `${basePublica()}?juego=robotica_bloques` },
@@ -3018,7 +3094,7 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
     const irDesdePdf = (destino) => {
         // Abre el generador elegido; al salir de él se vuelve a la página principal
         setCentroPdf(false);
-        const RUTAS = { trigonometria: '/trigonometria', derivadas: '/derivadas', invasores: '/invasores', ovni: '/ovni', conducir: '/conducir', escape: '/escaperoom', calculadora: '/calculadora', pizarras: '/pizarras_verticales', menseki: '/primaria/menseki', bingo: '/bingo', patio: '/patio', fisica: '/fisica', laboratorio: '/fisica/laboratorio', comic: '/comic', oca: '/oca', domino: '/domino' };
+        const RUTAS = { trigonometria: '/trigonometria', derivadas: '/derivadas', pau: '/pau?vista=pdf', paufq: '/fisica/pau?vista=pdf', pauidiomas: '/pau/ingles?vista=pdf', paulengua: '/pau/lengua?vista=pdf', paubio: '/pau/biologia?vista=pdf', invasores: '/invasores', ovni: '/ovni', conducir: '/conducir', escape: '/escaperoom', calculadora: '/calculadora', pizarras: '/pizarras_verticales', menseki: '/primaria/menseki', bingo: '/bingo', patio: '/patio', fisica: '/fisica', laboratorio: '/fisica/laboratorio', comic: '/comic', oca: '/oca', domino: '/domino' };
         if (RUTAS[destino]) { irRuta(RUTAS[destino]); return; }
         window.history.pushState({}, '', '/');
         if (destino === 'puzzle') setJuegoActivo({ tipoJuego: 'PUZZLE_IMAGENES' });
@@ -3276,6 +3352,19 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
 
         const appInfo = APPS.find(a => a.id === appId);
 
+        if (appId === 'PAU_INGLES' || appId === 'PAU_FRANCES') {
+            const slug = appId === 'PAU_INGLES' ? 'ingles' : 'frances';
+            window.history.pushState({}, '', `/pau/${slug}`);
+            setJuegoActivo({ tipoJuego: 'PAU_GRUPO', ...PAU_RUTAS[slug] });
+            return;
+        }
+
+        if (appId === 'PAU') {
+            window.history.pushState({}, '', '/pau');
+            setJuegoActivo({ tipoJuego: 'PAU' });
+            return;
+        }
+
         if (appId === 'PIZARRAS_VERTICALES') {
             window.history.pushState({}, '', '/pizarras_verticales');
             setJuegoActivo({ tipoJuego: 'PIZARRAS_VERTICALES' });
@@ -3337,6 +3426,8 @@ LENGUA_SIGNOS:      () => setJuegoActivo({ tipoJuego: 'LENGUA_SIGNOS' }),
             GESTION_AULA:       () => setGestionAula(true),
             CENTRO_PDF:         () => { setCentroPdf(true); window.history.pushState({}, '', '/pdf'); },
             VISTAS_DIDRICAS:    () => setVistasDidricas(true),
+            PLASTICA:           () => { setPlasticaApp(true); window.history.pushState({}, '', '/dibujo'); },
+            DIBUJO_TECNICO:     () => { setPlasticaApp('dibujo'); window.history.pushState({}, '', '/dibujotecnico'); },
             MINIAPP_CREATOR:    () => setMiniAppCreator(true),
             SIMULADORES_FISICA: () => { setSimuladoresFisica(true); window.history.pushState({}, '', '/fisica'); },
             QUESTION_SENDER:    () => setJuegoActivo({ tipoJuego: 'QUESTION_SENDER' }),
@@ -3581,6 +3672,10 @@ LENGUA_SIGNOS:      () => setJuegoActivo({ tipoJuego: 'LENGUA_SIGNOS' }),
         <HerramientasClase onExit={() => setGestionAula(false)} />
     );
 
+    if (plasticaApp) return (
+        <PlasticaHub inicial={plasticaApp === 'dibujo' ? 'dibujo' : null} onExit={() => { setPlasticaApp(false); window.history.pushState({}, '', '/'); }} />
+    );
+
     if (vistasDidricas) return (
         <div style={{ position: 'fixed', inset: 0, zIndex: 9999, overflowY: 'auto' }}>
             <VistasDidricas onBack={() => setVistasDidricas(false)} />
@@ -3677,14 +3772,33 @@ LENGUA_SIGNOS:      () => setJuegoActivo({ tipoJuego: 'LENGUA_SIGNOS' }),
         ];
 
         const volverAlMenu = () => { setSimuladorFisicaActivo(null); setPanelSimFisica(null); window.history.pushState({}, '', '/fisica'); };
-        const volverAlInicio = () => { setSimuladoresFisica(false); setUnidadesFisica(false); window.history.pushState({}, '', '/'); };
+        const volverAlInicio = () => { setSimuladoresFisica(false); setUnidadesFisica(false); setCalculadoraFisica(null); setPauFisica(false); window.history.pushState({}, '', '/'); };
         const abrirSim = (sim) => { setSimuladorFisicaActivo(sim.key); window.history.pushState({}, '', `/fisica/${sim.slug}`); };
 
         if (bancoFisica) return <Suspense fallback={<CargandoChunk />}><BancoProblemasFisica onVolver={() => setBancoFisica(false)} /></Suspense>;
+        if (pauFisica) return (
+            <div style={{ position: 'fixed', inset: 0, zIndex: 9999, overflowY: 'auto', background: '#f8fafc' }}>
+                <Suspense fallback={<CargandoChunk />}><PAU grupo="fq" onExit={() => { setPauFisica(false); window.history.pushState({}, '', '/fisica'); }} /></Suspense>
+            </div>
+        );
         if (unidadesFisica) return (
             <div style={{ position: 'fixed', inset: 0, zIndex: 9999, overflowY: 'auto', background: '#f8fafc' }}>
                 <Suspense fallback={<CargandoChunk />}><CambioUnidades contexto="fisica" onExit={() => { setUnidadesFisica(false); window.history.pushState({}, '', '/fisica'); }} /></Suspense>
             </div>
+        );
+
+        if (calculadoraFisica) return (
+            <Suspense fallback={<CargandoChunk />}>
+                <UsoCalculadora key={`${calculadoraFisica.bloque}-${calculadoraFisica.item}`} rutaBase="/fisica/calculadora"
+                    bloques={['fisica', 'quimica', 'cientifica', 'constantes', 'trigonometria', 'logaritmos', 'potencias', 'combinadas']}
+                    bloqueInicial={calculadoraFisica.bloque} itemInicial={calculadoraFisica.item}
+                    onExit={() => { setCalculadoraFisica(null); window.history.pushState({}, '', '/fisica'); }}
+                    onIrApp={(ruta) => {
+                        setCalculadoraFisica(null);
+                        if (!ruta.startsWith('/fisica')) setSimuladoresFisica(false); // app de Math World
+                        window.history.pushState({}, '', ruta); window.dispatchEvent(new Event('popstate'));
+                    }} />
+            </Suspense>
         );
 
         if (simuladorFisicaActivo) {
@@ -3745,7 +3859,43 @@ LENGUA_SIGNOS:      () => setJuegoActivo({ tipoJuego: 'LENGUA_SIGNOS' }),
                             <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.86rem', margin: 0 }}>Añade problemas a un tema o crea uno nuevo, importa los ejercicios de tus fichas con IA y genera PDF mezclando temas y tests.</p>
                         </div>
                     </div>
+                    {/* PAU de Física y de Química (Aragón): exámenes reales por tipos, simulacro y PDF (/fisica/pau) */}
+                    <div onClick={() => { setPauFisica(true); window.history.pushState({}, '', '/fisica/pau'); }}
+                        style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 16, padding: '18px 20px', marginBottom: 22, borderRadius: 16, cursor: 'pointer', background: 'linear-gradient(135deg, rgba(37,99,235,0.35), rgba(194,65,12,0.35))', border: '2px solid rgba(147,197,253,0.45)', transition: 'transform 0.2s' }}
+                        onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px)'; }}
+                        onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; }}>
+                        <div style={{ fontSize: 44 }}>🎓</div>
+                        <div style={{ flex: 1, textAlign: 'left' }}>
+                            <h3 style={{ color: '#93c5fd', margin: '0 0 4px', fontSize: '1.15rem', fontWeight: 800 }}>PAU Física y Química (Aragón)</h3>
+                            <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.86rem', margin: 0 }}>8 exámenes reales (2025 y 2026): cada ejercicio por tipo, con lo que hay que saber antes, el tiempo, la solución paso a paso, simulacro de 90 minutos y PDF.</p>
+                        </div>
+                        <button onClick={e => { e.stopPropagation(); setShareModal({ url: `${window.location.origin}/fisica/pau`, titulo: 'PAU Física y Química' }); }} title="Compartir"
+                            style={{ background: 'rgba(255,255,255,0.12)', border: 'none', borderRadius: 7, padding: '6px 8px', cursor: 'pointer', color: '#93c5fd', display: 'flex', alignItems: 'center' }}>
+                            <Share2 size={14}/>
+                        </button>
+                    </div>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 20 }}>
+                        {/* Uso de la calculadora con retos de Física y de Química (/fisica/calculadora) */}
+                        <div style={{ position: 'relative' }}>
+                            <button
+                                onClick={e => { e.stopPropagation(); setShareModal({ url: `${window.location.origin}/fisica/calculadora`, titulo: 'Uso de la calculadora en Física y Química' }); }}
+                                title={`${window.location.origin}/fisica/calculadora`}
+                                style={{ position: 'absolute', top: 8, right: 8, zIndex: 2, background: 'rgba(255,255,255,0.12)', border: 'none', borderRadius: 7, padding: '4px 7px', cursor: 'pointer', color: '#f87171', display: 'flex', alignItems: 'center' }}
+                            >
+                                <Share2 size={13}/>
+                            </button>
+                            <div
+                                onClick={() => { setCalculadoraFisica({ bloque: null, item: null }); window.history.pushState({}, '', '/fisica/calculadora'); }}
+                                style={{ background: 'rgba(255,255,255,0.07)', border: '2px solid #f8717155', borderRadius: 16, padding: '28px 16px', textAlign: 'center', cursor: 'pointer', transition: 'transform 0.2s, background 0.2s', height: '100%', boxSizing: 'border-box' }}
+                                onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-4px)'; e.currentTarget.style.background = '#f8717122'; }}
+                                onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.background = 'rgba(255,255,255,0.07)'; }}
+                            >
+                                <div style={{ fontSize: 44, marginBottom: 10 }}>🧮</div>
+                                <h3 style={{ color: '#f87171', margin: '0 0 6px', fontSize: '1rem', fontWeight: 800 }}>Uso de la calculadora</h3>
+                                <p style={{ color: 'rgba(255,255,255,0.55)', fontSize: '0.8rem', margin: 0 }}>{t('Retos de física y química con la secuencia de teclas: energía, caída libre, moles, gases y pH')}</p>
+                                <p style={{ color: 'rgba(255,255,255,0.25)', fontSize: '0.7rem', margin: '8px 0 0', fontFamily: 'monospace' }}>pikt.es/fisica/calculadora</p>
+                            </div>
+                        </div>
                         {/* Cambio de unidades: tarjeta cuadrada como la de los simuladores (/fisica/unidades) */}
                         <div style={{ position: 'relative' }}>
                             <button
@@ -3854,6 +4004,8 @@ LENGUA_SIGNOS:      () => setJuegoActivo({ tipoJuego: 'LENGUA_SIGNOS' }),
             </div>
         );
         if (juegoActivo.tipoJuego === 'TRIGONOMETRIA') return <><Trigonometria usuario={usuario} onExit={() => { window.history.pushState({}, '', '/math_world'); setJuegoActivo(null); }} /><BotonCalculadora app="TRIGONOMETRIA" /><FichaFlotante tema="trigonometria" alAbrir="usar" arriba={120} /></>;
+        if (juegoActivo.tipoJuego === 'PAU') return <><PAU onExit={() => { window.history.pushState({}, '', '/math_world'); setJuegoActivo(null); }} /><BotonCalculadora app="PAU" /></>;
+        if (juegoActivo.tipoJuego === 'PAU_GRUPO') return <PAU key={juegoActivo.grupo} grupo={juegoActivo.grupo} asigInicial={juegoActivo.asig} onExit={() => { window.history.pushState({}, '', juegoActivo.desde || '/'); setJuegoActivo(null); window.dispatchEvent(new PopStateEvent('popstate')); }} />;
         if (juegoActivo.tipoJuego === 'DERIVADAS') return <><Derivadas usuario={usuario} onExit={() => { window.history.pushState({}, '', '/math_world'); setJuegoActivo(null); }} /><BotonCalculadora app="DERIVADAS" /><FichaFlotante tema="derivadas" alAbrir="usar" arriba={120} /></>;
         if (juegoActivo.tipoJuego === 'GEOMETRIX') return <><Geometrix usuario={usuario} onExit={() => { window.history.pushState({}, '', '/math_world'); setJuegoActivo(null); }} /><BotonCalculadora app="GEOMETRIX" /><FichaFlotante tema="geometria" alAbrir="usar" /></>;
         if (juegoActivo.tipoJuego === 'CALCULO') return <><CalculoMental usuario={usuario} onExit={() => { window.history.pushState({}, '', '/math_world'); setJuegoActivo(null); }} /><BotonCalculadora app="CALCULO" /><FichaFlotante tema="calculo" alAbrir="usar" /></>;
@@ -4225,7 +4377,7 @@ if (juegoActivo.tipoJuego === 'ROBOTICA_BLOQUES') {
 
         // Orden de las tarjetas: primero los temas (de primaria a probabilidad);
         // abajo, juegos y laboratorios. Lo que no esté en las listas va al final de abajo.
-        const ORDEN_TEMAS_MATH = ['CALCULO', 'FRACCIONES', 'POTENCIAS_RAICES', 'POLINOMIOS', 'ECUACIONES', 'ECUACION_SISTEMAS', 'GEOMETRIX', 'TRIGONOMETRIA', 'GEOMETRÍA_ANALÍTICA', 'FUNCIONES', 'DERIVADAS', 'ESTADISTICA', 'PROBABILIDAD'];
+        const ORDEN_TEMAS_MATH = ['CALCULO', 'FRACCIONES', 'POTENCIAS_RAICES', 'POLINOMIOS', 'ECUACIONES', 'ECUACION_SISTEMAS', 'GEOMETRIX', 'TRIGONOMETRIA', 'GEOMETRÍA_ANALÍTICA', 'FUNCIONES', 'DERIVADAS', 'ESTADISTICA', 'PROBABILIDAD', 'PAU'];
         const ORDEN_JUEGOS_MATH = ['SIXSEVEN', 'BINGO', 'INVASORES'];
         const ORDEN_LAB_MATH = ['CALCULADORA', 'PIZARRAS_VERTICALES', 'MATES_MANDOS', 'LAB_MICROBIT', 'DINERO'];
         const appsMath = APPS.filter(app => app.isMath || app.alsoMath);
@@ -5588,6 +5740,7 @@ const [entrando, setEntrando] = useState(false);
     if (juegoActivo) {
         // Usa handleExitGame en lugar de setJuegoActivo(null)
         if (appData.id === 'TRIGONOMETRIA' || juegoActivo.tipoJuego === 'TRIGONOMETRIA') return <><Trigonometria usuario={usuario} onExit={handleExitGame} /><BotonCalculadora app="TRIGONOMETRIA" /><FichaFlotante tema="trigonometria" alAbrir="usar" arriba={120} /></>;
+        if (appData.id === 'PAU' || juegoActivo.tipoJuego === 'PAU') return <><PAU onExit={handleExitGame} /><BotonCalculadora app="PAU" /></>;
         if (appData.id === 'DERIVADAS' || juegoActivo.tipoJuego === 'DERIVADAS') return <><Derivadas usuario={usuario} onExit={handleExitGame} /><BotonCalculadora app="DERIVADAS" /><FichaFlotante tema="derivadas" alAbrir="usar" arriba={120} /></>;
         if (appData.id === 'GEOMETRIX' || juegoActivo.tipoJuego === 'GEOMETRIX') return <><Geometrix usuario={usuario} onExit={handleExitGame} /><BotonCalculadora app="GEOMETRIX" /><FichaFlotante tema="geometria" alAbrir="usar" /></>;
         if (appData.id === 'CALCULO' || juegoActivo.tipoJuego === 'CALCULO') return <><CalculoMental usuario={usuario} onExit={handleExitGame} /><BotonCalculadora app="CALCULO" /><FichaFlotante tema="calculo" alAbrir="usar" /></>;
@@ -5620,6 +5773,7 @@ if (appData.id === 'LISTENING') return <Listening usuario={usuario} onExit={onHo
 if (appData.id === 'PIKATRON_2') return <Plataformas usuario={usuario} onExit={onHome} />;
     // --- NUEVO: USA handleExitGame PARA LOS DE MATES ---
     if (appData.id === 'TRIGONOMETRIA') return <><Trigonometria usuario={usuario} onExit={handleExitGame} /><BotonCalculadora app="TRIGONOMETRIA" /><FichaFlotante tema="trigonometria" alAbrir="usar" arriba={120} /></>;
+    if (appData.id === 'PAU') return <><PAU onExit={handleExitGame} /><BotonCalculadora app="PAU" /></>;
     if (appData.id === 'DERIVADAS') return <><Derivadas usuario={usuario} onExit={handleExitGame} /><BotonCalculadora app="DERIVADAS" /><FichaFlotante tema="derivadas" alAbrir="usar" arriba={120} /></>;
     if (appData.id === 'GEOMETRIX') return <><Geometrix usuario={usuario} onExit={handleExitGame} /><BotonCalculadora app="GEOMETRIX" /><FichaFlotante tema="geometria" alAbrir="usar" /></>;
     if (appData.id === 'CALCULO') return <><CalculoMental usuario={usuario} onExit={handleExitGame} /><BotonCalculadora app="CALCULO" /><FichaFlotante tema="calculo" alAbrir="usar" /></>;

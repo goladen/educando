@@ -5,7 +5,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { R, pick, N, P, frac, termino, polinomio, mcm } from '../fuenteTexto';
 import { TIPOS_FACTORIZAR, VisualPolinomio } from './factorizarPol.jsx';
-import { TIPOS_ECU_AVANZADAS, VisualEcuacion } from './ecuacionesAvanzadas.jsx';
+import { TIPOS_ECU_AVANZADAS, VisualEcuacion, TIPO_CUAD_PD } from './ecuacionesAvanzadas.jsx';
 import { genParentesisDenominadores, genDenominadoresLargas } from './ecuacionesFracciones';
 
 const noCero = (a, b) => { let v; do { v = R(a, b); } while (v === 0); return v; };
@@ -102,6 +102,7 @@ export const ECUACIONES = {
                     pasos: [`a = ${a}, b = ${N(b)}, c = ${N(c)}`, `Δ = b² − 4ac = ${N(b * b)} − ${P(4 * a * c)} = ${disc}`, `x = (${N(-b)} ± √${disc}) / ${2 * a} = (${N(-b)} ± ${Math.sqrt(disc)}) / ${2 * a}`] };
             },
         },
+        segundoGradoPD: TIPO_CUAD_PD,
         problemas: {
             label: '📖 Problemas', titulo: 'Plantea una ecuación y resuelve los siguientes problemas.', cols: 1, alto: 170, max: 8,
             gen: () => {

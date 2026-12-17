@@ -22,6 +22,7 @@ const CursorManos = lazy(() => import('./manos/CursorManos.jsx'));
 const QuizManos = lazy(() => import('./manos/QuizManos.jsx'));
 const SonometroAula = lazy(() => import('./keyestudio/SonometroAula.jsx'));
 const DinamicasAula = lazy(() => import('./dinamicasAula/DinamicasAula.jsx'));
+const PAU = lazy(() => import('./pau/PAU.jsx'));
 import { db, auth } from './firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import PizarraAnalisisIA, { ADMIN_EMAIL_IA } from './components/PizarraAnalisisIA';
@@ -4028,7 +4029,7 @@ export default function HerramientasClase({ onExit, initialTool }) {
         const params = new URLSearchParams(window.location.search);
         if (params.get('pizarra')) return 'pizarra';
         const g = params.get('gestion');
-        if (['ruleta', 'pizarra', 'reloj', 'grupos', 'plano', 'horario', 'miniapp', 'recortes', 'control', 'ruido', 'dinamicas'].includes(g)) return g;
+        if (['ruleta', 'pizarra', 'reloj', 'grupos', 'plano', 'horario', 'miniapp', 'recortes', 'control', 'ruido', 'dinamicas', 'pau'].includes(g)) return g;
         return null;
     });
     const [shareModal, setShareModal] = useState(null); // { url, titulo }
@@ -4046,8 +4047,16 @@ export default function HerramientasClase({ onExit, initialTool }) {
         { id: 'recortes', icon: <span style={{fontSize:36}}>✂️</span>, titulo: 'Recortes Extrem', desc: 'Carga una imagen o PDF y haz varios recortes a la vez para crear una matriz de imágenes.', color: '#16a085' },
         { id: 'control',  icon: <Radio size={40}/>,       titulo: 'Control de Aula',    desc: 'Crea una sala, controla la presencia de tus alumnos en tiempo real y lánzales juegos.', color: '#4f46e5' },
         { id: 'dinamicas', icon: <span style={{fontSize:36}}>🎉</span>, titulo: 'Dinámicas de Aula', desc: '10 dinámicas activas (piedra-papel-tijera por niveles, Kaboom, citas rápidas, silla caliente…) con tiempos, turnos y equipos en la PDI y fichas en PDF. Basado en ideas de @myteachingexperience.', color: '#ec4899' },
+        { id: 'pau',      icon: <span style={{fontSize:36}}>🎓</span>, titulo: 'PAU (Aragón)', desc: 'Exámenes reales de la PAU por asignaturas (Matemáticas II y CCSS, Física, Química, Inglés, Francés, Lengua y Biología): ejercicios por tipo, tiempos, criterios, simulacro de 90 minutos y PDF.', color: '#4338ca' },
         { id: 'ruido',    icon: <span style={{fontSize:36}}>🚦</span>, titulo: 'Sonómetro de Aula', desc: 'Semáforo del ruido para proyectar, con el micrófono del ordenador, la placa Imagina TdR STEAM o una micro:bit.', color: '#dc2626' },
     ];
+
+    // PAU de todas las asignaturas (src/pau, grupo 'todas'): pantalla completa, como Dinámicas
+    if (activa === 'pau') return (
+        <Suspense fallback={<div style={{padding:40,textAlign:'center',color:'#94a3b8'}}>Cargando…</div>}>
+            <PAU grupo="todas" onExit={() => { setActiva(null); try { const u = new URL(window.location.href); ['gestion','ej','vista','asig'].forEach(k => u.searchParams.delete(k)); window.history.replaceState(window.history.state, '', (u.pathname.startsWith('/pau/') ? '/' : u.pathname) + u.search); } catch { /* */ } }} />
+        </Suspense>
+    );
 
     // Dinámicas de aula ocupa toda la pantalla (tiene su propia cabecera y proyector)
     if (activa === 'dinamicas') return (

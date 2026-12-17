@@ -77,6 +77,7 @@ export const MATERIAS_FICHAS = {
             ['len-e-morfologia', 'Las clases de palabras', 'eso', ['1.º', '2.º'], 'Las ocho clases de palabras y sus tipos', [['morfologia', 'clase', 2, 8], ['morfologia', 'cazar', 2, 4], ['morfologia', 'tiposPalabra', 1, 6]]],
             // Léxico
             ['len-p-lexico', 'Sinónimos y antónimos', 'primaria', ['2.º', '3.º', '4.º', '5.º', '6.º'], 'Sinónimos, antónimos y campos semánticos', [['lexico', 'sinonimos', 1, 6], ['lexico', 'antonimos', 1, 6], ['lexico', 'emparejarSin', 1, 1], ['lexico', 'campos', 1, 4]]],
+            ['len-p-unir', 'Une sinónimos y antónimos', 'primaria', ['2.º', '3.º', '4.º'], 'Unir con flechas y escribir el contrario', [['lexico', 'emparejarSin', 1, 1], ['lexico', 'emparejarAnt', 1, 1], ['lexico', 'antonimos', 1, 6]]],
             ['len-e-lexico', 'Semántica y léxico', 'eso', ['1.º', '2.º', '3.º'], 'Sinónimos, antónimos, familias de palabras, refranes y frases hechas', [['lexico', 'sinonimos', 2, 4], ['lexico', 'antonimos', 2, 4], ['lexico', 'familias', 1, 4], ['lexico', 'refranes', 1, 4]]],
             // Sintaxis
             ['sin-p-sujeto', 'Sujeto y predicado', 'primaria', ['4.º', '5.º', '6.º'], 'Separar sujeto y predicado en oraciones sencillas', [['sujetoPredicado', 1, 8]]],
@@ -129,6 +130,7 @@ export const MATERIAS_FICHAS = {
             ['fr-e-nombres', 'Les nombres jusqu’à 100', 'eso', ['1.º', '2.º'], 'En letras y en cifras', [['vocabulaireFr', 'nombres', 3, 8], ['vocabulaireFr', 'chiffres', 3, 6]]],
             ['fr-p-traduis', 'Le vocabulaire en images', 'primaria', ['4.º', '5.º', '6.º'], 'Escribir la palabra con su artículo y traducir del inglés', [['vocabulaireFr', 'mot', 1, 9], ['vocabulaireFr', 'anglais', 1, 9]]],
             ['fr-e-participe', 'Les participes passés', 'eso', ['2.º', '3.º', '4.º'], 'Participios regulares e irregulares', [['participe', 2, 12]]],
+            ['fr-e-ordonner', 'Remets les phrases dans l’ordre', 'eso', ['1.º', '2.º'], 'Ordenar palabras y completar frases', [['francesBanco', 'ordonner', 1, 6, 'e1'], ['francesBanco', 'trou', 1, 6, 'e2']]],
             ['fr-e-syntaxe', 'Syntaxe de la phrase', 'eso', ['3.º', '4.º'], 'Sujet, verbe, COD, COI y attribut', [['syntaxeFr', 'fonction', 2, 6], ['syntaxeFr', 'analyse', 2, 3]]],
         ],
     },

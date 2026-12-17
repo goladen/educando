@@ -8,6 +8,7 @@
 //   · juego: { label, url } del juego con el que se jugará después (QR + enlace en la cabecera)
 // Texto real de jsPDF (no captura): nítido y ligero. Mismo estilo que utils/pdfListening.js.
 import { normalizarPregunta, barajar as mezclar, limpiar } from './normalizarPreguntas';
+import { cabeceraActiva, dibujarCabeceraPdf } from '../cabeceraPdf/cabeceraPdf';
 
 const MM = { margen: 16, ancho: 210, alto: 297 };
 const ANCHO_UTIL = MM.ancho - MM.margen * 2;
@@ -161,9 +162,18 @@ function crearMaquetador(pdf) {
     return D;
 }
 
+// Cabecera del centro (sello + nombre/curso/fecha/tipo de examen) si el profe la tiene activada
+function cabeceraInstitucional(D) {
+    const cfg = cabeceraActiva();
+    if (!cfg) return null;
+    D.y += dibujarCabeceraPdf(D.pdf, { x: MM.margen, y: D.y, ancho: ANCHO_UTIL, cfg, texto: seguro }) + 4;
+    return cfg;
+}
+
 // Cabecera común: título, nombre/curso/fecha y caja «después jugamos en clase»
 function cabecera(D, recurso, formato, subtitulo, juego, qrImg) {
     const { pdf } = D;
+    const cabCentro = cabeceraInstitucional(D);
     D.fuente('bold', 18, [44, 62, 80]);
     const tit = pdf.splitTextToSize(seguro(recurso.titulo || 'Ficha'), ANCHO_UTIL);
     tit.forEach((l, i) => pdf.text(l, MM.margen, D.y + 6.5 + i * 7.5));
@@ -171,9 +181,11 @@ function cabecera(D, recurso, formato, subtitulo, juego, qrImg) {
     D.fuente('bold', 10, MORADO);
     pdf.text(seguro(`${FORMATOS[formato]?.label || ''}${subtitulo ? ' · ' + subtitulo : ''}`), MM.margen, D.y + 3);
     D.y += 7;
-    D.fuente('normal', 10, [90, 90, 90]);
-    pdf.text('Nombre: ________________________________________   Curso: __________   Fecha: ___________', MM.margen, D.y + 3);
-    D.y += 7;
+    if (!cabCentro) {
+        D.fuente('normal', 10, [90, 90, 90]);
+        pdf.text('Nombre: ________________________________________   Curso: __________   Fecha: ___________', MM.margen, D.y + 3);
+        D.y += 7;
+    }
 
     if (juego) {
         const alto = qrImg ? 27 : 16;
@@ -821,14 +833,17 @@ export async function generarPdfMix({ titulo = 'Ficha', subtitulo = '', partes =
     const D = crearMaquetador(pdf);
 
     // Cabecera
+    const cabCentro = cabeceraInstitucional(D);
     D.fuente('bold', 18, [44, 62, 80]);
     const tit = pdf.splitTextToSize(seguro(titulo || 'Ficha'), ANCHO_UTIL);
     tit.forEach((l, i) => pdf.text(l, MM.margen, D.y + 6.5 + i * 7.5));
     D.y += 6.5 + tit.length * 7.5 - 2;
     if (subtitulo) { D.fuente('bold', 10, MORADO); pdf.text(seguro(subtitulo), MM.margen, D.y + 3); D.y += 7; }
-    D.fuente('normal', 10, [90, 90, 90]);
-    pdf.text('Nombre: ________________________________________   Curso: __________   Fecha: ___________', MM.margen, D.y + 3);
-    D.y += 7;
+    if (!cabCentro) {
+        D.fuente('normal', 10, [90, 90, 90]);
+        pdf.text('Nombre: ________________________________________   Curso: __________   Fecha: ___________', MM.margen, D.y + 3);
+        D.y += 7;
+    }
     pdf.setDrawColor(221, 214, 254); pdf.setLineWidth(0.5);
     pdf.line(MM.margen, D.y, MM.ancho - MM.margen, D.y);
     D.y += 2;

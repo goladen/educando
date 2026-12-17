@@ -149,7 +149,8 @@ export function cargarTemas() {
     if (!promesa) {
         const banco = cargarPreguntasPikt().then(temasBanco).catch(e => { console.warn('[Temas]', e); promesa = null; return []; });
         const materias = import('../fichas/motorMaterias').then(temasMaterias).catch(e => { console.warn('[Temas]', e); promesa = null; return []; });
-        promesa = Promise.all([materias, banco]).then(([m, b]) => [...temasMates(), ...m, ...b]);
+        const fisica = import('./temasFisica').then(m => m.temasFisica()).catch(e => { console.warn('[Temas]', e); return []; });
+        promesa = Promise.all([materias, fisica, banco]).then(([m, f, b]) => [...temasMates(), ...m, ...f, ...b]);
     }
     return promesa;
 }

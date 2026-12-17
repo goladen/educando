@@ -19,6 +19,7 @@ import { TEMAS, temaPorId, configPorDefecto, resumenConfig, barajar, CAMPOS } fr
 import BotonFichas from '../components/BotonFichas';
 const PatioJuegos = lazy(() => import('../patio/PatioJuegos'));
 const PruebasDiagnostico = lazy(() => import('../diagnostico/PruebasDiagnostico'));
+const PAU = lazy(() => import('../pau/PAU'));
 
 const PRACTICA_N = 10;
 const PRACTICA_N_EMPAREJAR = 4;
@@ -65,6 +66,7 @@ export default function LenguaApp({ onExit, usuario, recurso, isHost, codigoSala
     const [ej, setEj] = useState(null);
     const [patio, setPatio] = useState(false);
     const [diag, setDiag] = useState(false);
+    const [pau, setPau] = useState(false);
     const salir = () => (typeof onExit === 'function' ? onExit() : window.location.assign('/'));
 
     if (directoSintaxis) return <SintaxisGame onExit={onExit} usuario={usuario} recurso={recurso} isHost={isHost} codigoSala={codigoSala} />;
@@ -72,6 +74,9 @@ export default function LenguaApp({ onExit, usuario, recurso, isHost, codigoSala
 
     // Patio de Juegos de Primaria (juegos de lengua por curso para la pizarra)
     if (patio) return <Suspense fallback={<div style={S.pagina} />}><PatioJuegos materiaInicial="lengua" onExit={() => setPatio(false)} /></Suspense>;
+
+    // PAU de Lengua Castellana y Literatura (Aragón): src/pau con grupo 'lengua' (/pau/lengua)
+    if (pau) return <Suspense fallback={<div style={S.pagina} />}><PAU grupo="lengua" onExit={() => { setPau(false); window.history.pushState({}, '', '/lenguacastellana'); }} /></Suspense>;
 
     // Pruebas de diagnóstico de Lengua (src/diagnostico/, materia 'lengua')
     if (diag) return (
@@ -84,11 +89,11 @@ export default function LenguaApp({ onExit, usuario, recurso, isHost, codigoSala
     const tema = temaPorId(temaId);
     if (tema && ej) return <PantallaEjercicio tema={tema} ej={ej} onVolver={() => setEj(null)} />;
     if (tema) return <PantallaTema tema={tema} onElegir={setEj} onVolver={() => setTemaId(null)} />;
-    return <PantallaInicio onElegir={setTemaId} onSalir={salir} onPatio={() => setPatio(true)} onDiag={() => setDiag(true)} />;
+    return <PantallaInicio onElegir={setTemaId} onSalir={salir} onPatio={() => setPatio(true)} onDiag={() => setDiag(true)} onPau={() => { setPau(true); window.history.pushState({}, '', '/pau/lengua'); }} />;
 }
 
 // ── Inicio: los 4 temas ─────────────────────────────────────────────
-function PantallaInicio({ onElegir, onSalir, onPatio, onDiag }) {
+function PantallaInicio({ onElegir, onSalir, onPatio, onDiag, onPau }) {
     return (
         <div style={S.pagina}>
             <Barra titulo="📖 Lengua" onVolver={onSalir} textoVolver="← Salir" />
@@ -132,6 +137,17 @@ function PantallaInicio({ onElegir, onSalir, onPatio, onDiag }) {
                         <div style={{ fontSize: '0.88rem', color: '#6b6355', lineHeight: 1.4 }}>Comprensión oral (con los audios) y escrita de las pruebas oficiales 2025-2026. Practicar con la solución paso a paso o compartir una parte con los alumnos.</div>
                     </div>
                     <div style={{ fontWeight: 900, fontSize: '1.4rem', color: '#0f766e' }}>▶</div>
+                </button>
+
+                {/* PAU de Aragón: exámenes reales por tipos, simulacro y PDF */}
+                <button onClick={onPau}
+                    style={{ ...S.tarjeta, marginTop: 18, width: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: '16px 18px', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', border: '3px solid #7B1FA233' }}>
+                    <div style={{ fontSize: '2.6rem' }}>🎓</div>
+                    <div style={{ flex: 1 }}>
+                        <div style={{ fontWeight: 900, fontSize: '1.2rem', color: '#7B1FA2' }}>PAU Lengua Castellana y Literatura · Aragón</div>
+                        <div style={{ fontSize: '0.88rem', color: '#6b6355', lineHeight: 1.4 }}>El examen de 2026 (igual que el modelo 2027): texto periodístico, sintaxis, reflexión sobre la lengua y comentario literario, con respuestas y criterios oficiales, tiempos, simulacro de 90 minutos y PDF.</div>
+                    </div>
+                    <div style={{ fontWeight: 900, fontSize: '1.4rem', color: '#7B1FA2' }}>▶</div>
                 </button>
 
                 {/* ⭐ Imprescindibles de Lengua (Preguntas de PiKT, bancoPreguntas/datos/lengua.js): selector de juego /?jp= */}

@@ -12,6 +12,10 @@ import { ValoracionRecurso, OrdenRecursos, ordenarRecursos } from './components/
 import { contarJugada } from './utils/valoracionRecursos';
 import { crearDescenso, COLORES_JUGADOR } from './esqui/motorEsqui';
 import { crearSalaMandos } from './esqui/conexionMandos';
+import { useMandosOvni, ElegirPiloto, PilotoEnJuego } from './ovniMandos.jsx';
+import ChipAntena from './mandos/ChipAntena.jsx';
+import { BotonTutorialMandos } from './mandos/TutorialMandos.jsx';
+import { dueloMando, finDuelosMandos } from './mandos/mandosMicrobit.js';
 import { ESTACIONES_REALES } from './esqui/estacionesReales';
 import { CATEGORIAS, DIFICULTADES, preguntasDelBanco, contarBanco, preguntasDeRecursoEsqui, leerCuestionario, aSoloElegir, comprobar, EJEMPLO_JSON } from './esqui/preguntasEsqui';
 
@@ -34,6 +38,7 @@ const SOLO_ESQUIAR = { id: 'solo', titulo: '⛷️ Solo esquiar (sin preguntas)'
 
 // Teclas de respuesta por jugador (pantalla partida) y su etiqueta
 const TECLAS_RESP = [['Digit1', 'Digit2', 'Digit3', 'Digit4'], ['Digit7', 'Digit8', 'Digit9', 'Digit0'], ['KeyU', 'KeyI', 'KeyO', 'KeyP'], ['Numpad1', 'Numpad2', 'Numpad3', 'Numpad0']];
+const LETRAS_MANDO = ['A', 'B', 'C', 'D'];
 const ETIQ_RESP = [['1', '2', '3', '4'], ['7', '8', '9', '0'], ['U', 'I', 'O', 'P'], ['N1', 'N2', 'N3', 'N0']];
 const TECLAS_MOV = ['A / D · W agacharse · S frenar', '← / → · ↑ agacharse · ↓ frenar', 'J / L · I agacharse · K frenar', 'Num 4 / 6 · Num 8 agacharse · Num 5 frenar'];
 
@@ -160,7 +165,7 @@ function PantallaPrevia({ onElegir, onSalir }) {
 }
 
 // ═══════════════════════════ CONFIGURACIÓN ═════════════════════════════════
-function PantallaConfig({ fuente, onEmpezar, onVolver }) {
+function PantallaConfig({ fuente, onEmpezar, onVolver, mandos, setMandos, ctrl, onCambioN }) {
     const g = leerLS(LS_CFG, {});
     const telefono = esTelefono();
     const [modo, setModo] = useState(g.modo && !(telefono && g.modo === 'dividida') ? g.modo : 'solo');
@@ -184,6 +189,8 @@ function PantallaConfig({ fuente, onEmpezar, onVolver }) {
     const sinPreg = !fuente.preguntas.length;
     const maxDividida = telefono ? 2 : 4;
     const nReal = modo === 'solo' ? 1 : modo === 'dividida' ? Math.min(n, maxDividida) : n;
+    // mandos micro:bit: tantos pilotos como esquiadores a la vez (por turnos, uno)
+    useEffect(() => { onCambioN?.(modo === 'turnos' ? 1 : nReal); }, [modo, nReal]); // eslint-disable-line react-hooks/exhaustive-deps
     const Op = ({ val, set, ops }) => (
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {ops.map(([v, t, off]) => <button key={String(v)} disabled={off} onClick={() => set(v)} style={{ padding: '9px 15px', borderRadius: 10, border: `2px solid ${val === v ? HIELO : 'rgba(255,255,255,0.18)'}`, background: val === v ? 'rgba(79,195,247,0.25)' : 'rgba(255,255,255,0.07)', color: off ? '#789' : 'white', fontWeight: 700, cursor: off ? 'default' : 'pointer', fontFamily: FUENTE }}>{t}</button>)}
@@ -257,6 +264,32 @@ function PantallaConfig({ fuente, onEmpezar, onVolver }) {
                     {modo === 'turnos' && <div style={{ marginTop: 8, color: '#cfe3f7', fontSize: '0.84rem', lineHeight: 1.5 }}>Cada uno baja la misma pista por turno y ve el <b>fantasma</b> de quien lleva la mejor marca. Al final, marcador comparativo. Ideal para el móvil o la pizarra.</div>}
                     {telefono && modo === 'dividida' && <div style={{ marginTop: 8, color: '#ffe082', fontSize: '0.84rem' }}>📱 En el teléfono la pantalla dividida es solo para 2. Para 3-4, mejor por turnos.</div>}
                 </>)}
+                <div style={h4}>Mandos micro:bit</div>
+                <Op val={!!mandos.activos} set={(v) => setMandos({ ...mandos, activos: v })} ops={[[false, 'No'], [true, '🎮 Sí: inclinar = girar · A agacharse · B frenar']]} />
+                {mandos.activos && (
+                    <div style={{ marginTop: 10, border: '1px solid rgba(250,204,21,0.4)', background: 'rgba(250,204,21,0.06)', borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+                            <ChipAntena />
+                            <BotonTutorialMandos inicial="ovni" texto="📖 Cómo se usa el mando" style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.2)', padding: '7px 12px' }} />
+                        </div>
+                        <div style={{ fontSize: '0.85rem', color: '#e3f2fd', lineHeight: 1.5 }}>
+                            Los mismos mandos de los juegos (modo volante, como en el Ovni y el Racing). <b>Inclina</b> el mando a los lados para girar, mantén <b>A</b> para agacharte (más rápido) y <b>B</b> o el logo para frenar. En las puertas con ❓ la pregunta se contesta con el mando: <b>A</b> cambia la letra y <b>B</b> o agitar responde. Con mandos solo salen <b>preguntas de 4 respuestas (A, B, C, D)</b>.
+                            {ctrl.version > 0 && !ctrl.continuo && <div style={{ color: '#fde68a', marginTop: 6 }}>💡 Esta antena tiene un programa antiguo: el giro irá a golpes. Regraba antena y mandos (v6 o más) en Programación y robótica → 🎮 Mandos micro:bit.</div>}
+                        </div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                            {Array.from({ length: modo === 'turnos' ? 1 : nReal }, (_, j) => (
+                                <label key={j} style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: '0.85rem', color: COLORES_JUGADOR[j], fontWeight: 700 }}>
+                                    {nReal > 1 && modo !== 'turnos' ? `⛷️ ${nombres[j]?.trim() || `Jugador ${j + 1}`}:` : '⛷️ Esquía:'}
+                                    <ElegirPiloto ctrl={ctrl} i={j} color={COLORES_JUGADOR[j]} />
+                                </label>
+                            ))}
+                        </div>
+                        <div style={{ fontSize: '0.8rem', color: '#9ec9ee' }}>«Automático» = lo coge el primer mando que se mueva. Durante la bajada se puede pasar el mando a otro alumno (▾ o ⏭).{modo === 'turnos' ? ' Por turnos, cada uno coge el mando en su bajada.' : ''}</div>
+                        <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: '0.82rem', color: '#cfe3f7', cursor: 'pointer' }}>
+                            <input type="checkbox" checked={!!mandos.invertir} onChange={e => setMandos({ ...mandos, invertir: e.target.checked })} /> ⇄ Invertir el giro (si al inclinar a la derecha el esquiador va a la izquierda)
+                        </label>
+                    </div>
+                )}
                 </>)}
 
                 {!sinPreg && (<>
@@ -425,7 +458,7 @@ function ZonaJoystick({ color, onCambio, estilo, radio = 70 }) {
 
 const cacheEstaciones = new Map(); // datos de estaciones reales ya descargados (se reutilizan entre bajadas)
 
-function Descenso({ config, preguntas, fuente, fantasmas = [], nombres, colores, dorsales, sala = null, onFin, onSalir }) {
+function Descenso({ config, preguntas, fuente, fantasmas = [], nombres, colores, dorsales, sala = null, mandos = null, onFin, onSalir }) {
     const n = nombres.length;
     const contRef = useRef(null), motorRef = useRef(null);
     const [est, setEst] = useState(null);
@@ -580,6 +613,63 @@ function Descenso({ config, preguntas, fuente, fantasmas = [], nombres, colores,
         return () => window.removeEventListener('keydown', kd);
     }, [n]);
 
+    // ── Mandos micro:bit (modo volante): inclinar = girar · A = agacharse · B / logo = frenar ──
+    const conMandos = !!mandos?.activos && !!mandos.ctrl;
+    const ctrl = mandos?.ctrl;
+    const estMando = useRef([0, 1, 2, 3].map(() => ({ giro: 0, agachar: 0, frenar: 0, tGiro: 0, tA: 0, tB: 0, tL: 0, b: 0, l: 0 })));
+    useEffect(() => {
+        if (!conMandos) return undefined;
+        const enviar = (idx) => { const e = estMando.current[idx]; motorRef.current?.setEntradaTactil(idx, { giro: e.giro, agachar: e.agachar, frenar: e.b || e.l ? 1 : 0 }); };
+        ctrl.manejadorRef.current = (idx, ev) => {
+            if (idx >= n) return;
+            const e = estMando.current[idx], ahora = Date.now();
+            if (ev.tipo === 'letra') { // respuesta (duelo del mando): A cambia la letra, B o agitar responde
+                const i = LETRAS_MANDO.indexOf(ev.letra), P = pregRef.current[idx];
+                if (P && i >= 0 && P.q.opciones && i < P.q.opciones.length) responderRef.current(idx, i);
+                return;
+            }
+            if (ev.tipo !== 'futbol') return;
+            if (ev.accion === 'V') { const g = ev.x != null ? ev.x / 100 : ev.dir?.includes('I') ? -1 : ev.dir?.includes('D') ? 1 : 0; e.giro = Math.max(-1, Math.min(1, (mandos.invertir ? -1 : 1) * g * 1.25)); e.tGiro = ahora; }
+            else if (ev.accion === 'P') { e.giro = (ev.dir === 'I' ? -1 : ev.dir === 'D' ? 1 : 0) * (mandos.invertir ? -1 : 1); e.tGiro = ahora; }
+            else if (ev.accion === 'A') { e.agachar = ev.on ? 1 : 0; e.tA = ahora; }
+            else if (ev.accion === 'B') { e.b = ev.on ? 1 : 0; e.tB = ahora; }
+            else if (ev.accion === 'L') { e.l = ev.on ? 1 : 0; e.tL = ahora; }
+            motorRef.current?.despertarAudio();
+            enviar(idx);
+        };
+        // sin latido: botones soltados (1,3 s) e inclinación plana (1,2 s)
+        const t = setInterval(() => {
+            const ahora = Date.now();
+            estMando.current.forEach((e, idx) => {
+                let c = false;
+                if (e.giro && ahora - e.tGiro > 1200) { e.giro = 0; c = true; }
+                if (e.agachar && ahora - e.tA > 1300) { e.agachar = 0; c = true; }
+                if (e.b && ahora - e.tB > 1300) { e.b = 0; c = true; }
+                if (e.l && ahora - e.tL > 1300) { e.l = 0; c = true; }
+                if (c && idx < n) enviar(idx);
+            });
+        }, 200);
+        return () => { clearInterval(t); ctrl.manejadorRef.current = null; };
+    }, [conMandos, mandos?.invertir]); // eslint-disable-line react-hooks/exhaustive-deps
+    // al cambiar de piloto, ese esquiador suelta los mandos
+    const pilotosClave = conMandos ? ctrl.pilotos.slice(0, n).join(',') : '';
+    useEffect(() => {
+        if (!conMandos) return;
+        estMando.current.forEach((e, idx) => { Object.assign(e, { giro: 0, agachar: 0, b: 0, l: 0 }); if (idx < n) motorRef.current?.setEntradaTactil(idx, { giro: 0, agachar: 0, frenar: 0 }); });
+    }, [pilotosClave]); // eslint-disable-line react-hooks/exhaustive-deps
+    // preguntas con mando: el mando de ese esquiador entra en «duelo» (elige A-D); se repite cada segundo
+    const pendientesMando = conMandos ? preg.map((p, j) => (p && j < n ? ctrl.pilotos[j] : null)) : [];
+    const claveDuelos = pendientesMando.join(',');
+    useEffect(() => {
+        if (!conMandos) return undefined;
+        const ids = pendientesMando.filter(id => id != null && id < 900);
+        if (!ids.length) { finDuelosMandos(); return undefined; }
+        ids.forEach(id => dueloMando(id));
+        const t = setInterval(() => ids.forEach(id => dueloMando(id)), 1000);
+        return () => clearInterval(t);
+    }, [claveDuelos]); // eslint-disable-line react-hooks/exhaustive-deps
+    useEffect(() => () => { if (conMandos) finDuelosMandos(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
     const apaisada = tam.w >= tam.h;
     const compacto = n > 1 || tam.w < 760 || tam.h < 520;
     const ests = est?.jugadores || [];
@@ -597,7 +687,7 @@ function Descenso({ config, preguntas, fuente, fantasmas = [], nombres, colores,
         const P = preg[j], F = fb[j], A = avisos[j], color = e.color;
         const q = P?.q;
         const resta = P?.limite ? Math.max(0, P.limite - (ahora - P.t0) / 1000) : null;
-        const etiq = n === 1 ? ['1', '2', '3', '4'] : ETIQ_RESP[j];
+        const etiq = conMandos ? LETRAS_MANDO : n === 1 ? ['1', '2', '3', '4'] : ETIQ_RESP[j];
         const chico = compacto && (n > 2 || tam.h < 520);
         return (<>
             {/* viñeta: más cerrada con la velocidad; azulada a cámara lenta, cian con impulso */}
@@ -637,7 +727,8 @@ function Descenso({ config, preguntas, fuente, fantasmas = [], nombres, colores,
                         {resta != null && <div style={{ height: 5, background: 'rgba(255,255,255,0.15)', borderRadius: 3, margin: '5px 0', overflow: 'hidden' }}><div style={{ height: '100%', width: `${(resta / P.limite) * 100}%`, background: resta < 3 ? '#ff5252' : 'linear-gradient(90deg,#69f0ae,#ffd54f)' }} /></div>}
                         <div style={{ fontSize: chico ? '0.95rem' : compacto ? '1.08rem' : 'clamp(1.1rem,2.3vw,1.45rem)', fontWeight: 800, lineHeight: 1.25, textAlign: 'center', color: 'white', textShadow: '0 1px 3px rgba(0,0,0,0.6)' }}>{q.enunciado}</div>
                         {q.imagen && <div style={{ textAlign: 'center', marginTop: 6 }}><img src={q.imagen} alt="" style={{ maxHeight: chico ? '13vh' : compacto ? '18vh' : '24vh', maxWidth: '90%', borderRadius: 8, background: 'white' }} /></div>}
-                        {q.audio && <div style={{ textAlign: 'center', marginTop: 4, pointerEvents: 'auto' }}><button onClick={() => { try { new Audio(q.audio).play(); } catch { /* */ } }} style={{ ...btn, background: 'rgba(255,255,255,0.15)' }}>🔊 Escuchar</button></div>}
+                        {conMandos && <div style={{ textAlign: 'center', marginTop: 5, fontSize: '0.78rem', color: '#fde68a', fontWeight: 700 }}>🎮 Con el mando: A cambia la letra · B o agitar responde</div>}
+                    {q.audio && <div style={{ textAlign: 'center', marginTop: 4, pointerEvents: 'auto' }}><button onClick={() => { try { new Audio(q.audio).play(); } catch { /* */ } }} style={{ ...btn, background: 'rgba(255,255,255,0.15)' }}>🔊 Escuchar</button></div>}
                     </div>
                 );
                 const respuestas = q.opciones ? (
@@ -645,7 +736,7 @@ function Descenso({ config, preguntas, fuente, fantasmas = [], nombres, colores,
                         {q.opciones.map((o, i) => (
                             <button key={i} onPointerDown={(ev) => { ev.preventDefault(); ev.stopPropagation(); responder(j, i); }}
                                 style={{ minHeight: chico ? 42 : 58, borderRadius: 14, border: '2px solid rgba(255,255,255,0.55)', background: `${COLORES_OPCION[i]}d9`, color: 'white', fontWeight: 800, fontSize: chico ? '0.82rem' : '1.02rem', cursor: 'pointer', padding: '6px 10px', textShadow: '0 1px 3px rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', gap: 8, fontFamily: FUENTE, touchAction: 'manipulation', boxShadow: '0 4px 14px rgba(0,0,0,0.3)' }}>
-                                <span style={{ background: 'rgba(0,0,0,0.3)', borderRadius: 7, padding: '2px 7px', fontSize: '0.78em', flexShrink: 0 }}>{q.tipo === 'VF' && n === 1 ? ['V', 'F'][i] : etiq[i]}</span>
+                                <span style={{ background: 'rgba(0,0,0,0.3)', borderRadius: 7, padding: '2px 7px', fontSize: '0.78em', flexShrink: 0 }}>{q.tipo === 'VF' && n === 1 && !conMandos ? ['V', 'F'][i] : etiq[i]}</span>
                                 <span style={{ flex: 1, textAlign: 'left', lineHeight: 1.2 }}>{o}</span>
                             </button>
                         ))}
@@ -716,6 +807,7 @@ function Descenso({ config, preguntas, fuente, fantasmas = [], nombres, colores,
                 <div key={j} style={{ position: 'absolute', ...zonaDe(n, j, apaisada), overflow: 'hidden' }}>
                     {n === 1 && <ZonaGiro onGiro={(g) => m()?.setEntradaTactil(j, { giro: g })} />}
                     {hud(j)}
+                    {conMandos && <div style={{ position: 'absolute', top: compacto ? 78 : 96, left: 8, zIndex: 8 }}><PilotoEnJuego ctrl={ctrl} i={j} color={ests[j]?.color || COLORES_JUGADOR[j]} /></div>}
                 </div>
             ))}
             {n > 1 && (n === 2 ? <div style={{ position: 'absolute', zIndex: 8, background: '#000', ...(apaisada ? { left: 'calc(50% - 2px)', width: 4, top: 0, bottom: 0 } : { top: 'calc(50% - 2px)', height: 4, left: 0, right: 0 }) }} />
@@ -926,6 +1018,13 @@ function EsquiInterno({ alTerminar, onExit, recurso: recursoProp = null, hojaIni
     const [resultado, setResultado] = useState(null);
     const [clave, setClave] = useState(0);
     const salaRef = useRef(null); // sala de móviles-mando (se mantiene entre bajadas)
+    // mandos micro:bit (los mismos de los juegos; se guardan en este navegador)
+    const [mandos, setMandosE] = useState(() => ({ activos: false, invertir: false, ...leerLS('pikt_esqui_mandos', {}) }));
+    const setMandos = (v) => { setMandosE(v); try { localStorage.setItem('pikt_esqui_mandos', JSON.stringify(v)); } catch { /* */ } };
+    const [nCfg, setNCfg] = useState(1);
+    const acepta = (ev) => ev.tipo === 'futbol' || ev.tipo === 'letra';
+    const conMicrobit = !!mandos.activos && config?.controles !== 'movil';
+    const ctrlMandos = useMandosOvni(!!mandos.activos, fase === 'JUEGO' && config ? (config.modo === 'turnos' ? 1 : config.n) : nCfg, { acepta });
     const cerrarSala = () => { salaRef.current?.cerrar(); salaRef.current = null; salaRef.creando = null; };
     useEffect(() => cerrarSala, []);
     const salir = () => { cerrarSala(); (alTerminar || onExit)?.(); };
@@ -933,6 +1032,8 @@ function EsquiInterno({ alTerminar, onExit, recurso: recursoProp = null, hojaIni
     const pregDe = (c) => {
         let l = fuente.tipo === 'banco' ? preguntasDelBanco({ categorias: fuente.cats, dificultades: fuente.difs, cuantas: 40 }) : barajar(fuente.preguntas);
         if (c.modo === 'dividida' && c.n > 1 && c.controles !== 'movil') l = aSoloElegir(l); // con móviles cada uno escribe en el suyo
+        // con mandos micro:bit: solo preguntas de 4 respuestas (A, B, C, D)
+        if (mandos.activos && c.controles !== 'movil') { const cuatro = aSoloElegir(l).filter(q => q.opciones?.length === 4); l = cuatro.length ? cuatro : aSoloElegir(l); }
         return l;
     };
     const [preguntas, setPreguntas] = useState([]);
@@ -944,7 +1045,7 @@ function EsquiInterno({ alTerminar, onExit, recurso: recursoProp = null, hojaIni
 
     if (fase === 'PREVIO') return <PantallaPrevia onSalir={salir} onElegir={(f) => { setFuente(f); setFase('CONFIG'); }} />;
     if (fase === 'SALA') return <PantallaSala config={{ ...config, nombres: config.nombresTodos || config.nombres }} salaRef={salaRef} onVolver={() => setFase('CONFIG')} onEmpezar={empezarMoviles} />;
-    if (fase === 'CONFIG') return <PantallaConfig fuente={fuente} onVolver={() => (recursoProp ? salir() : setFase('PREVIO'))} onEmpezar={empezar} />;
+    if (fase === 'CONFIG') return <PantallaConfig mandos={mandos} setMandos={setMandos} ctrl={ctrlMandos} onCambioN={setNCfg} fuente={fuente} onVolver={() => (recursoProp ? salir() : setFase('PREVIO'))} onEmpezar={empezar} />;
     if (fase === 'RESULTADO' && resultado) return <PantallaResultados jugadores={resultado} fuente={fuente} config={config} onRepetir={() => setFase(config.controles === 'movil' ? 'SALA' : 'CONFIG')} onMenu={() => setFase(recursoProp ? 'CONFIG' : 'PREVIO')} onSalir={salir} />;
     if (fase === 'TURNO') return <PantallaTurno config={config} hechos={hechos} siguiente={turno} onSalir={salir} onMenu={() => setFase(recursoProp ? 'CONFIG' : 'PREVIO')} onSeguir={() => { setClave(k => k + 1); setFase('JUEGO'); }} />;
     // JUEGO
@@ -956,6 +1057,7 @@ function EsquiInterno({ alTerminar, onExit, recurso: recursoProp = null, hojaIni
         <Descenso key={clave} config={config} preguntas={preguntas} fuente={fuente} fantasmas={fantasmas} nombres={nombres}
             colores={porTurnos ? [COLORES_JUGADOR[turno]] : undefined} dorsales={porTurnos ? [turno + 1] : undefined}
             sala={config.controles === 'movil' ? salaRef.current : null}
+            mandos={conMicrobit ? { ...mandos, ctrl: ctrlMandos } : null}
             onSalir={() => setFase(recursoProp ? 'CONFIG' : 'PREVIO')}
             onFin={(r) => {
                 if (porTurnos) {

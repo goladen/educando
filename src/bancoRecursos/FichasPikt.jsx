@@ -20,6 +20,21 @@ const APPS_EXTRA = [
     { clave: 'app-pasatiempos', abrir: { app: 'pasatiempos' }, nombre: 'Misterios y pasatiempos', emoji: '🔎', color: '#6d28d9',
         desc: 'Casos de detective (descartar, ordenar, relacionar, mini sudoku) y pasatiempos con dibujos: laberintos, intruso, series, diferencias, sombras, sopa, mensaje secreto… Para Infantil, 1.º-2.º y 5.º-6.º, con temas (Navidad, Invierno, Animales, El cole).',
         grupo: 'Lógica', etapas: ['infantil', 'primaria'], tipos: 15 },
+    { clave: 'app-pau', abrir: { app: 'pau' }, nombre: 'PAU Matemáticas (Aragón)', emoji: '🎓', color: '#4f46e5',
+        desc: '10 exámenes reales (Mates II y CCSS, 2025-2026 y modelos 2027) completos o por tipo de ejercicio, con soluciones y criterios de corrección',
+        grupo: 'Matemáticas', etapas: ['bach'], tipos: 10, botones: ['🖨️ Crear el PDF'] },
+    { clave: 'app-paufq', abrir: { app: 'paufq' }, nombre: 'PAU Física y Química (Aragón)', emoji: '🎓', color: '#2563eb',
+        desc: '8 exámenes reales (Física y Química, 2025-2026) completos o por tipo de ejercicio (campo eléctrico, óptica, equilibrio, redox…), con soluciones y criterios de corrección',
+        grupo: 'Física y Química', etapas: ['bach'], tipos: 16, botones: ['🖨️ Crear el PDF'] },
+    { clave: 'app-pauidiomas', abrir: { app: 'pauidiomas' }, nombre: 'PAU Inglés y Francés (Aragón)', emoji: '🎓', color: '#1d4ed8',
+        desc: '4 exámenes (ordinaria 2026 y modelo 2027 de cada idioma) completos o por tipo, con respuestas, redacciones modelo y criterios',
+        grupo: 'Idiomas', etapas: ['bach'], tipos: 6, botones: ['🖨️ Crear el PDF'] },
+    { clave: 'app-paulengua', abrir: { app: 'paulengua' }, nombre: 'PAU Lengua y Literatura (Aragón)', emoji: '🎓', color: '#7B1FA2',
+        desc: 'El examen de 2026 (igual que el modelo 2027) completo o por tipo, con respuestas y criterios oficiales',
+        grupo: 'Lengua', etapas: ['bach'], tipos: 6, botones: ['🖨️ Crear el PDF'] },
+    { clave: 'app-paubio', abrir: { app: 'paubio' }, nombre: 'PAU Biología (Aragón)', emoji: '🎓', color: '#16a34a',
+        desc: '2 exámenes (ordinaria 2026 y modelo 2027) completos o por tipo, con figuras, soluciones y criterios',
+        grupo: 'Biología', etapas: ['bach'], tipos: 6, botones: ['🖨️ Crear el PDF'] },
 ];
 
 export default function FichasPikt({ temaInicial = null }) {
@@ -122,17 +137,16 @@ function PorHerramienta() {
                                         {f.desc && <span style={{ display: 'block', fontSize: '0.8rem', color: '#607d8b', marginTop: 2 }}>{f.desc}</span>}
                                         <span style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 6 }}>
                                             {(f.etapas || []).map(e => <span key={e} style={TAG}>{ETAPAS_F[e] || e}</span>)}
-                                            {f.tipos > 0 && <span style={{ ...TAG, background: '#ede7f6', color: '#4527a0' }}>{f.tipos} tipos de ejercicio</span>}
-                                        </span>
+                                            {f.tipos > 0 && <span style={{ ...TAG, background: '#ede7f6', color: '#4527a0' }}>{f.tipos} tipos de ejercicio</span>}                                        </span>
                                     </span>
                                 </div>
                                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 'auto' }}>
                                     <button onClick={() => setAbierto({ ...f.abrir, nuevaInicial: true })} title="Abre el editor con una ficha nueva: eliges ejercicios y descargas el PDF"
-                                        style={{ ...BTN, flex: '1 1 auto', background: f.color, color: 'white', border: `2px solid ${f.color}` }}>✨ Generar la tuya</button>
-                                    <button onClick={() => setAbierto(f.abrir)} title="Fichas listas para usar y fichas compartidas por otros profes"
+                                        style={{ ...BTN, flex: '1 1 auto', background: f.color, color: 'white', border: `2px solid ${f.color}` }}>{f.botones?.[0] || '✨ Generar la tuya'}</button>
+                                    {!f.botones && <button onClick={() => setAbierto(f.abrir)} title="Fichas listas para usar y fichas compartidas por otros profes"
                                         style={{ ...BTN, flex: '1 1 auto', background: 'white', color: f.color, border: `2px solid ${f.color}` }}>
                                         📚 {f.colecciones > 0 ? `${f.colecciones} fichas listas` : 'Fichas compartidas'}
-                                    </button>
+                                    </button>}
                                 </div>
                             </div>
                         ))}

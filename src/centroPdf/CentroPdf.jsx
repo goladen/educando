@@ -12,6 +12,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { formatosDisponibles, hojasDe } from '../utils/pdfRecurso';
 import SelectorRecursoPdf, { ETIQUETA_JUEGO, sinTildes } from './SelectorRecursoPdf';
+import BotonCabecera from '../cabeceraPdf/BotonCabecera';
 import { normalizarPregunta } from '../utils/normalizarPreguntas';
 
 const FichasPikt = lazy(() => import('../bancoRecursos/FichasPikt'));
@@ -97,9 +98,9 @@ export const ITEMS = [
         donde: 'Se abre aquí mismo (también en Vistas Diédricas → «🖨️ Fichas PDF» o «Ficha con mi figura» en Construir con cubos).', etapas: ['Primaria', 'ESO'], materias: 'Tecnología, Dibujo, Matemáticas', accion: { vista: 'VISTAS' },
         claves: 'vistas diedricas diedrico alzado planta perfil cubos perspectiva isometrica papel puntos dibujo tecnico tecnologia vision espacial' },
     { id: 'calculadora', bloque: 'JUEGOS', emoji: '🧮', nombre: 'Uso de la calculadora', estetica: 'Teclas de la calculadora', color: '#0f766e',
-        desc: 'Una ficha por bloque (operaciones, memoria, fracciones, potencias…) con las teclas dibujadas y sus soluciones.',
-        donde: 'Botón «📄» de cada bloque o «📄 Ficha PDF» dentro del bloque.', etapas: ['Primaria', 'ESO'], materias: 'Matemáticas', accion: { ir: 'calculadora' },
-        claves: 'casio teclas' },
+        desc: 'Una ficha por bloque (operaciones, memoria, fracciones, potencias… y física y química: energía, moles, gases, pH) con las teclas dibujadas y sus soluciones.',
+        donde: 'Botón «📄» de cada bloque o «📄 Ficha PDF» dentro del bloque.', etapas: ['Primaria', 'ESO', 'Bachillerato'], materias: 'Matemáticas, Física y Química', accion: { ir: 'calculadora' },
+        claves: 'casio teclas fisica quimica energia moles gases ph molaridad' },
     { id: 'laboratorio', bloque: 'JUEGOS', emoji: '🧪', nombre: 'Laboratorio 3D: experimentos', estetica: 'Ficha de laboratorio con imagen 3D de cada paso', color: '#0891b2',
         desc: 'Objetivo, materiales, seguridad, hipótesis, pasos con imagen y espacio para observar, explicación y preguntas. Uno o varios experimentos (cuaderno).',
         donde: 'Abre un experimento → «🖨️ Imprimir pasos», o marca varios en la lista → «Cuaderno de laboratorio».', etapas: ['Primaria', 'ESO'], materias: 'Física y Química, Ciencias', accion: { ir: 'laboratorio' },
@@ -169,6 +170,27 @@ export const ITEMS = [
         desc: 'Tabla de derivadas, reglas (producto, cociente, cadena, logarítmica), recta tangente, extremos, curvatura, movimiento y optimización, a elegir. Las fichas de ejercicios (con gráficas) están en «Fichas de ejercicios».',
         donde: 'Math World › Derivadas → «Formulario en PDF».', etapas: ['Bachillerato'], materias: 'Matemáticas', accion: { ir: 'derivadas' },
         claves: 'derivadas derivada tabla reglas cadena tangente maximos minimos optimizacion formulario resumen bachillerato' },
+    // bloque FICHAS: no sale en la rejilla de juegos; está en «Fichas de ejercicios › Por herramienta» (FichasPikt) y en el buscador
+    { id: 'pau', bloque: 'FICHAS', emoji: '🎓', nombre: 'PAU Matemáticas (Aragón)', estetica: 'Examen real o por tipos', color: '#4f46e5',
+        desc: 'Exámenes reales de la PAU de Matemáticas II y CCSS (2025, 2026 y modelos 2027) completos o ejercicios elegidos por tipo (matrices, integrales, probabilidad, programación lineal…), con tipo, tiempo recomendado y conocimientos previos de cada ejercicio, soluciones paso a paso y criterios de corrección.',
+        donde: 'Fichas de ejercicios › Por herramienta › Matemáticas, o Math World › PAU Matemáticas → «Generar en PDF».', etapas: ['Bachillerato'], materias: 'Matemáticas', accion: { ir: 'pau' },
+        claves: 'pau evau ebau selectividad examen acceso universidad matematicas ii ccss sociales soluciones criterios bachillerato' },
+    { id: 'paufq', bloque: 'FICHAS', emoji: '🎓', nombre: 'PAU Física y Química (Aragón)', estetica: 'Examen real o por tipos', color: '#2563eb',
+        desc: 'Exámenes reales de la PAU de Física y de Química (2025 y 2026) completos o ejercicios elegidos por tipo (gravitación, campo eléctrico y magnético, ondas, óptica, física moderna, equilibrio, ácido-base, redox…), con tiempo recomendado, conocimientos previos, soluciones paso a paso y criterios de corrección.',
+        donde: 'Fichas de ejercicios › Por herramienta › Física y Química, o Física y Química › PAU → «Generar en PDF».', etapas: ['Bachillerato'], materias: 'Física y Química', accion: { ir: 'paufq' },
+        claves: 'pau evau ebau selectividad examen acceso universidad fisica quimica campo gravitatorio electrico magnetico ondas optica nuclear equilibrio acido base redox termoquimica soluciones criterios bachillerato' },
+    { id: 'pauidiomas', bloque: 'FICHAS', emoji: '🎓', nombre: 'PAU Inglés y Francés (Aragón)', estetica: 'Examen real o por tipos', color: '#1d4ed8',
+        desc: 'Exámenes de la PAU de Inglés y de Francés (ordinaria 2026 y modelo 2027) completos o por tipo de ejercicio (verdadero/falso con cita, preguntas, vocabulario, gramática, transformaciones, redacción), con respuestas, redacciones modelo y criterios de corrección.',
+        donde: 'Fichas de ejercicios › Por herramienta › Idiomas, o Idiomas › PAU Inglés / PAU Francés → «Generar en PDF».', etapas: ['Bachillerato'], materias: 'Idiomas', accion: { ir: 'pauidiomas' },
+        claves: 'pau evau ebau selectividad examen acceso universidad ingles english frances french reading writing redaccion true false bachillerato' },
+    { id: 'paulengua', bloque: 'FICHAS', emoji: '🎓', nombre: 'PAU Lengua y Literatura (Aragón)', estetica: 'Examen real o por tipos', color: '#7B1FA2',
+        desc: 'El examen de la PAU de Lengua Castellana y Literatura II (2026, igual que el modelo 2027) completo o por tipo de ejercicio (tema y opinión, cohesión, sintaxis, pares mínimos, comentario de poema y de novela), con respuestas y criterios oficiales.',
+        donde: 'Fichas de ejercicios › Por herramienta › Lengua, o Lengua › PAU → «Generar en PDF».', etapas: ['Bachillerato'], materias: 'Lengua', accion: { ir: 'paulengua' },
+        claves: 'pau evau ebau selectividad examen acceso universidad lengua literatura sintaxis comentario texto ruben dario delibes bachillerato' },
+    { id: 'paubio', bloque: 'FICHAS', emoji: '🎓', nombre: 'PAU Biología (Aragón)', estetica: 'Examen real o por tipos', color: '#16a34a',
+        desc: 'Exámenes de la PAU de Biología (ordinaria 2026 y modelo 2027) completos o por tipo (biomoléculas, biología celular, metabolismo, genética molecular, inmunología, biotecnología), con las figuras, soluciones y criterios de corrección.',
+        donde: 'Fichas de ejercicios › Por herramienta › Biología, o Biología › PAU Biología → «Generar en PDF».', etapas: ['Bachillerato'], materias: 'Biología', accion: { ir: 'paubio' },
+        claves: 'pau evau ebau selectividad examen acceso universidad biologia celula metabolismo genetica adn inmunologia biomoleculas bachillerato' },
     { id: 'comunidades', bloque: 'AULA', emoji: '👥', nombre: 'Comunidades', estetica: 'Horarios y documentos', color: '#1565C0',
         desc: 'Horarios y documentos del centro o del grupo descargables en PDF o PNG.',
         donde: 'Dentro de la comunidad → botón «PDF».', etapas: ['Primaria', 'ESO', 'Bachillerato'], materias: 'Centro', accion: { ir: 'comunidades' },
@@ -191,7 +213,7 @@ export const ITEMS = [
 export const ATAJOS = [
     { id: 'aFichas', bloque: 'FICHAS', emoji: '📝', nombre: 'Fichas de ejercicios (generador)', color: '#7b1fa2', accion: { bloque: 'FICHAS' },
         desc: 'Matemáticas (cálculo, fracciones, ecuaciones, geometría, estadística…), Lengua (ortografía, sintaxis…), Biología, Geografía, Música y acertijos de lógica.',
-        claves: 'mates matematicas calculo fracciones decimales dinero porcentajes divisibilidad potencias raices medidas unidades geometria trigonometria derivadas estadistica probabilidad ecuaciones sistemas polinomios funciones lengua ortografia sintaxis morfologia lexico biologia celula animales geografia paises banderas provincias musica pentagrama notas enigmic logica acertijos historia imperios civilizaciones egipto roma grecia incas aztecas mayas personajes historicos quien es quien siglos linea del tiempo frances francais conjugaison passe compose imparfait futur vocabulaire nombres syntaxe ingles english irregular verbs verbos irregulares tiempos verbales tenses present past perfect continuous idiomas misterios detective casos pasatiempos murdoku laberinto intruso series diferencias sombras parejas mensaje secreto piramide letras revueltas infantil navidad' },
+        claves: 'pau evau ebau selectividad mates matematicas calculo fracciones decimales dinero porcentajes divisibilidad potencias raices medidas unidades geometria trigonometria derivadas estadistica probabilidad ecuaciones sistemas polinomios funciones lengua ortografia sintaxis morfologia lexico biologia celula animales geografia paises banderas provincias musica pentagrama notas enigmic logica acertijos historia imperios civilizaciones egipto roma grecia incas aztecas mayas personajes historicos quien es quien siglos linea del tiempo frances francais conjugaison passe compose imparfait futur vocabulaire nombres syntaxe ingles english irregular verbs verbos irregulares tiempos verbales tenses present past perfect continuous idiomas misterios detective casos pasatiempos murdoku laberinto intruso series diferencias sombras parejas mensaje secreto piramide letras revueltas infantil navidad' },
     { id: 'aRecurso', bloque: 'RECURSO', emoji: '🎮', nombre: 'Un recurso mío en papel', color: '#0e7490', accion: { bloque: 'RECURSO' },
         desc: 'Pasapalabra (rosco), test, preguntas abiertas, unir con flechas, sopa de letras, letras desordenadas, ruleta, línea del tiempo, etiquetas, listening… o estilo arcade.',
         claves: 'pasapalabra rosco test sopa letras unir flechas anagrama ruleta linea tiempo etiquetas listening burbujas aparejados preguntas recurso arcade' },
@@ -315,6 +337,7 @@ export default function CentroPdf({ onExit, onIr, itemInicial = null }) {
                         <div style={{ textAlign: 'center', margin: '6px 0 16px' }}>
                             <div style={{ fontSize: isMobile ? '1.45rem' : '1.9rem', fontWeight: 900, color: '#1e1b4b' }}>¿Qué quieres imprimir?</div>
                             <div style={{ color: '#475569', fontWeight: 600, marginTop: 4 }}>Todo lo que PiKT puede pasar a papel, en un solo sitio. Siempre con soluciones para ti.</div>
+                            <div style={{ marginTop: 10 }}><BotonCabecera /></div>
                         </div>
 
                         <div style={S.buscador}>

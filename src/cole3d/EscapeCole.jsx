@@ -286,6 +286,8 @@ export default function EscapeCole({ onExit }) {
                             <button style={{ ...btn2, fontSize: 14, padding: '8px 12px', background: 'transparent', textDecoration: 'underline' }} onClick={() => setEditor(true)}>✏️ Soy profesor: personalizar las sorpresas y sus preguntas</button>
                             <button style={{ ...btn2, fontSize: 14, padding: '8px 12px', background: 'transparent', textDecoration: 'underline' }} disabled={estadoCodigo === 'cargando'}
                                 onClick={() => import('./guiaEscapeCole').then(m => m.descargarGuiaEscapeCole({ ...cfg, nombreClase, codigo: estadoCodigo === 'ok' ? codigo : '' })).catch(e => { console.error(e); setAviso('No se pudo crear la guía en PDF.'); })}>📄 Guía del profesor (PDF, con soluciones)</button>
+                            <button style={{ ...btn2, fontSize: 14, padding: '8px 12px', background: 'transparent', textDecoration: 'underline' }} disabled={estadoCodigo === 'cargando'}
+                                onClick={() => import('./guiaEscapeCole').then(m => m.descargarResumenPruebasEscapeCole({ ...cfg, nombreClase, codigo: estadoCodigo === 'ok' ? codigo : '' })).catch(e => { console.error(e); setAviso('No se pudo crear el resumen en PDF.'); })}>📄 Solo las pruebas (1 cara)</button>
                             <button style={{ ...btn2, fontSize: 14, padding: '8px 12px', background: 'transparent', textDecoration: 'underline' }} onClick={() => setVerEnviar(true)}>✉️ Enviar una frase y una pregunta para los regalos</button>
                         </div>
                     </div>

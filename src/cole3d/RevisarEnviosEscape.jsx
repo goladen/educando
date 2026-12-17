@@ -25,9 +25,10 @@ export default function RevisarEnviosEscape({ user }) {
     useEffect(() => {
         cargar();
         leerConfigEnvios().then(setConfig).catch(() => { });
+        if (!user?.uid) return;
         getDocs(query(collection(db, 'comunidades'), where('miembros', 'array-contains', user.uid)))
             .then(s => setComunidades(s.docs.map(d => ({ id: d.id, nombre: d.data().nombre || 'Comunidad' })))).catch(() => { });
-    }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [user?.uid]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const elegirComunidad = async id => {
         const c = { comunidadId: id, comunidadNombre: comunidades.find(x => x.id === id)?.nombre || '' };

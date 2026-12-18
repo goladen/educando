@@ -16,6 +16,7 @@ import piHappy from './assets/Pi-contento.png';
 import piAngry from './assets/Pi-enfadado.png';
 import piNeutral from './assets/Pi-neutro.png';
 import { nombreSeguro } from './utils/filtroNombres';
+import { VozContext, useModoVoz, leerModoVoz, SelectorModoRespuesta, BotonVoz } from './components/RespuestaVoz';
 
 // --- AUDIOS (PRE-CARGADOS PARA EVITAR LAG) ---
 const _mkAudio = src => { let a; return {
@@ -897,6 +898,8 @@ function ThinkHootClient({ codigoSala, usuario, onExit }) {
     const [enviandoProfe, setEnviandoProfe] = useState(false);
     const [enviadoProfe,  setEnviadoProfe]  = useState(false);
     const [expulsado,     setExpulsado]     = useState(false);
+    const [modoVoz,       setModoVoz]       = useState(leerModoVoz);
+    const [showVozModal,  setShowVozModal]  = useState(false);
     const joiningRef   = useRef(false);
     const wasJoinedRef = useRef(false);   // (C) ¿llegamos a estar dentro de la sala?
     const expulsadoRef = useRef(false);   // (C) guard para no re-unirse tras un kick
@@ -1083,6 +1086,7 @@ function ThinkHootClient({ codigoSala, usuario, onExit }) {
                     <div className="score-badge" style={{ background: '#e74c3c', borderRadius: 0, padding: '10px 12px', fontWeight: 700, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: 4 }}>
                         <XCircle size={14}/> {fallos}
                     </div>
+                    <button className="client-msg-btn" title="Responder escribiendo o por voz" onClick={() => setShowVozModal(true)} style={{ fontSize: '1.1rem' }}>{modoVoz.activo ? '🎤' : '⌨️'}</button>
                     <button className="client-msg-btn" onClick={() => setShowDudaModal(true)}><Send size={20} color="white" /></button>
                 </div>
             </div>
@@ -1097,10 +1101,21 @@ function ThinkHootClient({ codigoSala, usuario, onExit }) {
                 </div>
             )}
 
-            {fase === 'LOBBY' && <div className="lobby-wait"><h2>¡Hola {myName}!</h2><p>Espera al profesor...</p><div className="avatar-wait">🦉</div></div>}
+            {showVozModal && (
+                <div className="modal-overlay">
+                    <div className="modal-content" style={{ background: '#2c3e50' }}>
+                        <h3 style={{ color: 'white' }}>¿Cómo vas a responder?</h3>
+                        <SelectorModoRespuesta valor={modoVoz} onChange={setModoVoz} />
+                        <div className="modal-actions"><button className="btn-confirm" onClick={() => setShowVozModal(false)}>Listo</button></div>
+                    </div>
+                </div>
+            )}
+
+            {fase === 'LOBBY' && <div className="lobby-wait"><h2>¡Hola {myName}!</h2><p>Espera al profesor...</p><div className="avatar-wait">🦉</div><div style={{ maxWidth: 380, margin: '0 auto' }}><SelectorModoRespuesta valor={modoVoz} onChange={setModoVoz} /></div></div>}
             {fase === 'COUNTDOWN' && <div className="lobby-wait"><h1>¡ATENTOS!</h1></div>}
 
             {fase === 'JUEGO' && (
+    <VozContext.Provider value={modoVoz}>
     <div className="client-question-area">
         {preguntaActual ? (
             <ClientQuestionEngine
@@ -1117,6 +1132,7 @@ function ThinkHootClient({ codigoSala, usuario, onExit }) {
             />
         ) : <div>Cargando...</div>}
     </div>
+    </VozContext.Provider>
             )}
 
             {fase === 'FIN' && (
@@ -1350,6 +1366,8 @@ function ClientQuestionEngine({ data, config, startTime, subFase, myResult, corr
 
 // --- VISUALIZADOR DE PREGUNTA ---
 const QuestionDisplay = memo(function QuestionDisplay({ data, onAnswer, disabled, feedback, isHostView, showAnswer, blancoActual }) {
+    const modoVoz = useModoVoz();
+    const porVoz = modoVoz.activo && !isHostView;
     const [orden, setOrden] = useState([]);
     const [texto, setTexto] = useState('');
     const [slots, setSlots] = useState([]);
@@ -1521,16 +1539,21 @@ const QuestionDisplay = memo(function QuestionDisplay({ data, onAnswer, disabled
                         {isHostView ? (
                             <span className="respuesta-host">[{parseText(data.bloques?.[1])}]</span>
                         ) : (
-                                <input value={texto} onChange={e => setTexto(e.target.value)} className="input-hueco-amarillo" disabled={disabled} />
+                                porVoz ? <span className="input-hueco-amarillo" style={{ display: 'inline-block' }}>🎤 ___</span>
+                                : <input value={texto} onChange={e => setTexto(e.target.value)} className="input-hueco-amarillo" disabled={disabled} />
                             )}
                         <div className="bloque-azul">{parseText(data.bloques?.[2])}</div>
                     </div>
-                    {!isHostView && <button className="btn-confirmar-amarillo" onClick={responderCompletar} disabled={disabled}>ENVIAR</button>}
+                    {!isHostView && porVoz && <BotonVoz key={data.q || data.pregunta} idioma={modoVoz.idioma} respuestaCorrecta={data.bloques?.[1]} disabled={disabled} onRespuesta={(t) => onAnswer(clean(t) === clean(data.bloques?.[1]), null, t)} />}
+                    {!isHostView && !porVoz && <button className="btn-confirmar-amarillo" onClick={responderCompletar} disabled={disabled}>ENVIAR</button>}
                 </div>
             )}
 
             {/* 3. RESPUESTA CORTA CLIENTE: ESTILO RULETA */}
-            {isShortAnswer && !isHostView && (
+            {isShortAnswer && porVoz && (
+                <BotonVoz key={data.q || data.pregunta} idioma={modoVoz.idioma} respuestaCorrecta={data.a || data.respuesta} disabled={disabled} onRespuesta={(t) => onAnswer(clean(t) === clean(data.a || data.respuesta), null, t)} />
+            )}
+            {isShortAnswer && !isHostView && !porVoz && (
                 <div className="short-answer-ruleta">
                     <input placeholder="Escribe tu respuesta..." value={texto} onChange={e => setTexto(e.target.value)} disabled={disabled} onKeyDown={(e) => { if (e.key === 'Enter') onAnswer(clean(texto) === clean(data.a || data.respuesta), null, texto) }} />
                     <button onClick={() => onAnswer(clean(texto) === clean(data.a || data.respuesta), null, texto)} disabled={disabled}>ENVIAR</button>

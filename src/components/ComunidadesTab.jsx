@@ -20,6 +20,7 @@ import {
 import { EditorAula } from './MapaAula';
 import { onAuthStateChanged } from 'firebase/auth';
 const BancoRecursos = lazy(() => import('../bancoRecursos/BancoRecursos'));
+const RecursosPdfComunidad = lazy(() => import('./RecursosPdfComunidad'));
 import { CompeticionesComunidadPanel } from './CompeticionesTab';
 import PanelConversaciones from './MensajesPrivados';
 
@@ -54,6 +55,12 @@ async function eliminarComunidadCompleta(comId) {
         const gc = await getDocs(collection(db, 'comunidades', comId, 'grupos_centro'));
         await Promise.all(gc.docs.map(d => deleteDoc(d.ref)));
     } catch (_) { /* sin acceso: nada que borrar */ }
+    for (const sub of ['ajustes', 'cabeceras', 'fichas_pdf']) { // cabeceras y fichas PDF de los miembros
+        try {
+            const snap = await getDocs(collection(db, 'comunidades', comId, sub));
+            await Promise.all(snap.docs.map(d => deleteDoc(d.ref)));
+        } catch (_) { /* reglas sin publicar: nada que borrar */ }
+    }
     await deleteDoc(doc(db, 'comunidades', comId));
 }
 
@@ -3177,7 +3184,15 @@ function DetalleComunidad({ usuario, comunidad, onBack, onSalir, onCambio, tabIn
             {tab === 'calendario' && <PanelCalendarios usuario={usuario} comunidad={comunidad} soloLectura={soloLectura} cursoInicial={cursoInicial} />}
             {tab === 'competiciones' && <CompeticionesComunidadPanel usuario={usuario} comunidad={comunidad} soloLectura={soloLectura} />}
             {/* Colección de recursos (juegos) públicos de los miembros + su Banco de recursos */}
-            {tab === 'recursos' && <EscaparateMiembros comunidad={comunidad} soloSeccion="recursos" />}
+            {tab === 'recursos' && (
+                <>
+                    {/* Fichas PDF y cabeceras de los miembros (solo miembros) */}
+                    <Suspense fallback={<div style={st.vacioMini}>Cargando fichas…</div>}>
+                        <RecursosPdfComunidad usuario={usuario} comunidad={comunidad} />
+                    </Suspense>
+                    <EscaparateMiembros comunidad={comunidad} soloSeccion="recursos" />
+                </>
+            )}
             {tab === 'equipos' && <GestionEquipos scope="comunidad" id={comunidad.id} esGestor={esCreador} />}
             {tab === 'mensajes' && <PanelMensajes usuario={usuario} comunidad={comunidad} />}
             {tab === 'miembros' && <PanelMiembros usuario={usuario} comunidad={comunidad} onCambio={onCambio} />}

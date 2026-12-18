@@ -4,6 +4,7 @@
 //    · 📝 Fichas de ejercicios   → FichasPikt (motores de Math World, materias, Enigmic)
 //    · 🎮 Un recurso en papel    → buscador de recursos + estética (clásica / arcade)
 //    · 🧩 Ficha mezclada         → partes de varios recursos (con nº de preguntas) + ejercicios generados (FichaMix.jsx)
+//    · 📑 Pruebas oficiales      → diagnóstico, PISA y PAU (pruebasOficiales/PruebasOficialesPdf.jsx)
 //    · 🎲 Juegos y apps          → cada juego con su estética propia (abre el juego)
 //    · 🏫 Aula y profesor        → plano de clase, documentos, mapas, informes…
 //  Los destinos que viven en LandingGames3 se abren con onIr(destino); los
@@ -24,6 +25,7 @@ import { leerPendiente, abrirDeColeccion } from '../fichas/guardarFichaSinSesion
 const FichasPikt = lazy(() => import('../bancoRecursos/FichasPikt'));
 const FichaMix = lazy(() => import('./FichaMix'));
 const MisFichasPdf = lazy(() => import('./MisFichasPdf'));
+const PruebasOficialesPdf = lazy(() => import('../pruebasOficiales/PruebasOficialesPdf'));
 const ModalPdfRecurso = lazy(() => import('../components/ModalPdfRecurso'));
 const DocumentosPersonalizados = lazy(() => import('../components/DocumentosPersonalizados'));
 const ExploradorINE = lazy(() => import('../estadistica/ExploradorINE'));
@@ -31,6 +33,7 @@ const VisorCuerpo = lazy(() => import('../anatomia/VisorCuerpo'));
 const BancoProblemasFisica = lazy(() => import('../ecuaciones/BancoProblemasFisica'));
 const ImprimirTarjetas = lazy(() => import('../tarjetas/ImprimirTarjetas.jsx'));
 const FichasVistas = lazy(() => import('../vistasDiedricas/FichasVistas'));
+const FichasConstrucciones = lazy(() => import('../dibujoTecnico/FichasConstrucciones'));
 const FichaExploracion = lazy(() => import('../exploracion/FichaExploracion'));
 
 const MORADO = '#6D28D9';
@@ -44,6 +47,8 @@ export const BLOQUES = [
         desc: 'Elige uno de tus recursos (o uno público) y la estética: test, rosco, sopa de letras, unir con flechas… o estilo arcade.' },
     { id: 'MIX', emoji: '🧩', nombre: 'Ficha mezclada', color: '#be185d',
         desc: 'Junta en un solo PDF preguntas de varios recursos (eliges cuántas de cada uno) y ejercicios generados de cualquier tema, con todas las soluciones al final.' },
+    { id: 'OFICIALES', emoji: '📑', nombre: 'Pruebas oficiales', color: '#0f766e',
+        desc: 'Evaluación de diagnóstico (4.º Primaria y 2.º ESO, Matemáticas y Lengua), PISA 4.º ESO y PAU / EvAU: elige la prueba y las partes, con la cabecera del centro y las soluciones.' },
     { id: 'JUEGOS', emoji: '🎲', nombre: 'Fichas de juegos y apps', color: '#c2410c',
         desc: 'Cada juego con su propia estética: arcade, ovni, escape room de terror, puzzle recortable, orientación…' },
     { id: 'AULA', emoji: '🏫', nombre: 'Aula y profesorado', color: '#15803d',
@@ -104,6 +109,10 @@ export const ITEMS = [
         desc: 'Dos tipos de ejercicio: dibujar las tres vistas de una figura de cubos, o dibujar la figura en papel de puntos isométrico a partir de sus vistas (o mezclados). Figuras nuevas al azar por niveles o las de PiKT, perfil izquierdo o derecho, y hoja de soluciones.',
         donde: 'Se abre aquí mismo (también en Vistas Diédricas → «🖨️ Fichas PDF» o «Ficha con mi figura» en Construir con cubos).', etapas: ['Primaria', 'ESO'], materias: 'Tecnología, Dibujo, Matemáticas', accion: { vista: 'VISTAS' },
         claves: 'vistas diedricas diedrico alzado planta perfil cubos perspectiva isometrica papel puntos dibujo tecnico tecnologia vision espacial' },
+    { id: 'construcciones', bloque: 'JUEGOS', emoji: '🧭', nombre: 'Construcciones de dibujo técnico (Plástica)', estetica: 'Datos a escala para trabajar con instrumentos', color: '#ea580c',
+        desc: 'Paralelas, perpendiculares, mediatriz, bisectriz, dividir un segmento en partes iguales (Tales), circuncentro, baricentro, ortocentro e incentro. Eliges las construcciones, el nivel y cuántas de cada una; los datos salen a escala para hacerlas con escuadra, cartabón, regla y compás. Con definición, instrumentos y hoja de soluciones con la construcción completa.',
+        donde: 'Se abre aquí mismo (también en Plástica → Dibujo técnico → «🖨️ Fichas PDF»).', etapas: ['ESO', 'Bachillerato'], materias: 'Plástica, Dibujo técnico, Tecnología, Matemáticas', accion: { vista: 'CONSTRUCCIONES' },
+        claves: 'dibujo tecnico plastica construcciones geometricas escuadra cartabon compas regla paralela perpendicular mediatriz bisectriz tales dividir segmento circuncentro baricentro ortocentro incentro triangulo rectas notables' },
     { id: 'calculadora', bloque: 'JUEGOS', emoji: '🧮', nombre: 'Uso de la calculadora', estetica: 'Teclas de la calculadora', color: '#0f766e',
         desc: 'Una ficha por bloque (operaciones, memoria, fracciones, potencias… y física y química: energía, moles, gases, pH) con las teclas dibujadas y sus soluciones.',
         donde: 'Botón «📄» de cada bloque o «📄 Ficha PDF» dentro del bloque.', etapas: ['Primaria', 'ESO', 'Bachillerato'], materias: 'Matemáticas, Física y Química', accion: { ir: 'calculadora' },
@@ -220,7 +229,7 @@ export const ITEMS = [
 export const ATAJOS = [
     { id: 'aFichas', bloque: 'FICHAS', emoji: '📝', nombre: 'Fichas de ejercicios (generador)', color: '#7b1fa2', accion: { bloque: 'FICHAS' },
         desc: 'Matemáticas (cálculo, fracciones, ecuaciones, geometría, estadística…), Lengua (ortografía, sintaxis…), Biología, Geografía, Música y acertijos de lógica.',
-        claves: 'pau evau ebau selectividad mates matematicas calculo fracciones decimales dinero porcentajes divisibilidad potencias raices medidas unidades geometria trigonometria derivadas estadistica probabilidad ecuaciones sistemas polinomios funciones lengua ortografia sintaxis morfologia lexico biologia celula animales geografia paises banderas provincias musica pentagrama notas enigmic logica acertijos historia imperios civilizaciones egipto roma grecia incas aztecas mayas personajes historicos quien es quien siglos linea del tiempo frances francais conjugaison passe compose imparfait futur vocabulaire nombres syntaxe ingles english irregular verbs verbos irregulares tiempos verbales tenses present past perfect continuous idiomas misterios detective casos pasatiempos murdoku laberinto intruso series diferencias sombras parejas mensaje secreto piramide letras revueltas infantil navidad' },
+        claves: 'pau evau ebau selectividad mates matematicas calculo fracciones decimales dinero porcentajes divisibilidad potencias raices logaritmos medidas unidades geometria trigonometria derivadas estadistica probabilidad ecuaciones sistemas polinomios funciones lengua ortografia sintaxis morfologia lexico biologia celula animales geografia paises banderas provincias musica pentagrama notas enigmic logica acertijos historia imperios civilizaciones egipto roma grecia incas aztecas mayas personajes historicos quien es quien siglos linea del tiempo frances francais conjugaison passe compose imparfait futur vocabulaire nombres syntaxe ingles english irregular verbs verbos irregulares tiempos verbales tenses present past perfect continuous idiomas misterios detective casos pasatiempos murdoku laberinto intruso series diferencias sombras parejas mensaje secreto piramide letras revueltas infantil navidad' },
     { id: 'aRecurso', bloque: 'RECURSO', emoji: '🎮', nombre: 'Un recurso mío en papel', color: '#0e7490', accion: { bloque: 'RECURSO' },
         desc: 'Pasapalabra (rosco), test, preguntas abiertas, unir con flechas, sopa de letras, letras desordenadas, ruleta, línea del tiempo, etiquetas, listening… o estilo arcade.',
         claves: 'pasapalabra rosco test sopa letras unir flechas anagrama ruleta linea tiempo etiquetas listening burbujas aparejados preguntas recurso arcade' },
@@ -228,6 +237,19 @@ export const ATAJOS = [
         desc: 'Varias partes en un PDF: preguntas de distintos recursos (eligiendo cuántas) y ejercicios generados de matemáticas, lengua, biología…',
         claves: 'mix mezcla mezclada combinar varios recursos examen repaso partes juntar elegir numero preguntas ejercicios' },
 ];
+
+// Pruebas oficiales (bloque OFICIALES): accion.tipo abre esa pestaña (diagnostico | pisa | pau)
+ATAJOS.push(
+    { id: 'aDiagnostico', bloque: 'OFICIALES', emoji: '📋', nombre: 'Pruebas de diagnóstico en PDF', color: '#0f766e', accion: { bloque: 'OFICIALES', tipo: 'diagnostico' },
+        desc: 'Evaluación de diagnóstico de Aragón de 4.º de Primaria y 2.º de ESO (Matemáticas y Lengua): las partes que elijas, con hoja de soluciones paso a paso.',
+        claves: 'diagnostico evaluacion prueba competencias cefyca aragon cuarto primaria segundo eso matematicas lengua oficial liberada' },
+    { id: 'aPisa', bloque: 'OFICIALES', emoji: '🌍', nombre: 'PISA 4.º ESO en PDF', color: '#0284c7', accion: { bloque: 'OFICIALES', tipo: 'pisa' },
+        desc: 'Ítems liberados de PISA de Matemáticas por bloques, con las soluciones oficiales.',
+        claves: 'pisa ocde inee internacional cuarto eso matematicas items liberados estimulos oficial' },
+    { id: 'aPauOficial', bloque: 'OFICIALES', emoji: '🎓', nombre: 'PAU / EvAU en PDF (todas las asignaturas)', color: '#4f46e5', accion: { bloque: 'OFICIALES', tipo: 'pau' },
+        desc: 'Exámenes de la PAU de Aragón completos o por tipo de ejercicio: Matemáticas, Física, Química, Inglés, Francés, Lengua y Biología.',
+        claves: 'pau evau ebau selectividad examen oficial bachillerato' },
+);
 
 // Preguntas del recurso → formato de la ficha arcade de Invasión Pi
 function preguntasArcade(recurso) {
@@ -257,6 +279,7 @@ export default function CentroPdf({ onExit, onIr, itemInicial = null }) {
     const [bloque, setBloque] = useState(() => (temaInicial ? 'FICHAS' : inicial?.accion?.bloque || null));   // null = inicio · FICHAS | RECURSO | JUEGOS | AULA
     const [vista, setVista] = useState(() => inicial?.accion?.vista || null);     // herramienta montada aquí (DOCUMENTOS, INE, CUERPO, BANCO_FISICA)
     const [busqueda, setBusqueda] = useState(() => (inicial?.accion?.info ? inicial.nombre : ''));
+    const [tipoOficial, setTipoOficial] = useState(() => inicial?.accion?.tipo || 'diagnostico'); // pestaña de Pruebas oficiales
     const [aviso, setAviso] = useState('');
     const [uid, setUid] = useState(() => auth.currentUser?.uid || null);
     useEffect(() => onAuthStateChanged(auth, (u) => setUid(u?.uid || null)), []);
@@ -268,7 +291,7 @@ export default function CentroPdf({ onExit, onIr, itemInicial = null }) {
 
     const abrir = (item) => {
         const a = item.accion || {};
-        if (a.bloque) { setBusqueda(''); setBloque(a.bloque); return; }
+        if (a.bloque) { setBusqueda(''); if (a.tipo) setTipoOficial(a.tipo); setBloque(a.bloque); return; }
         if (a.vista) { setVista(a.vista); return; }
         if (a.ir) onIr?.(a.ir);
     };
@@ -311,6 +334,7 @@ export default function CentroPdf({ onExit, onIr, itemInicial = null }) {
                 {vista === 'TARJETAS' && <ImprimirTarjetas onClose={volverVista} />}
                 {vista === 'EXPLORACION' && <FichaExploracion onVolver={volverVista} textoVolver="← Generar en PDF" />}
                 {vista === 'VISTAS' && <FichasVistas onBack={volverVista} textoVolver="← Generar en PDF" />}
+                {vista === 'CONSTRUCCIONES' && <FichasConstrucciones onBack={volverVista} textoVolver="← Generar en PDF" />}
                 {vista === 'ETIQUETAME' && (
                     <div style={S.pagina}>
                         <div style={S.barra}>
@@ -416,6 +440,12 @@ export default function CentroPdf({ onExit, onIr, itemInicial = null }) {
                 )}
 
                 {bloque === 'RECURSO' && <PdfDeRecurso />}
+
+                {bloque === 'OFICIALES' && (
+                    <Suspense fallback={<Cargando />}>
+                        <PruebasOficialesPdf key={tipoOficial} tipoInicial={tipoOficial} />
+                    </Suspense>
+                )}
 
                 {bloque === 'MIX' && (
                     <Suspense fallback={<Cargando />}>

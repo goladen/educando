@@ -191,9 +191,10 @@ function ParteDiagnostico({ prueba, parte, onVolver, onCompartir }) {
 }
 
 // ─────────── Pestaña principal ───────────
-export default function PruebasDiagnostico({ materia = 'mates' }) {
-    const LISTA = PRUEBAS_DIAGNOSTICO.filter(p => (p.materia || 'mates') === materia);
-    const lsClave = `${LS_PRUEBA}_${materia}`;
+// filtro / clave: Pruebas oficiales separa diagnóstico y PISA · onPdf(prueba): botón «🖨️ PDF» (abre su generador)
+export default function PruebasDiagnostico({ materia = 'mates', filtro = null, clave = '', onPdf = null }) {
+    const LISTA = PRUEBAS_DIAGNOSTICO.filter(p => (p.materia || 'mates') === materia && (!filtro || filtro(p)));
+    const lsClave = `${LS_PRUEBA}_${materia}${clave}`;
     const [pruebaId, setPruebaId] = useState(() => { try { return localStorage.getItem(lsClave) || LISTA[0].id; } catch { return LISTA[0].id; } });
     const prueba = LISTA.find(p => p.id === pruebaId) || LISTA[0];
     const [parteId, setParteId] = useState(null);
@@ -210,6 +211,7 @@ export default function PruebasDiagnostico({ materia = 'mates' }) {
                     <div style={{ fontSize: '0.85rem', opacity: 0.9 }}>{prueba.subtitulo} · {prueba.partes.length} partes con su situación · {prueba.partes.reduce((s, p) => s + p.items.length, 0)} preguntas</div>
                 </div>
                 <button onClick={() => setCompartir(parte || {})} style={btn('white', '#0f766e')}>🔗 Compartir partes</button>
+                {onPdf && <button onClick={() => onPdf(prueba)} style={btn('rgba(255,255,255,0.22)')}>🖨️ Generar PDF</button>}
                 {prueba.pdf && <a href={prueba.pdf} target="_blank" rel="noreferrer" style={{ ...btn('rgba(255,255,255,0.22)'), textDecoration: 'none' }}>📄 Cuadernillo</a>}
                 {prueba.guia && <a href={prueba.guia} target="_blank" rel="noreferrer" style={{ ...btn('rgba(255,255,255,0.22)'), textDecoration: 'none' }}>🗝️ Guía de codificación</a>}
                 <a href={URL_PRUEBAS_LIBERADAS} target="_blank" rel="noreferrer" title="Todas las pruebas liberadas de evaluaciones nacionales e internacionales (CEFyCA, Aragón)" style={{ ...btn('rgba(255,255,255,0.22)'), textDecoration: 'none' }}>🌐 Todas las pruebas (CEFyCA)</a>
@@ -240,7 +242,7 @@ export default function PruebasDiagnostico({ materia = 'mates' }) {
                                         </div>
                                         <div style={{ padding: '10px 14px' }}>
                                             <div style={{ fontWeight: 900, color: p.color, fontSize: '1.05rem' }}>{p.emoji} {p.titulo}{p.audio ? ' 🎧' : ''}</div>
-                                            <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: 2 }}>Preguntas {p.items[0].n}-{p.items[p.items.length - 1].n} · {p.items.length} preguntas{hechas ? ` · hechas ${hechas} (✅ ${ok})` : ''}</div>
+                                            <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: 2 }}>Preguntas {p.items[0].n}-{p.items[p.items.length - 1].n} · {p.items.length} {p.items.length === 1 ? 'pregunta' : 'preguntas'}{hechas ? ` · hechas ${hechas} (✅ ${ok})` : ''}</div>
                                         </div>
                                     </button>
                                     <div style={{ display: 'flex', gap: 8, padding: '0 14px 12px', flexWrap: 'wrap' }}>

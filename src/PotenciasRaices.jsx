@@ -12,6 +12,7 @@ import { CompeticionCuerda } from './components/TironCuerdaEscena';
 import { useMandoPregunta, LetraMando } from './components/MandosCuerda';
 import PizarraEjercicio, { BotonLapiz } from './components/PizarraEjercicio';
 import { renderMath, rad, potStr } from './utils/MathRender';
+import { datosLogCalc, datosLogFrac, datosLogIncog, datosLogProp, datosLogConocidos } from './utils/logaritmos';
 
 // ─── Sonidos ───────────────────────────────────────────────────────────────────
 const playSound = (type) => {
@@ -78,8 +79,103 @@ const TEORIA_CIENTIFICA = [
   { f: 'FRAC(a·10^{m},b·10^{n}) = FRAC(a,b)·10^{m-n}', k: 'sci_cociente' },
 ];
 
+const TEORIA_LOGARITMOS = [
+  { f: 'LOG(a¦x) = n   ⇔   a^{n} = x', k: 'log_def' },
+  { f: 'LOG(a¦1) = 0     LOG(a¦a) = 1', k: 'log_especiales' },
+  { f: 'LOG(a¦a^{n}) = n', k: 'log_especiales' },
+  { f: 'LOG(2¦FRAC(1,8)) = -3     LOG(2¦ROOT(3,4)) = FRAC(2,3)', k: 'log_exponentes' },
+  { f: 'LOG(a¦(x * y)) = LOG(a¦x) + LOG(a¦y)', k: 'log_producto' },
+  { f: 'LOG(a¦FRAC(x,y)) = LOG(a¦x) - LOG(a¦y)', k: 'log_cociente' },
+  { f: 'LOG(a¦x^{n}) = n LOG(a¦x)', k: 'log_potencia' },
+  { f: 'LOG(a¦ROOT(n,x)) = FRAC(1,n) LOG(a¦x)', k: 'log_potencia' },
+  { f: 'LOG(¦12) = 2 LOG(¦2) + LOG(¦3)', k: 'log_conocidos' },
+  { f: 'LOG(a¦x) = FRAC(LOG(¦x),LOG(¦a))', k: 'log_cambio' },
+];
+
 // Guiones de las explicaciones visuales (mini-vídeo paso a paso)
 const EXPLICACIONES = {
+  log_def: {
+    titulo: '¿Qué es un logaritmo?',
+    formula: 'LOG(a¦x) = n   ⇔   a^{n} = x',
+    frames: [
+      { math: '2^{3} = 8', nota: 'Sabemos que 2 elevado a 3 da 8.' },
+      { math: 'LOG(2¦8) = ?', nota: 'El logaritmo hace la pregunta al revés: ¿a qué número hay que elevar 2 para obtener 8?' },
+      { math: 'LOG(2¦8) = 3', nota: 'La respuesta es 3: el logaritmo ES UN EXPONENTE.' },
+      { math: 'LOG(¦1000) = 3', nota: 'Si no se escribe la base, es 10 (logaritmo decimal): 10³ = 1000.' },
+      { math: 'LOG(a¦x) = n   ⇔   a^{n} = x', nota: 'Definición: la base a > 0 y a ≠ 1, y el argumento x > 0.' },
+    ],
+  },
+  log_especiales: {
+    titulo: 'Logaritmos que hay que saber',
+    formula: 'LOG(a¦1) = 0     LOG(a¦a) = 1',
+    frames: [
+      { math: 'a^{0} = 1   ⇒   LOG(a¦1) = 0', nota: 'Cualquier base elevada a 0 da 1: el logaritmo de 1 siempre es 0.' },
+      { math: 'a^{1} = a   ⇒   LOG(a¦a) = 1', nota: 'El logaritmo de la propia base es 1.' },
+      { math: 'LOG(a¦a^{n}) = n', nota: 'Si el argumento ya es una potencia de la base, el logaritmo es el exponente: log₅ 5⁷ = 7.' },
+      { math: 'LOG(2¦(-4))   ¡no existe!', nota: 'No hay logaritmos de números negativos ni de 0: ninguna potencia de base positiva da ≤ 0.' },
+    ],
+  },
+  log_exponentes: {
+    titulo: 'Exponentes negativos y fraccionarios',
+    formula: 'LOG(2¦FRAC(1,8)) = -3     LOG(2¦ROOT(3,4)) = FRAC(2,3)',
+    frames: [
+      { math: 'LOG(2¦FRAC(1,8))', nota: 'El argumento es una fracción con 1 arriba.' },
+      { math: 'FRAC(1,8) = FRAC(1,2^{3}) = 2^{-3}   ⇒   LOG(2¦FRAC(1,8)) = -3', nota: 'Exponente negativo: a⁻ⁿ = 1/aⁿ. El logaritmo sale negativo.' },
+      { math: 'ROOT(3,4) = ROOT(3,2^{2}) = 2^{FRAC(2,3)}   ⇒   LOG(2¦ROOT(3,4)) = FRAC(2,3)', nota: 'Las raíces son potencias de exponente fraccionario: ⁿ√aᵐ = a^(m/n).' },
+      { math: 'LOG(4¦8):   4 = 2^{2},  8 = 2^{3}', nota: 'Si base y argumento son potencias del mismo número…' },
+      { math: '(2^{2})^{x} = 2^{3}   ⇒   2x = 3   ⇒   x = FRAC(3,2)', nota: '…igualamos exponentes: log₄ 8 = 3/2.' },
+    ],
+  },
+  log_producto: {
+    titulo: 'Logaritmo de un producto: se SUMAN',
+    formula: 'LOG(a¦(x * y)) = LOG(a¦x) + LOG(a¦y)',
+    frames: [
+      { math: 'LOG(2¦(8 * 4))', nota: 'Ejemplo: log₂ (8·4).' },
+      { math: '8 * 4 = 2^{3} * 2^{2} = 2^{3+2}', nota: 'Al multiplicar potencias de igual base se suman los exponentes…' },
+      { math: 'LOG(2¦(8 * 4)) = 3 + 2 = LOG(2¦8) + LOG(2¦4)', nota: '…y los logaritmos SON esos exponentes: por eso se suman.' },
+      { math: 'LOG(6¦4) + LOG(6¦9) = LOG(6¦36) = 2', nota: 'Al revés también sirve: dos logaritmos que no sabemos calcular se juntan en uno que sí.' },
+    ],
+  },
+  log_cociente: {
+    titulo: 'Logaritmo de un cociente: se RESTAN',
+    formula: 'LOG(a¦FRAC(x,y)) = LOG(a¦x) - LOG(a¦y)',
+    frames: [
+      { math: 'LOG(2¦FRAC(32,4))', nota: 'Ejemplo: log₂ (32/4).' },
+      { math: 'FRAC(2^{5},2^{2}) = 2^{5-2}', nota: 'Al dividir potencias de igual base se restan los exponentes.' },
+      { math: 'LOG(2¦FRAC(32,4)) = 5 - 2 = 3', nota: 'Así que el logaritmo del cociente es la resta de logaritmos.' },
+      { math: 'LOG(¦500) - LOG(¦5) = LOG(¦100) = 2', nota: 'Útil para calcular: 500/5 = 100 = 10².' },
+    ],
+  },
+  log_potencia: {
+    titulo: 'Logaritmo de una potencia: el exponente pasa DELANTE',
+    formula: 'LOG(a¦x^{n}) = n LOG(a¦x)',
+    frames: [
+      { math: 'LOG(2¦8^{5})', nota: 'Ejemplo: log₂ 8⁵.' },
+      { math: '8^{5} = (2^{3})^{5} = 2^{3·5}', nota: 'Potencia de una potencia: se multiplican los exponentes.' },
+      { math: 'LOG(2¦8^{5}) = 5 · 3 = 5 LOG(2¦8)', nota: 'El exponente 5 sale multiplicando.' },
+      { math: 'LOG(a¦ROOT(n,x)) = LOG(a¦x^{FRAC(1,n)}) = FRAC(1,n) LOG(a¦x)', nota: 'Con una raíz el exponente es 1/n: el logaritmo se divide entre el índice.' },
+    ],
+  },
+  log_conocidos: {
+    titulo: 'Conocidos dos logaritmos, calcular otros',
+    formula: 'LOG(¦12) = 2 LOG(¦2) + LOG(¦3)',
+    frames: [
+      { math: 'LOG(¦2) = 0,301     LOG(¦3) = 0,477', nota: 'Nos dan estos dos datos.' },
+      { math: '12 = 2^{2} * 3', nota: 'Descomponemos el número en factores 2, 3 (y 10).' },
+      { math: 'LOG(¦12) = 2 LOG(¦2) + LOG(¦3) = 2 * 0,301 + 0,477 = 1,079', nota: 'Aplicamos producto y potencia, y sustituimos.' },
+      { math: 'LOG(¦5) = LOG(¦FRAC(10,2)) = 1 - 0,301 = 0,699', nota: '🔑 El 5 se escribe como 10/2, y log 10 = 1.' },
+      { math: 'LOG(¦SQRT(6)) = FRAC(1,2)(0,301 + 0,477) = 0,389', nota: 'Con raíces, se divide entre el índice.' },
+    ],
+  },
+  log_cambio: {
+    titulo: 'Cambio de base',
+    formula: 'LOG(a¦x) = FRAC(LOG(¦x),LOG(¦a))',
+    frames: [
+      { math: 'LOG(2¦10) = ?', nota: 'La calculadora suele tener solo log (base 10) y ln.' },
+      { math: 'LOG(2¦10) = FRAC(LOG(¦10),LOG(¦2))', nota: 'Dividimos el log del argumento entre el log de la base.' },
+      { math: 'FRAC(1¦0,301) ≈ 3,32', nota: 'Comprobación: 2^3,32 ≈ 10.' },
+    ],
+  },
   producto: {
     titulo: 'Producto de igual base: se SUMAN los exponentes',
     formula: 'a^m * a^n = a^{m+n}',
@@ -524,7 +620,18 @@ function genRacionalizar(n = 6) {
   });
 }
 
-const GRUPOS = ['Potencias', 'Notación científica', 'Raíces y radicales'];
+// Logaritmos (utils/logaritmos.js): respuesta única de valor (entero, a/b o decimal)
+const genLog = (fn, pref) => (n = 6) => Array.from({ length: n }, (_, i) => {
+  const d = fn();
+  return { id: `${pref}${i}`, q: d.m, dato: d.dato, conIgual: /=/.test(d.m), format: 'valor', ans: { val: d.val, tol: d.tol, sol: d.sm } };
+});
+const genLogCalc = genLog(datosLogCalc, 'lc');
+const genLogFrac = genLog(datosLogFrac, 'lf');
+const genLogIncog = genLog(datosLogIncog, 'li');
+const genLogProp = genLog(datosLogProp, 'lp');
+const genLogConocidos = genLog(datosLogConocidos, 'lk');
+
+const GRUPOS = ['Potencias', 'Notación científica', 'Raíces y radicales', 'Logaritmos'];
 const MODES = [
   { id: 'theory', label: '📚 Teoría' },
   { id: 'calcular', grupo: 'Potencias', label: '🔢 Calcular potencias', gen: genCalcular, desc: 'Calcula el valor. Elige el signo (+/−) y escribe el número (usa a/b para fracciones).' },
@@ -547,6 +654,11 @@ const MODES = [
   { id: 'comparar', grupo: 'Raíces y radicales', label: '⚖️ Comparar radicales', gen: genComparar, desc: 'Sin calculadora: reduce a índice común y elige el radical MAYOR.' },
   { id: 'raizRaiz', grupo: 'Raíces y radicales', label: '√√ Raíz de una raíz', gen: genRaizRaiz, desc: 'Escribe la expresión como un único radical: se multiplican los índices (mete antes los factores que haya delante).' },
   { id: 'racionalizar', grupo: 'Raíces y radicales', label: '➗√ Racionalizar', gen: genRacionalizar, desc: 'Quita la raíz del denominador (multiplica por la raíz que falta o por el conjugado) y simplifica.' },
+  { id: 'logCalc', grupo: 'Logaritmos', label: '🔢 Calcular logaritmos', gen: genLogCalc, desc: 'Escribe el argumento como potencia de la base: el logaritmo es el exponente (puede ser 0 o negativo). Ej.: log₂ (1/8) = −3.' },
+  { id: 'logFrac', grupo: 'Logaritmos', label: '½ Exponentes fraccionarios', gen: genLogFrac, desc: 'Pasa las raíces a potencia (ⁿ√aᵐ = a^(m/n)) o escribe base y argumento como potencias del mismo número. Resultado como fracción: 3/2, −2/3…' },
+  { id: 'logIncog', grupo: 'Logaritmos', label: '❓ Hallar la base o el argumento', gen: genLogIncog, desc: 'Aplica la definición: log_b x = n ⇔ bⁿ = x. Escribe el valor de x (entero o fracción a/b).' },
+  { id: 'logProp', grupo: 'Logaritmos', label: '✖️ Propiedades', gen: genLogProp, desc: 'Junta los logaritmos en uno solo (suma → producto, resta → cociente, n·log → potencia) y calcula el resultado.' },
+  { id: 'logConocidos', grupo: 'Logaritmos', label: '🔑 Conocidos dos, calcula otros', gen: genLogConocidos, desc: 'Descompón el número (12 = 2²·3, 0,5 = 10/2…) y usa las propiedades con los logaritmos que te dan. Con decimales, da 3 decimales; con letras, entero o fracción a/b.' },
 ];
 
 // ─── Visual de factores (cajitas) para la explicación ──────────────────────────
@@ -666,6 +778,7 @@ function checkAns(item, u = {}) {
   if (item.format === 'sci') { const m = parseFloat((u.mant || '').toString().replace(',', '.')); return !isNaN(m) && Math.abs(m - parseFloat(item.ans.mant)) < (item.ans.tol || 1e-6) && normAns(u.exp) === normAns(item.ans.exp); }
   if (item.format === 'mayor') return u.choice === item.ans.choice;
   if (item.format === 'medida') { const v = parseFloat(normAns(u.val)); return !isNaN(v) && Math.abs(v - item.ans.val) < (item.ans.tol || 1e-6); }
+  if (item.format === 'valor') { const v = evalNum(String(u.val ?? '').replace(/[−–]/g, '-')); return item.ans.tol ? Number.isFinite(v) && Math.abs(v - item.ans.val) <= item.ans.tol : casiIgual(v, item.ans.val); }
   if (item.format === 'powfrac') return normAns(u.base) === normAns(item.ans.base) && casiIgual(evalNum(u.exp), item.ans.exp);
   // Coeficiente vacío = 1 (p. ej. √5 en vez de 1·√5)
   const coefU = normAns(u.coef) === '' ? 1 : evalNum(u.coef);
@@ -690,7 +803,7 @@ function checkAns(item, u = {}) {
   return false;
 }
 // Ejercicios sin «=» delante de la respuesta (problemas con enunciado y comparar)
-const sinIgual = (item) => !!item.enun || item.format === 'mayor';
+const sinIgual = (item) => !!item.enun || item.format === 'mayor' || !!item.conIgual;
 
 // Tarjeta de ejercicio con lápiz ✏️: abre una pizarra baja, del ancho del ejercicio, para
 // hacer cuentas debajo. Al cerrarla solo se oculta, así no se pierde lo escrito.
@@ -741,6 +854,12 @@ const FracBox = ({ top, bottom }) => (
 );
 // Enunciado: expresión matemática o problema de texto (10^{n} se pinta como superíndice)
 function renderEnunciado(item, isMobile) {
+  if (item.dato) return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+      <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#64748b' }}>Sabiendo que {renderMath(item.dato, isMobile, isMobile ? '0.95rem' : '1.05rem')}</span>
+      {renderMath(item.q, isMobile)}
+    </div>
+  );
   if (!item.enun) return renderMath(item.q, isMobile);
   return (
     <div style={{ textAlign: 'left', fontSize: isMobile ? '0.98rem' : '1.08rem', lineHeight: 1.6, color: '#1e293b', maxWidth: 640, whiteSpace: 'normal' }}>
@@ -773,6 +892,14 @@ function AnswerInputs({ item, u, onChange, isMobile }) {
             </button>
           );
         })}
+      </div>
+    );
+  }
+  if (item.format === 'valor') {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        {item.conIgual && <span style={{ fontSize: '1.1rem', fontWeight: 700, color: '#334155' }}>x =</span>}
+        <input type="text" placeholder={item.ans.tol ? '0,000' : 'a/b'} value={u.val || ''} onChange={(e) => onChange('val', e.target.value)} style={S('val')} />
       </div>
     );
   }
@@ -906,6 +1033,7 @@ function solucionMath(item) {
     case 'powfrac': return `${a.base}^{${aFracMath(a.exp)}}`;
     case 'radn': return `${a.coef != null && a.coef !== 1 ? a.coef : ''}${rad(a.idx || 2, a.rad)}`;
     case 'racMono': case 'racConj': return item.sol || null;
+    case 'valor': return a.sol || null;
     case 'medida': return `${String(a.val).replace('.', ',')} ${a.unidad}`;
     default: return null;
   }
@@ -1405,6 +1533,18 @@ export default function PotenciasRaices({ onExit }) {
                   onMouseLeave={(e) => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = 'none'; }}>
                   {renderMath(t.f, isMobile)}
                   <span style={{ position: 'absolute', top: 6, right: 8, fontSize: '0.68rem', fontWeight: 700, color: '#8b5cf6', background: '#ede9fe', borderRadius: 20, padding: '2px 8px' }}>🎬 ¿Por qué?</span>
+                </div>
+              ))}
+            </div>
+            <h3 style={{ color: '#d97706', marginTop: 28 }}>Logaritmos <span style={{ fontSize: '0.8rem', fontWeight: 400, color: '#64748b' }}>— el logaritmo es un exponente; pulsa una tarjeta para ver <b>por qué</b> 🎬</span></h3>
+            <div style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fit, minmax(${isMobile ? '220px' : '300px'}, 1fr))`, gap: '16px' }}>
+              {TEORIA_LOGARITMOS.map((t, i) => (
+                <div key={i} onClick={() => setExplica(t.k)}
+                  style={{ position: 'relative', padding: '22px 18px 18px', backgroundColor: '#fffbeb', borderLeft: '5px solid #d97706', borderRadius: '0 12px 12px 0', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'transform 0.12s, box-shadow 0.12s', overflowX: 'auto' }}
+                  onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 6px 16px rgba(217,119,6,0.18)'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = 'none'; }}>
+                  {renderMath(t.f, isMobile)}
+                  <span style={{ position: 'absolute', top: 6, right: 8, fontSize: '0.68rem', fontWeight: 700, color: '#d97706', background: '#fef3c7', borderRadius: 20, padding: '2px 8px' }}>🎬 ¿Por qué?</span>
                 </div>
               ))}
             </div>

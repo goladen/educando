@@ -38,6 +38,8 @@ export const CONFIG_INICIAL = {
     centro: '', linea2: '',
     origen: 'propia',         // 'propia' | id de la comunidad
     origenNombre: '',
+    origenCab: null,          // uid del miembro cuya cabecera se usa (null = la del centro, en ajustes)
+    origenAutor: '',
     // Parte personal (de cada profe)
     tipoExamen: 'Examen', curso: '', fecha: '', asignatura: '',
     campos: { nombre: true, curso: true, fecha: true, tipo: true, nota: true },
@@ -101,6 +103,8 @@ export function useCabeceraGuardada() {
 // ─── Firestore ──────────────────────────────────────────────────────────────
 const PARTE_CENTRO = ['logo', 'logoW', 'logoH', 'modo', 'centro', 'linea2'];
 export const parteCentro = (c) => Object.fromEntries(PARTE_CENTRO.map((k) => [k, c?.[k] ?? CONFIG_INICIAL[k]]));
+// Cómo se ve una cabecera compartida: solo el sello/centro y los campos para rellenar, vacíos (sin título, curso ni fecha de nadie)
+export const cabeceraEnBlanco = (c) => ({ ...CONFIG_INICIAL, ...parteCentro(c), tipoExamen: '', curso: '', fecha: '', asignatura: '', campos: { ...CONFIG_INICIAL.campos } });
 
 async function fs() {
     const [{ db }, m] = await Promise.all([import('../firebase'), import('firebase/firestore')]);
@@ -121,7 +125,10 @@ export async function sincronizarCabecera() {
     }
     if (cfg && cfg.origen && cfg.origen !== 'propia') {
         try {
-            const s = await getDoc(doc(db, 'comunidades', cfg.origen, 'ajustes', 'cabeceraPdf'));
+            // origenCab: uid del miembro cuya cabecera se usa (comunidades/{id}/cabeceras/{uid}); sin él, la «del centro» (ajustes)
+            const s = await getDoc(cfg.origenCab
+                ? doc(db, 'comunidades', cfg.origen, 'cabeceras', cfg.origenCab)
+                : doc(db, 'comunidades', cfg.origen, 'ajustes', 'cabeceraPdf'));
             if (s.exists()) cfg = { ...cfg, ...parteCentro(s.data()) };
         } catch (e) { console.warn('[cabeceraPdf] cabecera de la comunidad', e); }
     }
@@ -140,6 +147,8 @@ export async function guardarCabecera(cfg) {
     delete nube.uid;
     if (nube.origen !== 'propia') { nube.logo = null; }
     await setDoc(doc(db, 'users', user.uid), { cabeceraPdf: nube }, { merge: true });
+    // La cabecera propia pertenece también a las comunidades del profe: los demás miembros la pueden elegir
+    if (limpio.origen === 'propia') publicarMiCabecera(limpio).catch((e) => console.warn('[cabeceraPdf] comunidades', e));
     return limpio;
 }
 
@@ -157,7 +166,8 @@ export async function misComunidades() {
             if (s.exists()) cabecera = s.data();
         } catch { /* sin permiso o sin cabecera */ }
         const editor = c.creadorUid === user.uid || !(c.lectores || []).includes(user.uid);
-        return { id: d.id, nombre: c.nombre || 'Comunidad', editor, cabecera };
+        const cabeceras = await cabecerasDeComunidad(d.id, c.miembros || [], cabecera);
+        return { id: d.id, nombre: c.nombre || 'Comunidad', editor, cabecera, cabeceras };
     }));
 }
 
@@ -171,6 +181,63 @@ export async function compartirConComunidad(comId, cfg) {
         autorNombre: user.displayName || '',
         actualizado: serverTimestamp(),
     });
+}
+
+// ─── Cabeceras de los miembros: comunidades/{id}/cabeceras/{uid} ───────────────
+const KEYS_PUBLICAS = ['logo', 'logoW', 'logoH', 'modo', 'centro', 'linea2', 'autorUid', 'autorNombre', 'actualizado'];
+const mismaParte = (a, b) => PARTE_CENTRO.every((k) => (a?.[k] ?? CONFIG_INICIAL[k]) === (b?.[k] ?? CONFIG_INICIAL[k]));
+
+/** Todas las cabeceras de una comunidad: la «del centro» (ajustes) y las de cada miembro actual. */
+export async function cabecerasDeComunidad(comId, miembros = null, delCentro = undefined) {
+    const { db, collection, getDocs, doc, getDoc } = await fs();
+    const lista = [];
+    try {
+        let c = delCentro;
+        if (c === undefined) { const s = await getDoc(doc(db, 'comunidades', comId, 'ajustes', 'cabeceraPdf')); c = s.exists() ? s.data() : null; }
+        if (c) lista.push({ id: 'centro', origenCab: null, delCentro: true, autorUid: c.autorUid || '', autorNombre: c.autorNombre || '', ...parteCentro(c) });
+    } catch { /* sin permiso */ }
+    try {
+        const snap = await getDocs(collection(db, 'comunidades', comId, 'cabeceras'));
+        snap.docs.forEach((d) => {
+            if (miembros && !miembros.includes(d.id)) return; // ya no es miembro
+            const x = d.data();
+            if (!tieneContenido(x)) return;
+            lista.push({ id: d.id, origenCab: d.id, delCentro: false, autorUid: d.id, autorNombre: x.autorNombre || '', actualizado: x.actualizado || null, ...parteCentro(x) });
+        });
+    } catch (e) { console.warn('[cabeceraPdf] cabeceras de la comunidad', e); }
+    return lista;
+}
+
+/** Publica (o actualiza) mi cabecera propia en mis comunidades; si la dejé vacía, la quita. comIds: solo en esas. */
+export async function publicarMiCabecera(cfg, comIds = null) {
+    const user = auth.currentUser;
+    if (!user || !cfg || cfg.origen !== 'propia') return;
+    const { db, collection, query, where, getDocs, doc, getDoc, setDoc, deleteDoc, serverTimestamp } = await fs();
+    let ids = comIds;
+    if (!ids) {
+        const snap = await getDocs(query(collection(db, 'comunidades'), where('miembros', 'array-contains', user.uid)));
+        ids = snap.docs.map((d) => d.id);
+    }
+    const lleno = tieneContenido(cfg);
+    await Promise.all(ids.map(async (id) => {
+        try {
+            const ref = doc(db, 'comunidades', id, 'cabeceras', user.uid);
+            const s = await getDoc(ref);
+            if (!lleno) { if (s.exists()) await deleteDoc(ref); return; }
+            if (s.exists() && mismaParte(s.data(), cfg) && s.data().autorNombre === (user.displayName || '')) return; // sin cambios: no se reescribe la imagen
+            const datos = { ...parteCentro(cfg), autorUid: user.uid, autorNombre: user.displayName || '', actualizado: serverTimestamp() };
+            await setDoc(ref, Object.fromEntries(Object.entries(datos).filter(([k]) => KEYS_PUBLICAS.includes(k))));
+        } catch (e) { console.warn('[cabeceraPdf] publicar en', id, e); }
+    }));
+}
+
+/** Usar en mis PDF la cabecera de un miembro (o la del centro) de una comunidad. */
+export async function usarCabeceraDe(com, cab) {
+    const actual = cabeceraGuardada() || leerCabecera() || { ...CONFIG_INICIAL };
+    if (cab.autorUid && cab.autorUid === auth.currentUser?.uid && !cab.delCentro) {
+        return guardarCabecera({ ...actual, ...parteCentro(cab), origen: 'propia', origenNombre: '', origenCab: null, origenAutor: '', activa: true });
+    }
+    return guardarCabecera({ ...actual, ...parteCentro(cab), origen: com.id, origenNombre: com.nombre || '', origenCab: cab.origenCab || null, origenAutor: cab.autorNombre || '', activa: true });
 }
 
 // ─── Imagen del sello: se reduce en el navegador (Firestore admite 1 MB por documento) ──
@@ -245,9 +312,24 @@ export function dibujarCabeceraPdf(pdf, { x, y, ancho, cfg, texto = (s) => Strin
     const hayCentro = c.modo !== 'banda' && (c.centro || c.linea2);
     const hayTipo = campos.tipo && c.tipoExamen;
     const alin = c.alinTipo || 'derecha';          // dónde va el tipo de examen: izquierda | centro | derecha
-    const hTitulo = alin === 'centro'
-        ? (hayCentro ? (c.centro && c.linea2 ? 10 : 6.5) : 0) + (hayTipo ? 9 : 0) + (hayCentro || hayTipo ? 1.5 : 0)
-        : (hayCentro || hayTipo ? 11 : 0);
+    const xi = x + (conSello ? 30 : 0) + 3;
+    const xf = x + ancho - (campos.nota ? 24 : 0) - 3;
+    // Título (tipo de examen): siempre completo; si no cabe en una línea, en varias
+    const t = hayTipo ? texto(c.tipoExamen).toUpperCase() : '';
+    fuente('bold', 11, color);
+    const lineasT = hayTipo ? pdf.splitTextToSize(t, xf - xi - 6) : [];
+    const tw = hayTipo ? Math.min(Math.max(...lineasT.map((l) => pdf.getTextWidth(l))) + 6, xf - xi) : 0;
+    const hT = hayTipo ? 7 + (lineasT.length - 1) * 4.8 : 0;
+    // Nombre del centro: si no cabe al lado del título, baja a la línea de debajo
+    const hCentro = hayCentro ? (c.centro && c.linea2 ? 10 : 6.5) : 0;
+    fuente('bold', 10.5, color);
+    let wCentro = c.centro ? pdf.getTextWidth(texto(c.centro)) : 0;
+    fuente('normal', 8.5);
+    if (c.linea2) wCentro = Math.max(wCentro, pdf.getTextWidth(texto(c.linea2)));
+    const apilar = alin !== 'centro' && hayCentro && hayTipo && wCentro > xf - xi - tw - 4;
+    const hTitulo = alin === 'centro' || apilar
+        ? hCentro + (hayTipo ? hT + 2 : 0) + (hayCentro || hayTipo ? 1.5 : 0)
+        : (hayCentro || hayTipo ? Math.max(11, hT + 4) : 0);
     const hFilas = filas.length * 8;
     const alto = Math.max(conSello ? 26 : 0, hTitulo + hFilas + 3);
     const anchoSello = conSello ? 30 : 0;
@@ -270,18 +352,13 @@ export function dibujarCabeceraPdf(pdf, { x, y, ancho, cfg, texto = (s) => Strin
         pdf.text('CALIFICACIÓN', xn + anchoNota / 2, y0 + 4.5, { align: 'center' });
     }
 
-    const xi = x + anchoSello + 3;
-    const xf = x + ancho - anchoNota - 3;
     let yy = y0;
     if (hTitulo) {
-        const t = hayTipo ? texto(c.tipoExamen).toUpperCase() : '';
-        fuente('bold', 11, color);
-        const tw = hayTipo ? Math.min(pdf.getTextWidth(t) + 6, alin === 'centro' ? xf - xi : 70) : 0;
         const cajaTipo = (xc, yc) => {
             fuente('bold', 11, color);
             pdf.setFillColor(241, 245, 249);
-            pdf.roundedRect(xc, yc, tw, 7, 1.5, 1.5, 'F');
-            pdf.text(pdf.splitTextToSize(t, tw - 2)[0], xc + tw / 2, yc + 4.9, { align: 'center' });
+            pdf.roundedRect(xc, yc, tw, hT, 1.5, 1.5, 'F');
+            lineasT.forEach((l, i) => pdf.text(l, xc + tw / 2, yc + 4.9 + i * 4.8, { align: 'center' }));
         };
         const textoCentro = (xt, yt, anchoTxt, align) => {
             const op = align === 'left' ? undefined : { align };
@@ -292,15 +369,22 @@ export function dibujarCabeceraPdf(pdf, { x, y, ancho, cfg, texto = (s) => Strin
         };
         if (alin === 'centro') {
             let yc = yy;
-            if (hayCentro) { textoCentro((xi + xf) / 2, yc, xf - xi, 'center'); yc += c.centro && c.linea2 ? 10 : 6.5; }
+            if (hayCentro) { textoCentro((xi + xf) / 2, yc, xf - xi, 'center'); yc += hCentro; }
             if (hayTipo) cajaTipo((xi + xf - tw) / 2, yc + 1);
+        } else if (apilar) {
+            // Título arriba en su lado y el centro debajo, a todo lo ancho
+            cajaTipo(alin === 'izquierda' ? xi : xf - tw, yy + 1.5);
+            const yc = yy + hT + 2;
+            if (alin === 'izquierda') textoCentro(xf, yc, xf - xi, 'right');
+            else textoCentro(xi, yc, xf - xi, 'left');
         } else {
             const anchoTxt = xf - xi - (hayTipo ? tw + 4 : 0);
+            const yt = yy + (Math.max(11, hT + 4) - 11) / 2;
             if (alin === 'izquierda') {
                 if (hayTipo) cajaTipo(xi, yy + 2);
-                if (hayCentro) textoCentro(xf, yy, anchoTxt, 'right');
+                if (hayCentro) textoCentro(xf, yt, anchoTxt, 'right');
             } else {
-                if (hayCentro) textoCentro(xi, yy, anchoTxt, 'left');
+                if (hayCentro) textoCentro(xi, yt, anchoTxt, 'left');
                 if (hayTipo) cajaTipo(xf - tw, yy + 2);
             }
         }

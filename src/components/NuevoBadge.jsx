@@ -12,6 +12,7 @@ export const NUEVOS = {
     ESQUI: '2026-12-11',
     VISOR_3D: '2026-12-04', // ahora «Visor 3D y Mi cole» (portada conjunta /aula3d)
     TEMAS: '2026-12-02', // botón «🎯 Por temas» de la portada
+    PRUEBAS_OFICIALES: '2026-12-18',
     TRIGONOMETRIA: '2026-12-02',
     BINGO: '2026-11-30',
     PHISHING: '2026-11-26',

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { auth } from '../firebase';
 import CabeceraHtml from './CabeceraHtml';
 import {
-    CAMPOS, CONFIG_INICIAL, TIPOS_SUGERIDOS, leerCabecera, sincronizarCabecera, guardarCabecera,
+    CAMPOS, CONFIG_INICIAL, TIPOS_SUGERIDOS, cabeceraEnBlanco, leerCabecera, sincronizarCabecera, guardarCabecera,
     misComunidades, compartirConComunidad, prepararLogo, parteCentro,
 } from './cabeceraPdf';
 
@@ -41,7 +41,7 @@ export default function EditorCabecera({ onClose }) {
     }, [user]);
 
     const cambiar = (p) => setCfg((c) => ({ ...c, ...p }));
-    const cambiarCentro = (p) => setCfg((c) => ({ ...c, ...p, origen: 'propia', origenNombre: '' }));
+    const cambiarCentro = (p) => setCfg((c) => ({ ...c, ...p, origen: 'propia', origenNombre: '', origenCab: null, origenAutor: '' }));
 
     const subir = async (e) => {
         const f = e.target.files?.[0];
@@ -58,9 +58,12 @@ export default function EditorCabecera({ onClose }) {
         setOcupado(false);
     };
 
-    const usarDeComunidad = (com) => {
-        cambiar({ ...parteCentro(com.cabecera), origen: com.id, origenNombre: com.nombre, activa: true });
-        setEstado(`Usando la cabecera de «${com.nombre}». Pulsa Guardar.`);
+    const usarCab = (com, cab) => {
+        const mia = !cab.delCentro && cab.autorUid === user.uid;
+        cambiar({ ...parteCentro(cab), activa: true, ...(mia
+            ? { origen: 'propia', origenNombre: '', origenCab: null, origenAutor: '' }
+            : { origen: com.id, origenNombre: com.nombre, origenCab: cab.origenCab || null, origenAutor: cab.autorNombre || '' }) });
+        setEstado(mia ? 'Vuelves a usar tu cabecera. Pulsa Guardar.' : `Usando la cabecera de ${cab.delCentro ? 'el centro' : (cab.autorNombre || 'un miembro')} («${com.nombre}»). Pulsa Guardar.`);
     };
 
     const compartir = async (com) => {
@@ -68,10 +71,8 @@ export default function EditorCabecera({ onClose }) {
         setOcupado(true); setEstado('');
         try {
             await compartirConComunidad(com.id, cfg);
-            const nuevo = { ...cfg, origen: com.id, origenNombre: com.nombre };
-            setCfg(nuevo);
-            await guardarCabecera(nuevo);
-            setComunidades((l) => l.map((x) => (x.id === com.id ? { ...x, cabecera: parteCentro(cfg) } : x)));
+            await guardarCabecera(cfg); // sigue siendo la tuya (y se comparte también como tuya)
+            setComunidades((l) => l.map((x) => (x.id === com.id ? { ...x, cabecera: parteCentro(cfg), cabeceras: [{ id: 'centro', origenCab: null, delCentro: true, autorUid: user.uid, autorNombre: user.displayName || '', ...parteCentro(cfg) }, ...(x.cabeceras || []).filter((c) => !c.delCentro)] } : x)));
             setEstado(`✅ Compartida con «${com.nombre}»: los demás miembros ya pueden usarla.`);
         } catch (e) {
             setEstado('⚠️ No se pudo compartir: ' + (e.code === 'permission-denied' ? 'no tienes permiso de edición en esa comunidad.' : e.message));
@@ -106,20 +107,35 @@ export default function EditorCabecera({ onClose }) {
                         : <div style={{ color: '#94a3b8', fontSize: '0.85rem', textAlign: 'center', padding: 14 }}>Sube el sello del centro o escribe su nombre para ver la cabecera.</div>}
                 </div>
 
-                {/* Comunidades */}
+                {/* Comunidades: la cabecera de cada miembro pertenece también a la comunidad y se puede elegir */}
                 {comunidades.length > 0 && (
                     <>
-                        <div style={S.et}>🏫 Cabecera de mi comunidad</div>
+                        <div style={S.et}>🏫 Cabeceras de mis comunidades</div>
                         {comunidades.map((com) => (
-                            <div key={com.id} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '8px 10px', borderRadius: 10, background: cfg.origen === com.id ? '#eff6ff' : '#f8fafc', border: `1px solid ${cfg.origen === com.id ? '#93c5fd' : '#e2e8f0'}`, marginBottom: 6 }}>
-                                <b style={{ flex: 1, minWidth: 140, color: '#1e293b', fontSize: '0.88rem' }}>
-                                    {com.nombre}
-                                    <span style={{ display: 'block', fontWeight: 600, color: '#64748b', fontSize: '0.74rem' }}>
-                                        {com.cabecera ? (cfg.origen === com.id ? '✔ Estás usando su cabecera' : 'Tiene cabecera del centro') : 'Aún no tiene cabecera'}
-                                    </span>
-                                </b>
-                                {com.cabecera && cfg.origen !== com.id && <button onClick={() => usarDeComunidad(com)} disabled={ocupado} style={S.btn(AZUL, false)}>Usar esta</button>}
-                                {com.editor && <button onClick={() => compartir(com)} disabled={ocupado} style={S.btn('#0f766e', false)}>{com.cabecera ? 'Sustituir por la mía' : 'Compartir la mía'}</button>}
+                            <div key={com.id} style={{ padding: '8px 10px', borderRadius: 10, background: cfg.origen === com.id ? '#eff6ff' : '#f8fafc', border: `1px solid ${cfg.origen === com.id ? '#93c5fd' : '#e2e8f0'}`, marginBottom: 8 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                                    <b style={{ flex: 1, minWidth: 140, color: '#1e293b', fontSize: '0.88rem' }}>
+                                        {com.nombre}
+                                        <span style={{ display: 'block', fontWeight: 600, color: '#64748b', fontSize: '0.74rem' }}>
+                                            {(com.cabeceras || []).length ? `${com.cabeceras.length} cabecera${com.cabeceras.length === 1 ? '' : 's'} para elegir · la tuya se comparte sola al guardarla` : 'Aún no hay cabeceras: la tuya se compartirá sola al guardarla'}
+                                        </span>
+                                    </b>
+                                    {com.editor && <button onClick={() => compartir(com)} disabled={ocupado} style={S.btn('#0f766e', false)} title="La que sale primero, como cabecera oficial del centro">{com.cabecera ? 'Poner la mía como la del centro' : 'Marcar la mía como la del centro'}</button>}
+                                </div>
+                                {(com.cabeceras || []).map((cab) => {
+                                    const mia = !cab.delCentro && cab.autorUid === user.uid;
+                                    const enUso = mia ? cfg.origen === 'propia' : (cfg.origen === com.id && (cfg.origenCab || null) === (cab.origenCab || null));
+                                    return (
+                                        <div key={cab.id} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 8, padding: 8, borderRadius: 8, background: 'white', border: `2px solid ${enUso ? AZUL : '#e2e8f0'}` }}>
+                                            <div style={{ flex: '1 1 300px', minWidth: 0, overflow: 'hidden' }}><CabeceraHtml cfg={cabeceraEnBlanco(cab)} escala={0.5} /></div>
+                                            <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-end' }}>
+                                                <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#475569' }}>{cab.delCentro ? '⭐ Del centro' : mia ? '👤 La tuya' : `👤 ${cab.autorNombre || 'Un miembro'}`}</span>
+                                                {enUso ? <span style={{ fontSize: '0.78rem', fontWeight: 800, color: AZUL }}>✔ En uso</span>
+                                                    : <button onClick={() => usarCab(com, cab)} disabled={ocupado} style={S.btn(AZUL, false)}>Usar esta</button>}
+                                            </div>
+                                        </div>
+                                    );
+                                })}
                             </div>
                         ))}
                     </>

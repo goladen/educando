@@ -339,7 +339,7 @@ export async function descargarGuiaEscapeCole({ frase = FRASE, palabra, sorpresa
     titulo('2. Cómo se juega');
     lista([
         'Se juega con toda la clase delante del monitor o la pizarra digital. Un alumno maneja y todos resuelven.',
-        'Moverse: W A S D o las flechas. Q y E (o arrastrar con el ratón) para girar la vista. En pantalla táctil aparece un joystick.',
+        'Moverse: W A S D o las flechas. Q y E (o arrastrar con el ratón) para girar la vista. En pantalla táctil (o en el monitor interactivo) aparece un joystick abajo a la izquierda; si no sale, pulsad el botón "Joystick".',
         'Escaleras: se suben andando. Se empieza en el vestíbulo de la planta baja.',
         'Abrir una clase: pulsar (clic) en la puerta con candado. Se abre su reto; se puede salir y volver cuando se quiera, pero en los retos de preguntas se pierden las estrellas conseguidas.',
         'Al resolver el reto se abre la puerta. Hay que entrar en la clase y pulsar el regalo que hay junto a la pizarra: sale la sorpresa y su pregunta o acertijo (un solo intento). Después sale la letra, se acierte o no.',

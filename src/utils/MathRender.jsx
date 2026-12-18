@@ -2,7 +2,7 @@ import React from 'react';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Render matemático compartido (app Potencias y Raíces + fichas imprimibles)
-//  Notación: FRAC(num,den) · SQRT(x) · ROOT(n,x) · a^{exp} · * → ·
+//  Notación: FRAC(num,den) · SQRT(x) · ROOT(n,x) · LOG(b¦x) · a^{exp} · * → ·
 //  Fracción con barra larga y radical con el símbolo estirado a la altura del
 //  radicando y el vínculo cubriéndolo entero (también en el PDF, vía html2canvas).
 // ─────────────────────────────────────────────────────────────────────────────
@@ -69,6 +69,18 @@ function renderNodes(str, isMobile, kp = 'm') {
     } else if (str.startsWith('SQRT(', i)) {
       flush(); const close = findMatch(str, i + 4); const inner = str.slice(i + 5, close);
       out.push(<Radical key={`${kp}rd${k++}`}>{renderNodes(inner, isMobile, `${kp}r${k}`)}</Radical>);
+      i = close + 1;
+    } else if (str.startsWith('LOG(', i)) {
+      // LOG(base¦argumento): log con la base en subíndice; sin base = logaritmo decimal
+      flush(); const close = findMatch(str, i + 3); const inner = str.slice(i + 4, close);
+      const [base, arg] = splitTopComma(inner);
+      out.push(
+        <span key={`${kp}lg${k++}`} style={{ whiteSpace: 'nowrap' }}>
+          <span style={{ fontStyle: 'normal' }}>log</span>
+          {base && <sub style={{ fontSize: '0.62em', lineHeight: 0, verticalAlign: '-0.45em' }}>{renderNodes(base, isMobile, `${kp}lb${k}`)}</sub>}
+          <span style={{ marginLeft: '0.18em' }}>{renderNodes(arg, isMobile, `${kp}la${k}`)}</span>
+        </span>,
+      );
       i = close + 1;
     } else if (str.startsWith('ROOT(', i)) {
       flush(); const close = findMatch(str, i + 4); const inner = str.slice(i + 5, close);

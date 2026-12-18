@@ -2,6 +2,7 @@ import { validarNombre } from './utils/filtroNombres';
 import { useState, useEffect, useRef, memo } from 'react';
 import { db } from './firebase';
 import { factorLetra } from './utils/encajeTexto';
+import { VozContext, useModoVoz, leerModoVoz, SelectorModoRespuesta, BotonVoz } from './components/RespuestaVoz';
 import { doc, getDoc, addDoc, updateDoc, increment, collection } from 'firebase/firestore';
 import confetti from 'canvas-confetti';
 
@@ -52,6 +53,7 @@ export default function PiLiveSolo({ recurso, usuario, alTerminar }) {
     const [fallos, setFallos] = useState(0);
     const [nombreInvitado, setNombreInvitado] = useState('');
     const [guardando, setGuardando] = useState(false);
+    const [modoVoz, setModoVoz] = useState(leerModoVoz);
     const esInvitado = !usuario || !usuario.email;
     const esPro = recurso?.tipo === 'PRO';
 
@@ -75,11 +77,12 @@ export default function PiLiveSolo({ recurso, usuario, alTerminar }) {
         setGuardando(false);
     };
 
-    if (fase === 'SETUP') return <PantallaSetup recurso={recurso} esPro={esPro} esInvitado={esInvitado} nombreInvitado={nombreInvitado} setNombreInvitado={setNombreInvitado} onStart={() => setFase('COUNTDOWN')} onExit={alTerminar} />;
+    if (fase === 'SETUP') return <PantallaSetup recurso={recurso} esPro={esPro} esInvitado={esInvitado} nombreInvitado={nombreInvitado} setNombreInvitado={setNombreInvitado} modoVoz={modoVoz} setModoVoz={setModoVoz} onStart={() => setFase('COUNTDOWN')} onExit={alTerminar} />;
     if (fase === 'COUNTDOWN') return <PantallaCuentaAtras playSound={playSound} onFinished={() => { incrementarPlayCount(); setFase('JUEGO'); }} />;
     if (fase === 'FIN') return <PantallaFin puntuacion={puntuacion} aciertos={aciertos} fallos={fallos} recurso={recurso} guardarRanking={guardarRanking} guardando={guardando} esInvitado={esInvitado} alTerminar={alTerminar} playSound={playSound} />;
 
     return (
+        <VozContext.Provider value={modoVoz}>
         <EngineLocal
             recurso={recurso}
             esPro={esPro}
@@ -90,6 +93,7 @@ export default function PiLiveSolo({ recurso, usuario, alTerminar }) {
             onExit={alTerminar}
             playSound={playSound}
         />
+        </VozContext.Provider>
     );
 }
 
@@ -374,6 +378,8 @@ function MusicalQuestionLocal({ pregunta, recurso, playSound, onResultadoBlanco,
 
 // --- VISUALIZADOR DE PREGUNTA (copia de ThinkHootGame.jsx) ---
 const QuestionDisplay = memo(function QuestionDisplay({ data, onAnswer, disabled, feedback, isHostView, showAnswer, blancoActual }) {
+    const modoVoz = useModoVoz();
+    const porVoz = modoVoz.activo && !isHostView;
     const [orden, setOrden] = useState([]);
     const [texto, setTexto] = useState('');
     const [slots, setSlots] = useState([]);
@@ -503,14 +509,19 @@ const QuestionDisplay = memo(function QuestionDisplay({ data, onAnswer, disabled
                 <div className="completar-wrapper">
                     <div className="completar-box">
                         <div className="bloque-azul">{parseText(data.bloques?.[0])}</div>
-                        <input value={texto} onChange={e => setTexto(e.target.value)} className="input-hueco-amarillo" disabled={disabled} />
+                        {porVoz ? <span className="input-hueco-amarillo" style={{ display: 'inline-block' }}>🎤 ___</span>
+                            : <input value={texto} onChange={e => setTexto(e.target.value)} className="input-hueco-amarillo" disabled={disabled} />}
                         <div className="bloque-azul">{parseText(data.bloques?.[2])}</div>
                     </div>
-                    <button className="btn-confirmar-amarillo" onClick={responderCompletar} disabled={disabled}>ENVIAR</button>
+                    {porVoz ? <BotonVoz key={data.q || data.pregunta} idioma={modoVoz.idioma} respuestaCorrecta={data.bloques?.[1]} disabled={disabled} onRespuesta={(t) => onAnswer(clean(t) === clean(data.bloques?.[1]))} />
+                        : <button className="btn-confirmar-amarillo" onClick={responderCompletar} disabled={disabled}>ENVIAR</button>}
                 </div>
             )}
 
-            {isShortAnswer && (
+            {isShortAnswer && porVoz && (
+                <BotonVoz key={data.q || data.pregunta} idioma={modoVoz.idioma} respuestaCorrecta={data.a || data.respuesta} disabled={disabled} onRespuesta={(t) => onAnswer(clean(t) === clean(data.a || data.respuesta))} />
+            )}
+            {isShortAnswer && !porVoz && (
                 <div className="short-answer-ruleta">
                     <input placeholder="Escribe tu respuesta..." value={texto} onChange={e => setTexto(e.target.value)} disabled={disabled} onKeyDown={(e) => { if (e.key === 'Enter') onAnswer(clean(texto) === clean(data.a || data.respuesta)); }} />
                     <button onClick={() => onAnswer(clean(texto) === clean(data.a || data.respuesta))} disabled={disabled}>ENVIAR</button>
@@ -613,7 +624,7 @@ function DrawingPad({ onSend, disabled }) {
 }
 
 // --- PANTALLAS ---
-function PantallaSetup({ recurso, esPro, esInvitado, nombreInvitado, setNombreInvitado, onStart, onExit }) {
+function PantallaSetup({ recurso, esPro, esInvitado, nombreInvitado, setNombreInvitado, modoVoz, setModoVoz, onStart, onExit }) {
     return (
         <div className="card-menu">
             <h1>PiLive Solo</h1>
@@ -624,6 +635,7 @@ function PantallaSetup({ recurso, esPro, esInvitado, nombreInvitado, setNombreIn
                     <input value={nombreInvitado} onChange={e => setNombreInvitado(e.target.value)} placeholder="Tu nombre..." style={{ padding: 10, width: '80%', borderRadius: 5, textAlign: 'center' }} />
                 </div>
             )}
+            {modoVoz && <SelectorModoRespuesta valor={modoVoz} onChange={setModoVoz} />}
             <button className="btn-success" onClick={() => { if (esInvitado && !nombreInvitado) return alert("Nombre requerido"); onStart(); }}>JUGAR</button>
             <button className="btn-back" onClick={onExit}>Volver</button>
             <EstilosComunes />

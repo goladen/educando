@@ -2,7 +2,7 @@
 // Lo usan la vista del profesor/práctica (PruebasDiagnostico) y la del alumno por enlace (DiagnosticoAlumno).
 import React, { useState, useEffect } from 'react';
 
-export const LETRAS = ['A', 'B', 'C', 'D'];
+export const LETRAS = ['A', 'B', 'C', 'D', 'E'];
 export const TINTA = '#1f2937';
 export const btn = (bg, color = 'white', extra = {}) => ({
     background: bg, color, border: 'none', borderRadius: 10, padding: '9px 14px', fontWeight: 700,

@@ -203,6 +203,13 @@ export const GAMES = [
     nivel: 'Primaria, Secundaria y Bachillerato', materia: 'Todas las materias',
   },
   {
+    slug: 'pruebas', emoji: '📑', color: '#0f766e',
+    h1: 'Pruebas oficiales: diagnóstico, PISA y PAU para practicar e imprimir',
+    title: 'Pruebas de diagnóstico, PISA y PAU resueltas para practicar | PiKT',
+    desc: 'Pruebas de evaluación de diagnóstico de 4.º de Primaria y 2.º de ESO, ítems liberados de PISA y exámenes de la PAU de Aragón: practica con soluciones paso a paso, comparte partes con tus alumnos e imprímelas en PDF.',
+    nivel: 'Primaria, Secundaria y Bachillerato', materia: 'Matemáticas, Lengua y materias de la PAU',
+  },
+  {
     slug: 'comic', emoji: '💬', color: '#e84393',
     h1: 'Creador de cómics para clase',
     title: 'Creador de cómics online para clase, gratis | PiKT',

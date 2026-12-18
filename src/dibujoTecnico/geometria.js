@@ -283,6 +283,52 @@ export function buscarApoyo(kind, pose, otros, tol) {
     return { pose: p2, u: mejor.uB, n: nFuera, bordeA: mejor.eA.i, oKey: mejor.oKey, fijo: mejor.fijo };
 }
 
+/**
+ * Contacto actual (borde con borde, ya pegados) entre la pieza y otra visible.
+ * → { bordeA, oKey, u (dirección del borde de apoyo), n (hacia la pieza), M (centro del tramo común) } | null
+ */
+export function contactoActual(kind, pose, otros, tolD = 0.6) {
+    const cA = centroide(vertices(kind, pose));
+    let mejor = null;
+    for (const o of otros) {
+        for (const eB of bordes(o.kind, o.pose)) {
+            const lB = dist(eB.a, eB.b), uB = norm(sub(eB.b, eB.a)), nB = perp(uB);
+            for (const eA of bordes(kind, pose)) {
+                if (Math.abs(cross(norm(sub(eA.b, eA.a)), uB)) > 0.01) continue;
+                const d = Math.max(Math.abs(dot(sub(eA.a, eB.a), nB)), Math.abs(dot(sub(eA.b, eB.a), nB)));
+                if (d > tolD) continue;
+                const t1 = dot(sub(eA.a, eB.a), uB), t2 = dot(sub(eA.b, eB.a), uB);
+                const ini = Math.max(0, Math.min(t1, t2)), fin = Math.min(lB, Math.max(t1, t2));
+                if (fin - ini < 5) continue;
+                if (!mejor || d < mejor.d) {
+                    const n = mul(nB, Math.sign(dot(sub(cA, eB.a), nB)) || 1);
+                    mejor = { d, bordeA: eA.i, oKey: o.key, u: uB, n, M: add(eB.a, mul(uB, (ini + fin) / 2)) };
+                }
+            }
+        }
+    }
+    return mejor;
+}
+
+/**
+ * Darle la vuelta a la pieza SIN separarla de la regla en la que se apoya (como se hace
+ * con el cartabón para trazar la inclinación contraria): simetría respecto a la
+ * perpendicular al borde de apoyo por el centro del contacto. Sigue pegada por el mismo borde.
+ */
+export function voltearApoyada(pose, c) {
+    const fi = angulo(perp(c.u));                 // dirección del espejo
+    const P = sub(pose, c.M);
+    const Pr = sub(P, mul(c.u, 2 * dot(P, c.u)));
+    return { ...pose, x: c.M.x + Pr.x, y: c.M.y + Pr.y, ang: envolver(2 * fi - pose.ang), flip: !pose.flip };
+}
+
+/** Apoyar otro borde de la pieza en la misma recta de contacto (mismo lado, centrado en M). */
+export function cambiarBordeApoyado(kind, pose, c, borde) {
+    const lado = Math.sign(cross(c.u, c.n)) || 1;
+    const p = colocar(kind, { flip: !!pose.flip, borde, Q: c.M, ang: angulo(c.u), lado });
+    return { ...pose, x: p.x, y: p.y, ang: p.ang };
+}
+
 /** Si un borde pasa muy cerca de un punto notable, lo desplaza para que pase justo por él. */
 export function imanBordePunto(kind, pose, notables, tol, saltarBorde = -1) {
     let mejor = null;

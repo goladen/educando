@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, lazy, Suspense } from 'react';
 import Tablero from './Tablero.jsx';
 import Teoria from './Teoria.jsx';
 import Retos, { Ejercicio, C } from './Retos.jsx';
 import { CONSTRUCCIONES } from './construcciones.js';
+
+const FichasConstrucciones = lazy(() => import('./FichasConstrucciones.jsx'));
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  📐 Dibujo técnico: tablero con escuadra, cartabón, regla y compás,
@@ -23,6 +25,13 @@ export default function DibujoTecnico({ onExit }) {
             <div style={{ position: 'fixed', inset: 0, zIndex: 9990, background: '#e2e8f0' }}>
                 <Tablero barraExtra={volver} />
             </div>
+        );
+    }
+    if (vista === 'fichas') {
+        return (
+            <Suspense fallback={null}>
+                <FichasConstrucciones onBack={() => setVista('inicio')} textoVolver="← Dibujo técnico" />
+            </Suspense>
         );
     }
     if (vista === 'guiado' && guiado) {
@@ -54,6 +63,7 @@ export default function DibujoTecnico({ onExit }) {
                             ['libre', '🖊️', 'Tablero libre', 'Dibuja lo que quieras con escuadra, cartabón, regla y compás. Apoya uno en otro y desliza.', '#0284c7'],
                             ['teoria', '📖', 'Aprende las construcciones', 'Paralelas, perpendiculares, mediatriz, bisectriz, dividir un segmento, circuncentro, baricentro, ortocentro e incentro, paso a paso.', '#16a34a'],
                             ['retos', '🏆', 'Retos', 'Figuras nuevas cada vez para construir tú. Se corrigen solos: los puntos tienen que salir de tus trazos.', '#7c3aed'],
+                            ['fichas', '🖨️', 'Fichas PDF', 'Construcciones para hacer en papel con tus instrumentos: datos a escala, nivel, definición y hoja de soluciones.', '#ea580c'],
                         ].map(([id, e, t, d, col]) => (
                             <button key={id} onClick={() => { setTeoriaId(null); setVista(id); }} style={{ textAlign: 'left', background: 'white', border: `2px solid ${col}33`, borderRadius: 22, padding: 22, cursor: 'pointer', boxShadow: '0 8px 24px rgba(15,23,42,0.08)', fontFamily: 'inherit' }}>
                                 <div style={{ fontSize: '2.8rem' }}>{e}</div>

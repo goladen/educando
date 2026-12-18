@@ -8,6 +8,7 @@ import {
     datosSimpRaiz, datosSumar, datosIndiceComun, datosComparar, datosRaizRaiz, datosRacionalizar,
 } from '../../utils/potenciasRadicales';
 import { rad as radM, potStr as potM } from '../../utils/MathRender';
+import { datosLogCalc, datosLogFrac, datosLogIncog, datosLogProp, datosLogConocidos } from '../../utils/logaritmos';
 
 const noCero = (a, b) => { let v; do { v = R(a, b); } while (v === 0); return v; };
 
@@ -41,9 +42,17 @@ const fracM = (n, d) => { const g = mcd(n, d) || 1, a = Math.abs(n) / g, b = d /
 const igualM = (a, b) => (a === b ? a : `${a} = ${b}`);
 const coefM = (c) => (c === 1 ? '' : c);
 const potTxt = (b, e) => `${b < 0 ? `(${N(b)})` : b}${sup(e)}`;
+// Logaritmo → apartado de ficha (texto + notación MathRender)
+const fichaLog = (d, etiqueta = null, conDato = false) => {
+    const igualYa = /=/.test(d.t);
+    const pre = conDato ? `Si ${d.datoT}: ` : '';
+    const preM = conDato ? `${d.dato}  ⟶  ` : '';
+    return { e: `${pre}${d.t}${igualYa ? '' : ' ='}`, s: d.st, m: `${preM}${d.m}${igualYa ? '' : ' ='}`, sm: d.sm,
+        r: [{ ...(etiqueta ? { etiqueta } : {}), tipo: 'frac', v: d.val, tol: d.tol || 1e-9, placeholder: d.tol ? '0,000' : 'a/b' }], pasos: d.pasos };
+};
 export const POTENCIAS = {
     id: 'potencias', nombre: 'Potencias y raíces', emoji: '🔺', color: '#d35400', etapas: ['primaria', 'eso'],
-    desc: 'Calcular potencias, propiedades, notación científica, raíces y radicales',
+    desc: 'Calcular potencias, propiedades, notación científica, raíces, radicales y logaritmos',
     tipos: {
         calcular: {
             label: 'Calcular potencias', titulo: 'Calcula las siguientes potencias.', cols: 3, alto: 40,
@@ -251,6 +260,31 @@ export const POTENCIAS = {
                     r: [radNum('Coeficiente', d.k), { etiqueta: 'Signo del paréntesis', tipo: 'opcion', v: op, opciones: ['+', '−'] }, radNum('Denominador', d.d)],
                     pasos: [`Multiplica por el conjugado: √${d.a} ${op} √${d.b}`, `Abajo: ${d.a} − ${d.b} = ${d.a - d.b}`] };
             },
+        },
+        // Logaritmos (generadores compartidos con la app: utils/logaritmos.js)
+        logCalc: {
+            label: '🪵 Logaritmos: calcular', titulo: 'Calcula los siguientes logaritmos (escribe el argumento como potencia de la base).', cols: 3, alto: 45, niveles: false,
+            gen: () => fichaLog(datosLogCalc()),
+        },
+        logFrac: {
+            label: '🪵 Logaritmos: exponentes fraccionarios', titulo: 'Calcula pasando las raíces a potencia o escribiendo base y argumento como potencias del mismo número (resultado en fracción).', cols: 2, alto: 55, niveles: false,
+            gen: () => fichaLog(datosLogFrac()),
+        },
+        logIncog: {
+            label: '🪵 Logaritmos: hallar la base o el argumento', titulo: 'Aplica la definición de logaritmo y halla x.', cols: 3, alto: 50, niveles: false,
+            gen: () => fichaLog(datosLogIncog(), 'x ='),
+        },
+        logProp: {
+            label: '🪵 Logaritmos: propiedades', titulo: 'Junta los logaritmos en uno solo aplicando las propiedades y calcula.', cols: 2, alto: 55, niveles: false,
+            gen: () => fichaLog(datosLogProp()),
+        },
+        logConocidos: {
+            label: '🪵 Logaritmos: sabiendo log 2 y log 3', titulo: 'Sabiendo que log 2 = 0,301 y log 3 = 0,477, calcula (3 decimales).', cols: 3, alto: 50, niveles: false,
+            gen: () => fichaLog(datosLogConocidos('decimal')),
+        },
+        logLetras: {
+            label: '🪵 Logaritmos: conocidos logₐ x y logₐ y', titulo: 'Con los datos de cada apartado, calcula aplicando las propiedades (entero o fracción).', cols: 2, alto: 70, niveles: false,
+            gen: () => fichaLog(datosLogConocidos('letras'), null, true),
         },
     },
 };

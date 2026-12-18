@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { crearCole } from './motorCole';
 import { montarInstituto } from './instituto';
-import Joystick from './Joystick';
+import Joystick, { useJoystickVisible, BotonJoystick } from './Joystick';
 import { RETOS, AULAS_ESCAPE, retoDeAula, letraDe, configEscape, configAlumnos, MINUTOS, VIDAS_GRINCH, ESTRELLA_MS, preguntaDeReto, preguntaSixSeven } from './retosEscapeCole';
 import { PreguntaRegalo } from './PreguntaRegalo';
 import EnviarFraseEscape from './EnviarFraseEscape';
@@ -42,7 +42,7 @@ export default function EscapeCole({ onExit }) {
     const regalos3d = useRef(null);
     const [reto, setReto] = useState(null), [ganada, setGanada] = useState(null), [aviso, setAviso] = useState('');
     const [verLetras, setVerLetras] = useState(true);
-    const [tactil] = useState(() => !!window.matchMedia?.('(any-pointer: coarse)').matches);
+    const [tactil, cambiarJoystick] = useJoystickVisible(); // también monitores interactivos que se anuncian como ratón
     const finRef = useRef(null);
     // ── Personalización y progreso con el código de profesor (?c=CÓDIGO) ──
     const [codigo, setCodigo] = useState(() => limpiarCodigo(new URLSearchParams(window.location.search).get('c')));
@@ -229,6 +229,7 @@ export default function EscapeCole({ onExit }) {
             )}
             {aviso && <div role="status" style={{ position: 'absolute', top: 120, left: '50%', transform: 'translateX(-50%)', zIndex: 12, background: '#fff7ed', color: '#7c2d12', border: '2px solid #fdba74', borderRadius: 12, padding: '10px 16px', fontWeight: 700, maxWidth: 'calc(100vw - 32px)' }}>{aviso}</div>}
             {tactil && fase === 'juego' && <Joystick alMover={(x, y) => motor.current?.joystick(x, y)} />}
+            {fase === 'juego' && <BotonJoystick ver={tactil} onCambiar={() => { motor.current?.joystick(0, 0); cambiarJoystick(); }} />}
             <Subtitulo texto={subtitulo} />
 
             {fase === 'portada' && (

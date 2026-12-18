@@ -904,13 +904,16 @@ function FichasApp({ motor, isMobile, onSalir, fichaPublicaId = null, nuevaInici
         try {
             const id = ficha.id || doc(collection(db, COLECCION)).id;
             const datos = { ...ficha, id };
+            const ahora = new Date();
             await setDoc(doc(db, COLECCION, id), {
                 // El documento se puede leer con el enlace público: no se guarda el correo
                 uid: user.uid, autor: user.displayName || 'Profesor/a',
-                ...camposDoc(datos), actualizada: new Date(),
+                ...camposDoc(datos), actualizada: ahora,
                 ...(ficha.id ? {} : { creada: new Date() }),
             }, { merge: true });
             setFicha(datos);
+            // Índice de fichas de mis comunidades (los miembros ven las fichas de sus compañeros)
+            import('./fichasComunidad').then((m) => m.indexarFicha(COLECCION, id, { autor: user.displayName || 'Profesor/a', ...camposDoc(datos), actualizada: ahora })).catch(() => {});
             avisar('✅ Ficha guardada en tu cuenta');
             if (!ficha.id) setEnlace({ id, titulo: datos.titulo, conSoluciones: datos.solucionesPublicas !== false }); // 1ª vez: ya tiene enlace público
             cargarFichas(); cargarGaleria();
@@ -929,7 +932,7 @@ function FichasApp({ motor, isMobile, onSalir, fichaPublicaId = null, nuevaInici
 
     const borrar = async (f) => {
         if (!window.confirm(`¿Eliminar la ficha «${f.titulo}»?`)) return;
-        try { await deleteDoc(doc(db, COLECCION, f.id)); cargarFichas(); cargarGaleria(); } catch (e) { setAviso('❌ ' + e.message); }
+        try { await deleteDoc(doc(db, COLECCION, f.id)); import('./fichasComunidad').then((m) => m.desindexarFicha(COLECCION, f.id)).catch(() => {}); cargarFichas(); cargarGaleria(); } catch (e) { setAviso('❌ ' + e.message); }
     };
 
     const abrir = (f, destino = 'EDITOR') => {

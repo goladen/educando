@@ -113,7 +113,7 @@ const RUTAS_RESERVADAS = new Set([
   'retos','conectapuntos','sudoku',
   'imperios','geografia','quienesquien','quienhistorico','pizarra','bunker','enigmic','calamar',
   'visor3d','esculpir','comic','piktboard','moneyboard','videos','sixseven','bingo','matesmandos','labmicrobit','vanila','escaperoom','ovni','conducir','carreras','aviones','esqui','exploracion','piktmatch','arco','mansion','micole','objeto3d','aula3d','escapecole','invasores','manos','avatar','orientacion','dinamicas','corrector','retosemana','phishing',
-  'comunidades','comunidad','competicion','banco','pdf','imprimir','nuestravida',
+  'comunidades','comunidad','competicion','banco','pdf','imprimir','pruebas','pruebasoficiales','nuestravida',
   'fisica',
   'math_world','primaria','feria','patio',
   'arkade',

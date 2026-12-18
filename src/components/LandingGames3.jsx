@@ -57,6 +57,7 @@ const Aula3D = lazy(() => import('../cole3d/Aula3D')); // portada conjunta: Viso
 const Esculpir3D = lazy(() => import('../Esculpir3D'));
 const ComicCreator = lazy(() => import('../comic/ComicCreator'));
 const CentroPdf = lazy(() => import('../centroPdf/CentroPdf'));
+const PruebasOficiales = lazy(() => import('../pruebasOficiales/PruebasOficiales'));
 const BuscadorGlobal = lazy(() => import('./BuscadorGlobal'));
 const TextWordleGame = lazy(() => import('../TextWordleGame'));
 const MathWordleGame = lazy(() => import('../MathWordleGame'));
@@ -1650,6 +1651,14 @@ export const GAME_INFO = {
         materias: ['Universal'],
         etapas: ['Primaria', 'ESO', 'Bachillerato'],
     },
+    PRUEBAS_OFICIALES: {
+        descripcion: 'Las pruebas oficiales en un solo sitio: 📋 Evaluación de diagnóstico de Aragón (4.º de Primaria y 2.º de ESO, Matemáticas y Lengua con audios), 🌍 ítems liberados de PISA de Matemáticas (4.º ESO) y 🎓 la PAU / EvAU de Aragón de todas las asignaturas. Cada prueba va por partes: se practica con corrección y explicación paso a paso, se proyecta, se comparten una o varias partes con los alumnos por enlace y se imprime en PDF con la cabecera del centro y las soluciones.',
+        tipoPreguntas: 'Las de las pruebas reales: elección múltiple, huecos, verdadero/falso, elegir opciones… (diagnóstico y PISA) y ejercicios de desarrollo con soluciones y criterios (PAU).',
+        biblioteca: 'Sí: pruebas de diagnóstico 2023-24 a 2025-26, PISA (INEE) y PAU 2025, 2026 y modelos 2027.',
+        multiplayer: 'Por enlace: los alumnos hacen las partes compartidas sin iniciar sesión y envían el resultado con el código del profesor.',
+        materias: ['Matemáticas', 'Lengua', 'Universal'],
+        etapas: ['Primaria', 'ESO', 'Bachillerato'],
+    },
     CENTRO_PDF: {
         descripcion: 'Todos los generadores de PDF de PiKT en un solo sitio, ordenados por lo que necesitas: 📝 fichas de ejercicios nuevas cada vez (Matemáticas, Lengua, Biología, Geografía, Música, Lógica), 🎮 tus preguntas en papel eligiendo la estética (clásica con rosco, test, sopa de letras, unir con flechas… o arcade de Invasión Pi en papel o pantalla negra), 🎲 las fichas de cada juego con su estilo propio (Ovni, Escape Room de terror, puzzle recortable, Física, cuerpo humano…) y 🏫 documentos de aula (plano de clase, cartas personalizadas, mapas del INE, informes). Con buscador para encontrar lo que buscas sin conocer las herramientas.',
         tipoPreguntas: 'Las de cada generador: ejercicios generados al azar con soluciones, o las preguntas de tus recursos.',
@@ -2506,6 +2515,8 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
                 setComicApp(true);
             } else if (path === 'pdf' || path === 'imprimir') {
                 setCentroPdf(true);
+            } else if (path === 'pruebas' || path === 'pruebasoficiales') {
+                setPruebasOficialesApp(true);
             } else if (path === 'moneyboard' || path === 'piktboard') {
                 setZonaActiva('MAIN'); setJuegoActivo({ tipoJuego: 'MONEYBOARD' });
             } else if (path === 'conducir') {
@@ -2659,6 +2670,7 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
     const [esculpirApp,         setEsculpirApp]         = useState(false);
     const [comicApp,            setComicApp]            = useState(false);
     const [centroPdf,           setCentroPdf]           = useState(false); // 🖨️ Generar en PDF (/pdf)
+    const [pruebasOficialesApp, setPruebasOficialesApp] = useState(false); // 📑 Pruebas oficiales (/pruebas): diagnóstico, PISA, PAU
     const [gestionAula,         setGestionAula]         = useState(() => { const p = new URLSearchParams(window.location.search); return !!(p.get('gestion') || p.get('pizarra')); });
     const [vistasDidricas,      setVistasDidricas]      = useState(false);
     const [plasticaApp,         setPlasticaApp]         = useState(false);
@@ -2719,7 +2731,7 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
     const totalRegistros = resumenRegistros.reduce((s, g) => s + g.count, 0);
     const [miAvatar] = useAvatarLocal();
     // Mapeo id-de-tarjeta → tipo-de-registro cuando no coinciden.
-    const REGISTRO_TIPO_DE = { SINTAXIS: 'LENGUA', GEOMETRIX: 'GEOMETRIX_COMPUESTO', POLINOMIOS: 'ALGEBRA', MATES_OAOA: 'OAOA', MONEYBOARD: 'JEOPARDY', PATIO_JUEGOS: 'PATIO', SITUACIONES_APRENDIZAJE: 'EMPRESA_SOLAR', PLASTICA: 'DIBUJO_TECNICO' };
+    const REGISTRO_TIPO_DE = { SINTAXIS: 'LENGUA', GEOMETRIX: 'GEOMETRIX_COMPUESTO', POLINOMIOS: 'ALGEBRA', MATES_OAOA: 'OAOA', MONEYBOARD: 'JEOPARDY', PATIO_JUEGOS: 'PATIO', SITUACIONES_APRENDIZAJE: 'EMPRESA_SOLAR', PLASTICA: 'DIBUJO_TECNICO', PRUEBAS_OFICIALES: 'DIAGNOSTICO' };
     // Tipos de registro que pertenecen a Math World (para el recuento agregado del portal).
     const MATH_WORLD_TIPOS = ['CALCULO','DINERO','FRACCIONES','DIVISIBILIDAD','ALGEBRA','OCA','OAOA','ECUACIONES','FUNCIONES','FUNCIONES_ANALISIS','GEOMETRIX_COMPUESTO','MATHLE'];
 
@@ -3003,6 +3015,7 @@ function LandingGamesInterno({ onLoginRequest, onOpenQuestionSender, usuario = n
             // ── Gestión del aula
             { id: 'GESTION_AULA', label: 'Gestión Aula', emoji: '🏫', color: '#e67e22', action: () => setGestionAula(true), shareable: true, shareUrl: `${basePublica()}?gestion=menu` },
             { id: 'CENTRO_PDF', label: 'Generar en PDF', emoji: '🖨️', color: '#6D28D9', action: () => { setCentroPdf(true); window.history.pushState({}, '', '/pdf'); }, shareable: true, shareUrl: `${window.location.origin}/pdf` },
+            { id: 'PRUEBAS_OFICIALES', label: 'Pruebas oficiales', emoji: '📑', color: '#0f766e', action: () => { setPruebasOficialesApp(true); window.history.pushState({}, '', '/pruebas'); }, shareable: true, shareUrl: `${window.location.origin}/pruebas` },
             { id: 'PIZARRA_TEMATICA',    label: 'Pizarra temática',     emoji: '🎬', color: '#0ea5e9', action: () => { setPizarraApp(true); window.history.pushState({}, '', '/pizarra'); }, shareable: true, shareUrl: `${window.location.origin}/pizarra` },
             { id: 'COMUNIDADES', label: 'Comunidades', emoji: '👥', color: '#1565C0', action: () => { setComunidadesApp(true); window.history.pushState({}, '', '/comunidades'); }, shareable: true, shareUrl: `${window.location.origin}/comunidades` },
             { id: 'QUESTION_SENDER', label: 'Q-Sender',        emoji: '📮',  color: '#2c3e50', action: () => setJuegoActivo({ tipoJuego: 'QUESTION_SENDER' }), shareable: true },
@@ -3425,6 +3438,7 @@ LENGUA_SIGNOS:      () => setJuegoActivo({ tipoJuego: 'LENGUA_SIGNOS' }),
             BIOLOGIA:           () => setBiologiaApp(true),
             GESTION_AULA:       () => setGestionAula(true),
             CENTRO_PDF:         () => { setCentroPdf(true); window.history.pushState({}, '', '/pdf'); },
+            PRUEBAS_OFICIALES:  () => { setPruebasOficialesApp(true); window.history.pushState({}, '', '/pruebas'); },
             VISTAS_DIDRICAS:    () => setVistasDidricas(true),
             PLASTICA:           () => { setPlasticaApp(true); window.history.pushState({}, '', '/dibujo'); },
             DIBUJO_TECNICO:     () => { setPlasticaApp('dibujo'); window.history.pushState({}, '', '/dibujotecnico'); },
@@ -3626,6 +3640,10 @@ LENGUA_SIGNOS:      () => setJuegoActivo({ tipoJuego: 'LENGUA_SIGNOS' }),
             onIr={irDesdePdf}
             itemInicial={typeof centroPdf === 'object' ? centroPdf.item : null}
         />
+    );
+
+    if (pruebasOficialesApp) return (
+        <Suspense fallback={null}><PruebasOficiales onExit={() => { setPruebasOficialesApp(false); window.history.pushState({}, '', '/'); }} /></Suspense>
     );
 
     if (esculpirApp) return (

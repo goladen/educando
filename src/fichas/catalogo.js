@@ -135,6 +135,8 @@ export const CATALOGO_MATES = [
         [['potencias', 'radPotencia', 1, 6], ['potencias', 'potRadical', 1, 6], ['potencias', 'extraer', 3, 6], ['potencias', 'introducir', 1, 6], ['potencias', 'simpRaiz', 1, 6]]),
     C('e-radicales-op', 'Operaciones con radicales', 'eso', ['4.º'], 'Sumar, índice común, comparar, raíz de raíz y racionalizar',
         [['potencias', 'sumaExtraer', 1, 4], ['potencias', 'indiceComun', 1, 4], ['potencias', 'comparar', 1, 4], ['potencias', 'raizRaiz', 1, 6], ['potencias', 'racionalizar', 1, 4]]),
+    C('e-logaritmos', 'Logaritmos: definición y propiedades', 'eso', ['4.º'], 'Calcular logaritmos (exponentes negativos y fraccionarios), hallar la base o el argumento, propiedades y calcular logaritmos a partir de otros conocidos',
+        [['potencias', 'logCalc', 1, 9], ['potencias', 'logFrac', 1, 6], ['potencias', 'logIncog', 1, 6], ['potencias', 'logProp', 1, 4], ['potencias', 'logConocidos', 1, 6], ['potencias', 'logLetras', 1, 4]]),
     C('e-estadistica', 'Estadística y probabilidad', 'eso', ['3.º', '4.º'], 'Parámetros estadísticos y regla de Laplace',
         [['estadistica', 'completo', 2, 2], ['probabilidad', 'urna', 1, 3], ['probabilidad', 'monedas', 1, 3], ['probabilidad', 'cartas', 1, 3]]),
     C('e-analitica', 'Geometría analítica', 'eso', ['4.º'], 'Distancia, punto medio, vectores y rectas',

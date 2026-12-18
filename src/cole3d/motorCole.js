@@ -582,6 +582,7 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
 
     // ── Jugador ──────────────────────────────────────────────────────────────
     let yaw = 0, pitch = 0, destino = null, salaActual = null, fin = false;
+    let giroPend = 0; // órdenes de voz: radianes que quedan por girar (positivo = izquierda)
     let alturaPlano = 0; // desplazamiento vertical de la cámara mientras dura un plano (estudio de grabación)
     function moverCabezaA(x, z) {
         const h = cabeza(); rig.position.x += x - h.x; rig.position.z += z - h.z;
@@ -716,11 +717,12 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
         const n = Math.hypot(mx, mz); if (n > 1) { mx /= n; mz /= n; }
         if (enMiSitio && (n > 0.05 || destino)) { const d = destino; miSitio(false); destino = d; } // al querer andar, se levanta
         if (n > 0.05 || destino) alturaPlano = 0; // al andar, la cámara vuelve a la altura de los ojos
+        if (giroPend) { const g = Math.sign(giroPend) * Math.min(Math.abs(giroPend), 2.4 * dt); yaw += g; giroPend -= g; if (Math.abs(giroPend) < 1e-4) giroPend = 0; }
         if (n > 0.05) {
-            destino = null; const s = Math.sin(yaw), c = Math.cos(yaw);
+            destino = null; giroPend = 0; const s = Math.sin(yaw), c = Math.cos(yaw);
             col2d.mover(p, (mx * c + mz * s) * VEL * dt, (-mx * s + mz * c) * VEL * dt);
         } else if (destino) {
-            const dx = destino.x - p.x, dz = destino.z - p.z, d = Math.hypot(dx, dz), paso = Math.min(d, 3 * dt), ax = p.x, az = p.z;
+            const dx = destino.x - p.x, dz = destino.z - p.z, d = Math.hypot(dx, dz), paso = Math.min(d, (destino.vel || 3) * dt), ax = p.x, az = p.z;
             if (d < 0.03) destino = null;
             else { col2d.mover(p, dx / d * paso, dz / d * paso); if (Math.hypot(p.x - ax, p.z - az) < paso * 0.15) destino = null; }
         }
@@ -1051,6 +1053,27 @@ export function crearCole(div, cole, cb = {}, opc = {}) {
 
     return {
         irASala, entrarVR, levantarse, joystick(x, y) { joy.x = x; joy.y = y; },
+        /** Órdenes de voz (moverse por voz): andar m metros (negativo = atrás; Infinity = hasta chocar), girar g grados
+         *  (positivo = izquierda), parar, y abrir/cerrar la puerta más cercana. Sin efecto sentado o en VR. */
+        voz: {
+            andar(m) {
+                if (sentado || renderer.xr.isPresenting) return false;
+                if (enMiSitio) miSitio(false);
+                const d = Math.sign(m) * Math.min(Math.abs(m), 40), p = rig.position;
+                destino = { x: p.x - Math.sin(yaw) * d, z: p.z - Math.cos(yaw) * d, vel: 1.4 }; alturaPlano = 0; return true;
+            },
+            girar(g) { if (sentado || renderer.xr.isPresenting) return false; giroPend += rad(g); return true; },
+            parar() { destino = null; giroPend = 0; },
+            ocupado: () => !!destino || !!giroPend,
+            puerta(abrir = true) {
+                const h = cabeza();
+                const p = puertas.filter(q => !(q.cerrojo && !desbloqueadas.has(q.cerrojo)))
+                    .map(q => ({ q, d: Math.hypot(h.x - q.bloque.x, h.z - q.bloque.z) })).filter(o => o.d < 2.8).sort((a, b) => a.d - b.d)[0];
+                if (!p) return false;
+                if (!abrir && p.d < 0.6) return false; // no se cierra con alguien en medio
+                p.q.abierta = abrir; return true;
+            },
+        },
         /** Quita el cerrojo `id` (y abre esas puertas si `abrir`). */
         desbloquear(id, abrir = true) { desbloqueadas.add(id); puertas.forEach(p => { if (p.cerrojo === id && abrir) p.abierta = true; }); },
         /** Posición de las puertas con cerrojo (para poner cosas delante: regalos, carteles…). */

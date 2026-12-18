@@ -16,6 +16,7 @@ import HojasRecurso, { filtrarHojas, textoHojas } from '../components/HojasRecur
 
 const GruposPizarras = lazy(() => import('../pizarrasVerticales/GruposPizarras'));
 const BingoCantor = lazy(() => import('../bingo/BingoCantor.jsx'));
+const DiloEnVozAlta = lazy(() => import('./DiloEnVozAlta.jsx'));
 const BuscadorRecursos = lazy(() => import('../MoneyBoard').then(m => ({ default: m.BuscadorRecursos })));
 
 const TINTA = '#1f2937';
@@ -71,6 +72,7 @@ export default function DinamicasAula({ onExit }) {
     const [dinId, setDinId] = useState(() => (dinamicaDe(params.get('d')) ? params.get('d') : null));
     const [materiaId, setMateriaId] = useState(() => (MATERIAS.some(m => m.id === params.get('m')) ? params.get('m') : leerLS('da_materia_v1', 'ingles')));
     const [bingo, setBingo] = useState(() => params.get('d') === 'bingo');   // el Bingo es un juego aparte, con su propia pantalla
+    const [dilo, setDilo] = useState(() => params.get('d') === 'dilo');      // ¡Dilo en voz alta! (vocabulario del Bingo), también aparte
     const [filtro, setFiltro] = useState('todas');
     const [cfgs, setCfgs] = useState(() => leerLS('da_cfg_v1', {}));
     const [nEquipos, setNEquipos] = useState(() => leerLS('da_nequipos_v1', 4));
@@ -103,10 +105,10 @@ export default function DinamicasAula({ onExit }) {
     useEffect(() => {
         const base = window.location.pathname.startsWith('/dinamicas') ? '/dinamicas' : window.location.pathname;
         const q = new URLSearchParams(window.location.search);
-        if (bingo) { q.set('d', 'bingo'); q.set('m', materiaId); } else if (din) { q.set('d', din.id); q.set('m', materiaId); } else { q.delete('d'); q.delete('m'); }
+        if (bingo || dilo) { q.set('d', bingo ? 'bingo' : 'dilo'); q.set('m', materiaId); } else if (din) { q.set('d', din.id); q.set('m', materiaId); } else { q.delete('d'); q.delete('m'); }
         const s = q.toString();
         window.history.replaceState(window.history.state, '', `${base}${s ? `?${s}` : ''}`);
-    }, [din, materiaId, bingo]);
+    }, [din, materiaId, bingo, dilo]);
 
     useEffect(() => { setGrupos([]); }, [dinId]);
 
@@ -160,6 +162,14 @@ export default function DinamicasAula({ onExit }) {
         return (
             <Suspense fallback={<div style={{ padding: 30, textAlign: 'center' }}>Cargando…</div>}>
                 <BingoCantor modoInicial={idiomaBingo ? 'VOCAB' : materiaId === 'mates' ? 'MATES' : null} idiomaInicial={idiomaBingo} onExit={() => setBingo(false)} />
+            </Suspense>
+        );
+    }
+
+    if (dilo) {
+        return (
+            <Suspense fallback={<div style={{ padding: 30, textAlign: 'center' }}>Cargando…</div>}>
+                <DiloEnVozAlta idiomaInicial={{ ingles: 'en', frances: 'fr' }[materiaId] || null} onExit={() => setDilo(false)} />
             </Suspense>
         );
     }
@@ -274,6 +284,27 @@ export default function DinamicasAula({ onExit }) {
                                 <button onClick={() => setCompartir('bingo')} title="Compartir el Bingo" style={{ position: 'absolute', top: 8, right: 10, background: 'rgba(255,255,255,0.25)', color: 'white', border: 'none', borderRadius: 999, padding: '3px 9px', cursor: 'pointer', fontSize: '0.8rem' }}>🔗</button>
                             </div>
                         )}
+                        {filtro === 'todas' && (
+                            <div style={{ position: 'relative', display: 'flex' }}>
+                                <button className="da-card" onClick={() => setDilo(true)} style={{ ...tarjeta({ padding: 0 }), border: 'none', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', color: TINTA, overflow: 'hidden', transition: 'transform 0.2s, box-shadow 0.2s', display: 'flex', flexDirection: 'column', flex: 1 }}>
+                                    <div style={{ background: 'linear-gradient(135deg, #7c3aed, #7c3aedaa)', padding: '14px 16px', color: 'white', display: 'flex', alignItems: 'center', gap: 12, alignSelf: 'stretch' }}>
+                                        <span style={{ fontSize: 44, transform: 'rotate(-8deg)' }}>🗣️</span>
+                                        <div>
+                                            <div style={{ fontWeight: 700, fontSize: '1.15rem', lineHeight: 1.15 }}>¡Dilo en voz alta!</div>
+                                            <div style={{ fontSize: '0.78rem', opacity: 0.9 }}>Vocabulario con imágenes</div>
+                                        </div>
+                                    </div>
+                                    <div style={{ padding: '12px 16px 14px', display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
+                                        <div style={{ fontSize: '0.88rem', color: '#4b5563', lineHeight: 1.4, flex: 1 }}>Aparece un dibujo o una palabra y hay que decirla en inglés o francés. Corrige el micrófono o el profe; individual o por equipos, con la voz grabada para escuchar cómo se dice.</div>
+                                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', fontSize: '0.75rem', fontWeight: 700 }}>
+                                            <span style={{ background: '#7c3aed1f', color: '#7c3aed', borderRadius: 999, padding: '3px 9px' }}>👥 Equipos o toda la clase</span>
+                                            <span style={{ background: '#f1f5f9', borderRadius: 999, padding: '3px 9px' }}>🎤 Por voz</span>
+                                        </div>
+                                    </div>
+                                </button>
+                                <button onClick={() => setCompartir('dilo')} title="Compartir ¡Dilo en voz alta!" style={{ position: 'absolute', top: 8, right: 10, background: 'rgba(255,255,255,0.25)', color: 'white', border: 'none', borderRadius: 999, padding: '3px 9px', cursor: 'pointer', fontSize: '0.8rem' }}>🔗</button>
+                            </div>
+                        )}
                     </div>
                 </div>
             ) : (
@@ -299,6 +330,7 @@ export default function DinamicasAula({ onExit }) {
             )}
 
             {modalPdf && din && <ModalPdf din={din} grupos={grupos} equipos={equipos} onClose={() => setModalPdf(false)} onImprimir={(o) => { setModalPdf(false); setImprimir(o); }} />}
+            {compartir === 'dilo' && <ModalCompartir url={`${window.location.origin}/dinamicas?d=dilo&m=${materiaId}`} titulo="🗣️ ¡Dilo en voz alta!" credito="idea original de PiKT" onClose={() => setCompartir(false)} />}
             {compartir === 'bingo' && <ModalCompartir url={`${window.location.origin}/dinamicas?d=bingo&m=${materiaId}`} titulo="🎱 Bingo" credito="Bingo de PiKT" onClose={() => setCompartir(false)} />}
             {compartir === true && <ModalCompartir url={url} titulo={din ? `${din.emoji} ${din.nombre}` : '🎉 Dinámicas de aula'} credito={din?.propia ? 'idea original de PiKT' : CREDITO} onClose={() => setCompartir(false)} />}
             {impresion}

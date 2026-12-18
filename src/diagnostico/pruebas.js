@@ -9,12 +9,16 @@ import { DIAG_LENGUA_2ESO_2425 } from './diagnosticoLengua2eso2425';
 import { DIAG_LENGUA_2ESO_2526 } from './diagnosticoLengua2eso2526';
 import { DIAG_LENGUA_4EP_2425 } from './diagnosticoLengua4ep2425';
 import { DIAG_LENGUA_4EP_2526 } from './diagnosticoLengua4ep2526';
+import { DIAG_PISA_ARITMETICA, DIAG_PISA_GEOMETRIA, DIAG_PISA_FUNCIONES, DIAG_PISA_ESTADISTICA } from './diagnosticoPisa';
 
 export const PRUEBAS_DIAGNOSTICO = [
     DIAG_2ESO_2526, DIAG_2ESO_2425, DIAG_2ESO_2324, DIAG_4EP_2526, DIAG_4EP_2425,
+    DIAG_PISA_ARITMETICA, DIAG_PISA_GEOMETRIA, DIAG_PISA_FUNCIONES, DIAG_PISA_ESTADISTICA,
     DIAG_LENGUA_2ESO_2526, DIAG_LENGUA_2ESO_2425, DIAG_LENGUA_4EP_2526, DIAG_LENGUA_4EP_2425,
 ];
 
+// Pruebas PISA (4.º ESO): van en su propio apartado en Pruebas oficiales y en el PDF
+export const esPisa = p => String(p?.id || '').startsWith('pisa_');
 export const buscarPrueba = id => PRUEBAS_DIAGNOSTICO.find(p => p.id === id) || null;
 export const pdfParte = (prueba, parte) => parte.pdf || prueba.pdf;
 // Minutos orientativos por parte (en la prueba oficial, unos 3 minutos por ítem)

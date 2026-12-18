@@ -42,17 +42,17 @@ export default function CabeceraHtml({ cfg, escala = 1 }) {
                 <div style={{ flex: 1, minWidth: 0, padding: `0 ${fs(10)}px ${fs(6)}px` }}>
                     {(textoCentro || tipo) && (
                         <div style={{
-                            display: 'flex', alignItems: 'center', gap: fs(alin === 'centro' ? 4 : 10), padding: `${fs(5)}px 0`, borderBottom: '1px solid #ccc', marginBottom: fs(2),
+                            display: 'flex', alignItems: 'center', gap: fs(alin === 'centro' ? 4 : 10), rowGap: fs(4), flexWrap: alin === 'centro' ? 'nowrap' : 'wrap-reverse', padding: `${fs(5)}px 0`, borderBottom: '1px solid #ccc', marginBottom: fs(2),
                             flexDirection: alin === 'centro' ? 'column' : alin === 'izquierda' ? 'row-reverse' : 'row',
                         }}>
                             {textoCentro && (
-                                <div style={{ flex: alin === 'centro' ? 'none' : 1, minWidth: 0, maxWidth: '100%', textAlign: alin === 'centro' ? 'center' : alin === 'izquierda' ? 'right' : 'left' }}>
+                                <div style={{ flex: alin === 'centro' ? 'none' : '1 0 auto', minWidth: 0, maxWidth: '100%', textAlign: alin === 'centro' ? 'center' : alin === 'izquierda' ? 'right' : 'left' }}>
                                     {c.centro && <div style={{ fontWeight: 800, fontSize: fs(15), color: COLOR, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.centro}</div>}
                                     {c.linea2 && <div style={{ fontSize: fs(12), color: '#555', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.linea2}</div>}
                                 </div>
                             )}
                             {!textoCentro && alin !== 'centro' && <div style={{ flex: 1 }} />}
-                            {tipo && <div style={{ background: '#f1f5f9', borderRadius: fs(5), padding: `${fs(3)}px ${fs(10)}px`, fontWeight: 900, fontSize: fs(15), color: COLOR, textTransform: 'uppercase', whiteSpace: 'nowrap', maxWidth: alin === 'centro' ? '100%' : '50%', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.tipoExamen}</div>}
+                            {tipo && <div style={{ background: '#f1f5f9', borderRadius: fs(5), padding: `${fs(3)}px ${fs(10)}px`, fontWeight: 900, fontSize: fs(15), color: COLOR, textTransform: 'uppercase', whiteSpace: 'normal', textAlign: 'center', maxWidth: '100%', flex: '0 1 auto', ...(alin === 'derecha' ? { marginLeft: 'auto' } : alin === 'izquierda' ? { marginRight: 'auto' } : {}) }}>{c.tipoExamen}</div>}
                         </div>
                     )}
                     <div style={{ fontSize: fs(13.5), display: 'flex', flexDirection: 'column', gap: fs(9), paddingTop: fs(7) }}>

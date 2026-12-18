@@ -3,6 +3,7 @@ import {
     PAPEL, TAU, add, sub, mul, dot, dist, norm, perp, mid, angulo, envolver, distSeg, dentro,
     FORMAS, vertices, bordes, pomo, girarPose, moverPose, partesCompas, COMPAS, enArco,
     puntosNotables, iman, imanRegla, buscarApoyo, imanBordePunto, imanGiro, aLocal, choque, choqueMax, moverConObstaculos,
+    contactoActual, voltearApoyada, cambiarBordeApoyado,
 } from './geometria.js';
 import { Elemento, Instrumento, Compas, CSS_DIBUJO } from './Dibujo.jsx';
 
@@ -32,7 +33,8 @@ export const AYUDA = [
     ['📍 Pasar por un punto', 'Si un borde pasa cerca de un punto o de un cruce, el imán 🧲 lo ajusta. Después, al girar con el pomo, gira alrededor de ese punto (marca roja) hasta encajar en otro.'],
     ['🧭 Compás', 'Arrastra la aguja para pincharla en un punto. Arrastra la mina (punta amarilla) para abrirlo. Arrastra la cabeza (círculo oscuro) para girarlo y trazar el arco.'],
     ['👆 Pantalla táctil (monitor interactivo)', 'Con dos dedos sobre un instrumento lo mueves y lo giras a la vez. Un dedo quieto encima de un instrumento lo sujeta mientras con otro dedo deslizas la otra pieza o trazas por su borde. Dos dedos sobre el papel: zoom y desplazar.'],
-    ['📌 Fijar', 'Fija el cartabón para que no se mueva mientras deslizas la escuadra sobre él.'],
+    ['📌 Fijar', 'Fija el cartabón para que no se mueva mientras deslizas la escuadra sobre él. La pieza fijada es sólida: la otra choca, gira y se apoya en ella.'],
+    ['⇋ Cómo cogerla', 'Según la inclinación que quieras trazar hay que coger el cartabón (o la escuadra) de una manera u otra. Si está apoyada en otra pieza, «⇋ Voltear» le da la vuelta SIN separarla (la inclinación pasa al otro lado) y «🔁 Apoyar otro lado» la gira para que se apoye por otro de sus lados.'],
     ['📍 Punto · 🧽 Goma', 'Con 📍 marcas puntos (se pegan a los cruces). Con 🧽 borras tus trazos. ↶ deshace.'],
 ];
 
@@ -514,13 +516,29 @@ export const Tablero = forwardRef(function Tablero({ datos = [], solucion = null
         const pose = girarPose(it, piv || pomo(sel, it), (grad * Math.PI) / 180);
         ponInst(sel, { x: pose.x, y: pose.y, ang: pose.ang });
     };
+    // Apoyada en otra pieza: se voltea o se cambia de borde SIN separarla (como el cartabón de verdad)
+    const contactoSel = it?.vis && !it.fijo ? contactoActual(sel, it, otrosVisibles(sel)) : null;
     const voltearSel = () => {
         if (!it?.vis || it.fijo) return;
+        if (contactoSel) {
+            const p = voltearApoyada(it, contactoSel);
+            ponInst(sel, { x: p.x, y: p.y, ang: p.ang, flip: p.flip, piv: null });
+            ponContacto(sel, contactoSel.bordeA);
+            return;
+        }
         // Voltear alrededor del eje del primer borde, manteniendo el pomo en su sitio aproximado
         const c0 = pomo(sel, it);
         const n = { ...it, flip: !it.flip };
         const c1 = pomo(sel, n);
         ponInst(sel, { flip: !it.flip, x: it.x + (c0.x - c1.x), y: it.y + (c0.y - c1.y), piv: null });
+    };
+    const otroBordeSel = () => {
+        if (!contactoSel) return;
+        const nb = FORMAS[sel].vert.length;
+        const borde = (contactoSel.bordeA + 1) % nb;
+        const p = cambiarBordeApoyado(sel, it, contactoSel, borde);
+        ponInst(sel, { x: p.x, y: p.y, ang: p.ang, piv: null });
+        ponContacto(sel, borde);
     };
     const toggleVis = (k) => {
         if (k === 'compas') { setCompas((c) => ({ ...c, vis: !c.vis })); return; }
@@ -571,7 +589,8 @@ export const Tablero = forwardRef(function Tablero({ datos = [], solucion = null
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, padding: '5px 9px', background: 'white', borderBottom: '1px solid #e2e8f0', alignItems: 'center', fontSize: '0.8rem' }}>
                     <b style={{ color: FORMAS[sel].color }}>{FORMAS[sel].emoji} {FORMAS[sel].nombre}:</b>
                     <button onClick={() => ponInst(sel, { fijo: !it.fijo })} className="dt-btn" style={btn(it.fijo, '#b45309')}>📌 {it.fijo ? 'Fijada' : 'Fijar'}</button>
-                    <button onClick={voltearSel} className="dt-btn" style={btn(false)} title="Darle la vuelta">⇋ Voltear</button>
+                    <button onClick={voltearSel} className="dt-btn" style={btn(false)} title={contactoSel ? 'Darle la vuelta sin separarla de la pieza en la que se apoya' : 'Darle la vuelta'}>⇋ Voltear</button>
+                    {contactoSel && <button onClick={otroBordeSel} className="dt-btn" style={btn(false, '#15803d')} title="Apoyar otro lado en la misma pieza">🔁 Apoyar otro lado ({FORMAS[sel].bordes[(contactoSel.bordeA + 1) % FORMAS[sel].vert.length]})</button>}
                     <button onClick={() => girarSel(-15)} className="dt-btn" style={btn(false)}>↺ 15°</button>
                     <button onClick={() => girarSel(-1)} className="dt-btn" style={btn(false)}>↺ 1°</button>
                     <button onClick={() => girarSel(1)} className="dt-btn" style={btn(false)}>↻ 1°</button>
